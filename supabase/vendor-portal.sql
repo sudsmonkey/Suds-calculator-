@@ -29,6 +29,29 @@
 -- ============================================================================
 
 
+-- Short, readable portal codes like K7MQ-2XPA-9DRT: 12 characters with no
+-- look-alikes (no 0/O, 1/I/L), from the random bytes of gen_random_uuid().
+-- About 59 bits: not guessable, and typing it is case- and dash-insensitive.
+create or replace function public._sm_new_code() returns text
+  language plpgsql volatile as $$
+declare
+  alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  b   bytea := uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid());
+  idx int[] := array[0,1,2,3,4,5,7,9,10,11,12,13];   -- skips the uuid's fixed version/variant bytes
+  out text := '';
+begin
+  for i in 1..12 loop
+    if i in (5, 9) then out := out || '-'; end if;
+    out := out || substr(alphabet, (get_byte(b, idx[i]) % length(alphabet)) + 1, 1);
+  end loop;
+  return out;
+end $$;
+
+-- How a typed code is compared: upper case, letters and digits only.
+create or replace function public._sm_norm_code(p text) returns text
+  language sql immutable as $$ select regexp_replace(upper(coalesce(p, '')), '[^A-Z0-9]', '', 'g') $$;
+
+
 -- ---------------------------------------------------------------------------
 -- 1. contractors
 -- ---------------------------------------------------------------------------
@@ -46,7 +69,7 @@ create table if not exists public.contractors (
   status        text not null default 'invited'
                 check (status in ('invited','submitted','approved','paused')),
   -- Private login code for portal.html. Generated automatically.
-  access_code   text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  access_code   text not null unique default public._sm_new_code(),
   insurance_path text,                   -- contractor-docs/<id>/...
   w9_path        text,                   -- contractor-docs/<id>/...
   comp_type      text check (comp_type in ('policy','exempt')),  -- workers' comp: has a policy, or signed exemption (no employees)
@@ -63,6 +86,7 @@ create table if not exists public.contractors (
   created_at    timestamptz not null default now()
 );
 
+alter table public.contractors alter column access_code set default public._sm_new_code();
 alter table public.contractors add column if not exists comp_type text check (comp_type in ('policy','exempt'));
 alter table public.contractors add column if not exists comp_path text;
 -- Order pros are asked in (1 first). Set in admin.html -> Pros.
@@ -256,7 +280,8 @@ create or replace function public._sm_contractor_login(p_code text) returns publ
 declare
   c contractors;
 begin
-  select * into c from contractors where access_code = p_code;
+  select * into c from contractors
+   where _sm_norm_code(access_code) = _sm_norm_code(p_code) and length(_sm_norm_code(p_code)) >= 12;
   if not found then
     raise exception 'invalid access code' using errcode = '28000';
   end if;
