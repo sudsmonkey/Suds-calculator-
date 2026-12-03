@@ -128,6 +128,9 @@ If #1 is the only approved pro, they can take any of the three times directly.
 
 ## Not built yet
 
+- A **New code** button in admin → Pros that replaces a pro's portal code and
+  kills the old link (today you can only pause them).
+- A small "Pro login" link to `portal.html` in the site menu or footer.
 - Text messages. Pros and customers get email only for now; a pro who
   doesn't check email may miss their turn.
 - Showing `status` / `no_pro` and the after photos in `admin.html`.
