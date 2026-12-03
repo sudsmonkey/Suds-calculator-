@@ -97,9 +97,10 @@ alter table public.contractors add column if not exists payout_rate numeric(4,3)
 -- One row. admin_key is what you enter once in admin.html's Pros tab.
 create table if not exists public.network_settings (
   id        int primary key default 1 check (id = 1),
-  admin_key text not null default replace(gen_random_uuid()::text, '-', '')
+  admin_key text not null default public._sm_new_code()   -- short form, like K7MQ-2XPA-9DRT
 );
 insert into public.network_settings (id) values (1) on conflict do nothing;
+alter table public.network_settings alter column admin_key set default public._sm_new_code();
 
 
 -- ---------------------------------------------------------------------------
@@ -303,7 +304,9 @@ end $$;
 create or replace function public._sm_admin(p_key text) returns void
   language plpgsql security definer set search_path = public as $$
 begin
-  if p_key is null or not exists (select 1 from network_settings where admin_key = p_key) then
+  -- Typed keys are compared like portal codes: case and dashes don't matter.
+  if length(_sm_norm_code(p_key)) < 12
+     or not exists (select 1 from network_settings where _sm_norm_code(admin_key) = _sm_norm_code(p_key)) then
     raise exception 'invalid admin key' using errcode = '28000';
   end if;
 end $$;
@@ -1066,6 +1069,6 @@ end $$;
 -- ============================================================================
 -- Run this on its own to see the key, then enter it once in admin.html ->
 -- Pros. Keep it private (it can add and approve pros). To change it:
---   update public.network_settings set admin_key = replace(gen_random_uuid()::text, '-', '');
+--   update public.network_settings set admin_key = public._sm_new_code() returning admin_key;
 --
 -- select admin_key from public.network_settings;

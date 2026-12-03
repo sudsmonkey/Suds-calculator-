@@ -66,7 +66,11 @@ declare
   since  timestamptz := now() - make_interval(days => greatest(1, least(coalesce(p_days, 30), 365)));
   result json;
 begin
-  if p_key is null or not exists (select 1 from network_settings where admin_key = p_key) then
+  -- Same rule as the vendor portal: case and dashes don't matter.
+  if length(regexp_replace(upper(coalesce(p_key, '')), '[^A-Z0-9]', '', 'g')) < 12
+     or not exists (select 1 from network_settings
+                     where regexp_replace(upper(admin_key), '[^A-Z0-9]', '', 'g')
+                         = regexp_replace(upper(coalesce(p_key, '')), '[^A-Z0-9]', '', 'g')) then
     raise exception 'invalid admin key' using errcode = '28000';
   end if;
 
