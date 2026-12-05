@@ -1124,6 +1124,20 @@
         const f = document.getElementById('findingPro');
         f.style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        // The mint dots pulse for 1.7 s, then settle into a steady row: each
+        // freezes where it is and eases to full size, so nothing jumps.
+        setTimeout(function () {
+          f.querySelectorAll('.finding-dots i').forEach(function (d) {
+            const cs = getComputedStyle(d);
+            d.style.transform = cs.transform === 'none' ? '' : cs.transform;
+            d.style.opacity = cs.opacity;
+            d.style.animation = 'none';
+            void d.offsetWidth;
+            d.style.transition = 'transform 0.4s ease, opacity 0.4s ease';
+            d.style.transform = 'scale(1)';
+            d.style.opacity = '1';
+          });
+        }, 1700);
         return;
       }
       btn.style.display = 'none';
