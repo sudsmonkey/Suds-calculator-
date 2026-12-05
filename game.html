@@ -76,11 +76,11 @@ html, body {
   }
   #sq3000Section .toast {
     position:absolute;left:50%;top:50px;transform:translateX(-50%) scale(.9);
-    background:#6bab90;color:var(--ink);
+    background:#9ED9C0;color:var(--ink);
     padding:24px 32px;border-radius:14px;font-size:20px;font-weight:700;
     line-height:1.5;min-width:220px;
     opacity:0;pointer-events:none;transition:all .25s;text-align:center;
-    border:1px solid #4d8a71;z-index:10;
+    border:1px solid #9ED9C0;z-index:10;
     box-shadow:0 10px 30px rgba(0,0,0,.35);
   }
   #sq3000Section .toast.show {opacity:1;transform:translateX(-50%) scale(1);}
@@ -1042,7 +1042,7 @@ html, body {
     tctx.font = '10px Georgia';
     tctx.textAlign = 'center';
     tctx.fillText('ANGLE', wheelCx, 18);
-    tctx.fillStyle = 'rgba(60,160,120,0.85)';
+    tctx.fillStyle = 'rgba(124,114,104,0.9)';
     tctx.fillText('MOVE', padCx, 18);
 
     // ---- left zone: angle wheel, profile view ----
@@ -1101,7 +1101,7 @@ html, body {
     tctx.fill();
     tctx.stroke();
 
-    tctx.fillStyle = moveActive ? '#2E7A5A' : '#3A8A68';
+    tctx.fillStyle = moveActive ? '#9ED9C0' : 'rgba(158,217,192,0.75)';
     tctx.beginPath();
     tctx.arc(padVx, padVy, 9, 0, Math.PI*2);
     tctx.fill();

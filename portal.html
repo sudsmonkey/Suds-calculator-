@@ -15,7 +15,6 @@
     --orangeborder: #F0A9A5;
     --dark: #A6382E;
     --mint: #9ED9C0;
-    --mintdeep: #2A7A5A;
     --cream: #FDF9F5;
     --mid: #7C7268;
     --white: #FFFFFF;
@@ -84,7 +83,7 @@
   .counter-actions { display: flex; flex-direction: column; gap: 4px; }
   .counter-actions .accept { margin-top: 4px; font-size: 16px; padding: 14px; }
   .card.waiting { border-style: dashed; box-shadow: none; }
-  .wait-pill { display: inline-block; font-family: 'Nunito', sans-serif; font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 50px; padding: 3px 9px; background: var(--mint); color: #1F5C46; }
+  .wait-pill { display: inline-block; font-family: 'Nunito', sans-serif; font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 50px; padding: 3px 9px; background: var(--mint); color: var(--dark); }
   .wait-pill.choosing { background: #FDF0EF; color: var(--dark); }
   .wait-main { font-family: 'Nunito', sans-serif; font-size: 17px; font-weight: 900; color: var(--dark); margin-top: 8px; }
   .wait-sub { font-size: 13px; color: var(--mid); margin-top: 4px; line-height: 1.45; }
@@ -99,15 +98,15 @@
   .pay-pill { font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 900; color: var(--orange); }
   .cust { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; }
   .cust a { font-family: 'Nunito', sans-serif; font-weight: 900; text-decoration: none; }
-  .complete-btn { display: block; width: 100%; margin-top: 14px; padding: 14px; border-radius: 50px; border: 2px solid var(--mintdeep); background: var(--white); color: var(--mintdeep); font-size: 16px; font-weight: 900; cursor: pointer; }
-  .photo-step { display: none; margin-top: 12px; padding: 12px; border: 1.5px dashed var(--mint); border-radius: 14px; background: #F3FBF7; }
+  .complete-btn { display: block; width: 100%; margin-top: 14px; padding: 14px; border-radius: 50px; border: 2px solid var(--mint); background: var(--white); color: var(--dark); font-size: 16px; font-weight: 900; cursor: pointer; }
+  .photo-step { display: none; margin-top: 12px; padding: 12px; border: 1.5px dashed var(--mint); border-radius: 14px; background: var(--white); }
   .photo-step.show { display: block; }
-  .photo-step p { font-size: 13px; color: var(--mintdeep); margin-bottom: 8px; }
-  .photo-pick { display: block; text-align: center; padding: 12px; border-radius: 12px; background: var(--white); border: 1.5px solid var(--mint); font-family: 'Nunito', sans-serif; font-weight: 900; color: var(--mintdeep); cursor: pointer; }
+  .photo-step p { font-size: 13px; color: var(--mid); margin-bottom: 8px; }
+  .photo-pick { display: block; text-align: center; padding: 12px; border-radius: 12px; background: var(--white); border: 1.5px solid var(--mint); font-family: 'Nunito', sans-serif; font-weight: 900; color: var(--dark); cursor: pointer; }
   .photo-pick input { display: none; }
   .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
   .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
-  .done-btn { display: block; width: 100%; margin-top: 10px; padding: 14px; border: none; border-radius: 50px; background: var(--mintdeep); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .done-btn { display: block; width: 100%; margin-top: 10px; padding: 14px; border: none; border-radius: 50px; background: var(--mint); color: var(--dark); font-size: 16px; font-weight: 900; cursor: pointer; }
   .done-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
@@ -115,14 +114,15 @@
   .total-box b { display: block; font-family: 'Nunito', sans-serif; font-size: 26px; font-weight: 900; color: var(--dark); }
   .total-box span { font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mid); }
   .total-box.held b { color: var(--orange); }
-  .total-box.paid b { color: var(--mintdeep); }
+  .total-box.paid b { color: var(--dark); }
+  .total-box.paid { border-color: var(--mint); }
   .pay-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--white); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
   .pay-row .pr-main { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 15px; color: var(--dark); }
   .pay-row .pr-sub { font-size: 12px; color: var(--mid); margin-top: 2px; }
   .pay-row .pr-amt { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 17px; color: var(--dark); text-align: right; }
   .pay-row .pr-amt small { display: block; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
   .pay-row.held .pr-amt small { color: var(--orange); }
-  .pay-row.paid .pr-amt small { color: var(--mintdeep); }
+  .pay-row.paid .pr-amt small { color: var(--dark); background: var(--mint); border-radius: 50px; padding: 1px 7px; display: inline-block; margin-top: 2px; }
   .fine { font-size: 12px; color: var(--mid); text-align: center; margin-top: 14px; line-height: 1.5; }
 
   .login { max-width: 380px; margin: 12vh auto 0; padding: 0 16px; text-align: center; }
@@ -140,15 +140,15 @@
   .ob-h { font-family: 'Nunito', sans-serif; font-size: 20px; font-weight: 900; color: var(--dark); margin-bottom: 6px; }
   .ob-p { font-size: 14px; color: var(--mid); line-height: 1.5; margin-bottom: 10px; }
   .ob-msg { text-align: center; padding: 26px 18px; }
-  .ob-check { width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%; background: var(--mint); color: var(--mintdeep); font-size: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .ob-check { width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%; background: var(--mint); color: var(--dark); font-size: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
   .ob-label { display: block; font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mid); margin: 12px 0 5px; }
   .ob-label:first-child { margin-top: 0; }
   .ob-label span { text-transform: none; letter-spacing: 0; font-weight: 700; }
   .ob-input { width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; font-family: 'DM Sans', sans-serif; font-size: 16px; color: var(--dark); background: var(--cream); outline: none; resize: vertical; }
   .ob-input:focus { border-color: var(--orange); }
   .ob-file { border-color: var(--orangeborder); color: var(--dark); }
-  .ob-file.chosen { border-color: var(--mintdeep); color: var(--mintdeep); background: #F3FBF7; }
-  .ob-have { font-size: 13px; color: var(--mintdeep); font-weight: 600; margin-top: 8px; }
+  .ob-file.chosen { border-color: var(--mint); color: var(--dark); background: var(--white); }
+  .ob-have { font-size: 13px; color: var(--dark); font-weight: 600; margin-top: 8px; }
   .ob-terms { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--cream); font-size: 13px; color: #3d3530; line-height: 1.55; }
   .ob-terms h3 { font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 900; color: var(--dark); margin: 0 0 6px; }
   .ob-terms ol { padding-left: 18px; }

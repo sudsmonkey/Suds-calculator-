@@ -353,7 +353,7 @@
   .animal-circle { width: 52px; height: 52px; border-radius: 50%; background: white; border: 3px solid rgb(100,30,22); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0,0,0,0.14), 0 2px 8px rgba(100,30,22,0.18); overflow: hidden; transition: box-shadow 0.3s ease; }
   .animal-circle img { width: 100%; height: 100%; object-fit: cover; }
   .pkg:hover .animal-circle { box-shadow: 0 0 0 6px rgba(100,30,22,0.2), 0 8px 28px rgba(100,30,22,0.5); }
-  #pkg-silver:hover .animal-circle { box-shadow: 0 0 0 6px rgba(100,185,155,0.25), 0 8px 28px rgba(100,185,155,0.7); }
+  #pkg-silver:hover .animal-circle { box-shadow: 0 0 0 6px rgba(158,217,192,0.35), 0 8px 28px rgba(158,217,192,0.8); }
 
   /* Body */
   .pkg-body { padding: 8px 24px 12px; display: flex; flex-direction: column; flex: 1; }
@@ -433,16 +433,16 @@
 
   /* Availability pill */
   .avail-pill { display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 50px; width: fit-content; margin: 0 auto 12px; }
-  .avail-pill.open    { background: rgba(158,217,192,0.18); border: 1px solid rgba(90,171,138,0.35); }
-  .avail-pill.soon    { background: rgba(158,217,192,0.18); border: 1px solid rgba(90,171,138,0.35); }
+  .avail-pill.open    { background: rgba(158,217,192,0.18); border: 1px solid var(--mint); }
+  .avail-pill.soon    { background: rgba(158,217,192,0.18); border: 1px solid var(--mint); }
   .avail-pill.loading { background: rgba(124,114,104,0.07); border: 1px solid rgba(124,114,104,0.2); }
   .avail-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-  .avail-pill.open  .avail-dot { background: #5aab8a; }
-  .avail-pill.soon  .avail-dot { background: #5aab8a; }
+  .avail-pill.open  .avail-dot { background: var(--mint); }
+  .avail-pill.soon  .avail-dot { background: var(--mint); }
   .avail-pill.loading .avail-dot { background: var(--mid); opacity: 0.4; }
   .avail-text { font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; }
-  .avail-pill.open  .avail-text { color: #3A8C6A; }
-  .avail-pill.soon  .avail-text { color: #3A8C6A; }
+  .avail-pill.open  .avail-text { color: var(--dark); }
+  .avail-pill.soon  .avail-text { color: var(--dark); }
   .avail-pill.loading .avail-text { color: var(--mid); }
   .avail-pill.open.coral    { background: rgba(245,110,100,0.10); border-color: rgba(245,110,100,0.35); }
   .avail-pill.soon.coral    { background: rgba(245,110,100,0.10); border-color: rgba(245,110,100,0.35); }
@@ -606,7 +606,7 @@
   .desktop-game-inner { background: var(--white); border-radius: var(--radius); overflow: hidden; max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto; position: relative; }
   .desktop-game-close { position: sticky; top: 0; right: 0; float: right; background: none; border: none; cursor: pointer; font-size: 22px; color: var(--mid); padding: 8px 12px; line-height: 1; }
   .desktop-game-close:hover { color: var(--dark); }
-  #refBanner { display:none; background:var(--mint); border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:13px; font-weight:700; color:#2a6b52; text-align:center; }
+  #refBanner { display:none; background:var(--mint); border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:13px; font-weight:700; color:var(--dark); text-align:center; }
 
 
   /* landscape: keep same top-to-bottom stacking, just use the extra width */
