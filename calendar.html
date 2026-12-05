@@ -925,15 +925,35 @@
 
   // After the third pick: a beat to see it land in the header, then down to
   // the info form.
+  // Gentle on purpose: a pause so the third pick visibly lands, then a slow
+  // ease-in-out glide (the browser's 'smooth' scroll felt abrupt). Any touch,
+  // wheel or key from the customer stops it so it never fights them.
   function scrollToInfo() {
+    const PAUSE_MS = 700, GLIDE_MS = 1400;
     setTimeout(function () {
       const target = document.getElementById('infoSection');
       if (!target) return;
       const nav = document.querySelector('.site-header');
       const navH = nav ? nav.getBoundingClientRect().height : 76;
+      const startY = window.pageYOffset;
+      const endY = target.getBoundingClientRect().top + startY - navH - 8;
+      if (Math.abs(endY - startY) < 4) return;
       const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: target.getBoundingClientRect().top + window.pageYOffset - navH - 8, behavior: reduce ? 'auto' : 'smooth' });
-    }, 450);
+      if (reduce) { window.scrollTo(0, endY); return; }
+      let stopped = false;
+      const stop = function () { stopped = true; };
+      const evs = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+      evs.forEach(function (e) { window.addEventListener(e, stop, { passive: true, once: true }); });
+      const ease = function (p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };   // ease-in-out cubic
+      const t0 = performance.now();
+      (function step(now) {
+        if (stopped) return;
+        const p = Math.min((now - t0) / GLIDE_MS, 1);
+        window.scrollTo(0, startY + (endY - startY) * ease(p));
+        if (p < 1) requestAnimationFrame(step);
+        else evs.forEach(function (e) { window.removeEventListener(e, stop); });
+      })(t0);
+    }, PAUSE_MS);
   }
 
   function renderPickChips() {
