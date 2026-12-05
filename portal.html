@@ -19,6 +19,7 @@
     --cream: #FDF9F5;
     --mid: #7C7268;
     --white: #FFFFFF;
+    --light: #F6ECDE;   /* cream button fill, same as admin's secondary buttons */
     --border: #E8DDD6;
     --radius: 20px;
     --shadow: 0 2px 16px rgba(245,110,100,0.10);
@@ -99,7 +100,10 @@
   .pay-pill { font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 900; color: var(--orange); }
   .cust { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; }
   .cust a { font-family: 'Nunito', sans-serif; font-weight: 900; text-decoration: none; }
-  .complete-btn { display: block; width: 100%; margin-top: 14px; padding: 14px; border-radius: 50px; border: 2px solid var(--mintdeep); background: var(--white); color: var(--mintdeep); font-size: 16px; font-weight: 900; cursor: pointer; }
+  /* Cream button with a mint check badge (chosen Dec 2026). */
+  .complete-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 14px; border-radius: 50px; border: 2px solid var(--light); background: var(--light); color: var(--dark); font-size: 16px; font-weight: 900; cursor: pointer; }
+  .complete-btn::before { content: '\2713'; width: 26px; height: 26px; border-radius: 50%; background: var(--mint); color: var(--dark); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
+  .complete-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
   .photo-step { display: none; margin-top: 12px; padding: 12px; border: 1.5px dashed var(--mint); border-radius: 14px; background: #F3FBF7; }
   .photo-step.show { display: block; }
   .photo-step p { font-size: 13px; color: var(--mintdeep); margin-bottom: 8px; }
