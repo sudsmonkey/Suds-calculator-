@@ -66,14 +66,13 @@
   .time-opt { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 11px 12px; cursor: pointer; font-size: 15px; font-weight: 800; color: var(--dark); }
   .time-opt .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--orangeborder); }
   .time-opt .tlabel { display: block; font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mid); }
-  .time-opt .tpay { font-size: 14px; font-weight: 900; color: var(--mid); }
+  .time-opt .tpay { font-size: 11px; font-weight: 800; color: var(--mid); }
   .time-opt.pref .tlabel { color: var(--orange); }
   .time-opt.sel { border-color: var(--orange); background: #FDF0EF; }
   .time-opt.sel .radio { border-color: var(--orange); background: radial-gradient(circle, var(--orange) 45%, transparent 50%); }
   .time-opt:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .time-opt.locked { opacity: 0.4; cursor: not-allowed; background: var(--cream); }
-  .time-opt.locked .tpay { font-size: 11px; font-weight: 800; }
   .hint { font-size: 12px; color: var(--mid); line-height: 1.45; margin-top: 8px; }
   .counter-step { margin-top: 12px; padding: 12px; border: 1.5px dashed var(--orangeborder); border-radius: 14px; background: #FFFBF9; }
   .counter-step h4 { font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 900; color: var(--dark); margin-bottom: 4px; }
@@ -564,7 +563,7 @@
           (open ? ' data-opt="' + i + '"' : ' disabled') + ' aria-pressed="' + (open && i === sel) + '">' +
           '<span class="radio"></span>' +
           '<span><span class="tlabel">' + LABELS[i] + '</span>' + esc(dayLabel(t.date_iso)) + ' · ' + esc(shortTime(t.time)) + '</span>' +
-          '<span class="tpay">' + (open ? money(t.payout) : 'Held') + '</span>' +
+          (open ? '' : '<span class="tpay">Held</span>') +   // one price for every time: payout shows once, up top
         '</button>';
       }).join('') + '</div>' +
       (hint ? '<div class="hint">' + esc(hint) + '</div>' : '') +
@@ -667,7 +666,8 @@
     }
     const c = j.counter_priced || [];
     return '<div class="card waiting"><span class="wait-pill choosing">Customer is choosing</span>' +
-      '<div class="wait-main">' + c.map(t => esc(dayLabel(t.date_iso)) + ' · ' + esc(shortTime(t.time)) + ' · ' + money(t.payout)).join('<br>') + '</div>' +
+      '<div class="wait-main">' + c.map(t => esc(dayLabel(t.date_iso)) + ' · ' + esc(shortTime(t.time))).join('<br>') + '</div>' +
+      (c.length ? '<div class="wait-sub">Your payout: <b>' + money(c[0].payout) + '</b></div>' : '') +
       '<div class="wait-sub">' + esc(j.package || '') + ' · ' + esc(j.address || '') + '<br>The customer is picking one of your times. Decided by ' + esc(clockLabel(j.counter_expires_at)) + '.</div></div>';
   }
   function clockLabel(iso) {
