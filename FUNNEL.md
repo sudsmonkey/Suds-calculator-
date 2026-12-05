@@ -31,7 +31,7 @@ admin (`suds_admin` in localStorage) log nothing.
 | `price_shown` | residential prices unlocked | `quote` or `storm` |
 | `package_picked` | a package selected (`selectPkg`, `bookConsult`) | package |
 | `time_picker_open` | `calendar.html` loaded; first date tapped on `consult.html` | flow |
-| `time_picked` | each time picked | `Preferred` / `Alt 1` / `Alt 2` (`:rush` / `:save`) |
+| `time_picked` | each time picked | `Preferred` / `Alt 1` / `Alt 2` |
 | `book_tap` | Book / Confirm tapped | flow |
 | `booked` | booking saved | package |
 | `game_start` | first tool picked in the game | |

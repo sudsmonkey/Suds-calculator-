@@ -74,7 +74,7 @@ create table if not exists public.contractors (
   w9_path        text,                   -- contractor-docs/<id>/...
   comp_type      text check (comp_type in ('policy','exempt')),  -- workers' comp: has a policy, or signed exemption (no employees)
   comp_path      text,                   -- contractor-docs/<id>/... certificate or signed exemption
-  -- This pro's share of the job price before any rush fee, 0 to 1 (0.70 = 70%).
+  -- This pro's share of the job price, 0 to 1 (0.70 = 70%).
   -- Set when you invite them (they see it in the terms they sign); change it
   -- from admin.html -> Pros.
   payout_rate    numeric(4,3) not null default 0.70 check (payout_rate >= 0 and payout_rate <= 1),
@@ -111,7 +111,7 @@ alter table public.network_settings alter column admin_key set default public._s
 -- accepts, so admin.html and the availability checks keep working unchanged.
 alter table public.bookings add column if not exists status text;            -- null (old/consult rows), 'pending', 'countered', 'accepted', 'no_pro'
 alter table public.bookings add column if not exists pick_options jsonb;     -- [{date_iso, time, date, price, rush}, x3], preferred first
-alter table public.bookings add column if not exists base_total numeric;     -- package + add-ons before rush/save pricing
+alter table public.bookings add column if not exists base_total numeric;     -- package + add-ons
 alter table public.bookings add column if not exists accepted_notified boolean not null default false;
 -- Ranked offers / counters (section 7)
 alter table public.bookings add column if not exists pro_deadline timestamptz;           -- the pros' shared 2 hours end here
@@ -219,11 +219,9 @@ create or replace function public._sm_lead_window() returns interval
 -- Customer's time to pick one of the lead pro's counter times.
 create or replace function public._sm_counter_window() returns interval
   language sql immutable as $$ select interval '2 hours' $$;
--- Save discount on counter times (mirror SAVE_PCT / SAVE_DAYS in calendar.html).
-create or replace function public._sm_save_pct() returns numeric
-  language sql immutable as $$ select 0.05::numeric $$;
-create or replace function public._sm_save_days() returns int
-  language sql immutable as $$ select 10 $$;
+-- Rush and Save pricing were dropped (Dec 2026): every time is the same price.
+drop function if exists public._sm_save_pct();
+drop function if exists public._sm_save_days();
 create or replace function public._sm_slots() returns text[]
   language sql immutable as $$ select array['8:00 AM','1:00 PM'] $$;
 -- For alert emails (pg_net -> the bright-endpoint function). Public values.
@@ -334,8 +332,8 @@ $$;
 --        pro may take ANY of the customer's 3 times.
 --  * Next pros (rank 2, 3, ...) get the rest of the 2 hours, one at a time.
 --  * Nobody takes a customer time: the lead's held alternate wins; else the
---    customer gets the lead's times (2 hours to pick, no rush fee, Save
---    still applies); else -> 'no_pro' for Levi.
+--    customer gets the lead's times (2 hours to pick, same price);
+--    else -> 'no_pro' for Levi.
 -- If the lead is the only approved pro, they can take any time directly.
 
 -- Queue an email through the bright-endpoint function (pg_net). Does nothing
@@ -503,10 +501,7 @@ begin
                  'time',     c->>'time',
                  'date',     to_char((c->>'date_iso')::date, 'FMMonth FMDD, YYYY'),
                  'rush',     0,
-                 'price',    case when base is null then null
-                                  when (c->>'date_iso')::date - today_d >= _sm_save_days()
-                                  then round(base * (1 - _sm_save_pct()))
-                                  else base end)
+                 'price',    base)
                order by ord)
           from jsonb_array_elements(lead.counter_options) with ordinality as e(c, ord))
     where id = b.id;

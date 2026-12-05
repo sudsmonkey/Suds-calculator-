@@ -193,9 +193,6 @@
   .dr-date { font-size: 15px; font-weight: 900; color: var(--dark); line-height: 1.15; }
   .dr-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
   .dr-price { font-size: 13px; font-weight: 800; color: var(--mid); }
-  .dr-tag { font-size: 10px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 50px; padding: 2px 8px; }
-  .dr-tag.rush { background: var(--orange); color: #fff; }
-  .dr-tag.save { background: var(--mint); color: #1F5C46; }
   .dr-slots { display: flex; gap: 6px; }
   .dr-slot { min-width: 64px; border: 1.5px solid var(--orangeborder); background: var(--white); border-radius: 12px; padding: 9px 6px; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 900; color: var(--dark); cursor: pointer; line-height: 1.1; }
   .dr-slot small { display: block; font-size: 9px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 2px; }
@@ -735,9 +732,6 @@
   // offered to the pros, who accept one of the three (portal.html). Consult
   // links keep the month grid + single time above.
   const pickMode = !isConsult;
-  const RUSH_FEE = 50;          // next-business-day surcharge; 90% goes to the pro (see supabase/vendor-portal.sql)
-  const SAVE_PCT = 0.05;        // discount for days SAVE_DAYS+ out
-  const SAVE_DAYS = 10;
   const PICK_LABELS = ['Preferred', 'Alt 1', 'Alt 2'];
   // Platform hours (Oklahoma time, Monday-Friday). The pro's 2-hour confirm
   // window only counts down inside them -- must match _sm_hours_open/_sm_hours_close and
@@ -782,7 +776,7 @@
   const DOW_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const MON_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   let picks = [null, null, null];
-  let pickDays = [];            // [{dateStr, short, long, price, rush, tag, slots:[{time, open}]}]
+  let pickDays = [];            // [{dateStr, short, long, price, rush, slots:[{time, open}]}]
   let openSlotCount = 0;
 
   function basePrice() {
@@ -794,21 +788,10 @@
   const pad2 = n => String(n).padStart(2, '0');
   const isoOf = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   const shortTime = t => t.replace(':00', '');
-  // Rush = the next business day: tomorrow, or Monday when booked Friday or
-  // over the weekend.
-  function rushDaysOut() {
-    const d = new Date(today);
-    for (let n = 1; n <= 7; n++) {
-      d.setDate(d.getDate() + 1);
-      if (d.getDay() !== 0 && d.getDay() !== 6) return n;
-    }
-    return 1;
-  }
-  function dayPricing(daysOut) {
-    const base = basePrice();
-    if (daysOut === rushDaysOut()) return { price: base == null ? null : base + RUSH_FEE, rush: RUSH_FEE, tag: 'rush' };
-    if (daysOut >= SAVE_DAYS) return { price: base == null ? null : Math.round(base * (1 - SAVE_PCT)), rush: 0, tag: 'save' };
-    return { price: base, rush: 0, tag: null };
+  // Same price every day (Rush and Save pricing were dropped Dec 2026).
+  // `rush: 0` stays in each pick because the database's payout math reads it.
+  function dayPricing() {
+    return { price: basePrice(), rush: 0 };
   }
 
   async function initPickMode() {
@@ -847,7 +830,7 @@
         short: DOW_SHORT[dow] + ', ' + MON_SHORT[d.getMonth()] + ' ' + d.getDate(),
         long: MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(),
         slots: slots
-      }, dayPricing(daysOut)));
+      }, dayPricing()));
     }
     renderDayList();
     renderPickChips();
@@ -868,11 +851,8 @@
       const row = document.createElement('div');
       const anyOpen = day.slots.some(s => s.open);
       row.className = 'day-row' + (anyOpen ? '' : ' closed');
-      let tag = '';
-      if (day.tag === 'rush') tag = '<span class="dr-tag rush">Rush +$' + RUSH_FEE + '</span>';
-      if (day.tag === 'save') tag = '<span class="dr-tag save">Save ' + Math.round(SAVE_PCT * 100) + '%</span>';
       const price = day.price != null ? '<span class="dr-price">$' + day.price + '</span>' : '';
-      row.innerHTML = '<div><div class="dr-date">' + day.short + '</div><div class="dr-meta">' + price + tag +
+      row.innerHTML = '<div><div class="dr-date">' + day.short + '</div><div class="dr-meta">' + price +
         (anyOpen ? '' : '<span class="dr-price">Full</span>') + '</div></div>';
       const slotsEl = document.createElement('div');
       slotsEl.className = 'dr-slots';
@@ -909,7 +889,7 @@
         return;
       }
       picks[free] = { date_iso: day.dateStr, time: time, date: day.long, short: day.short, price: day.price, rush: day.rush };
-      if (window.smTrack) smTrack('time_picked', PICK_LABELS[free] + (day.tag ? ':' + day.tag : ''));
+      if (window.smTrack) smTrack('time_picked', PICK_LABELS[free]);
     }
     renderDayList();
     renderPickChips();

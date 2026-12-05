@@ -41,7 +41,6 @@
   .opt .radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--orangeborder); }
   .opt .when { font-size: 17px; font-weight: 900; color: var(--dark); }
   .opt .price { font-size: 17px; font-weight: 900; color: var(--dark); }
-  .opt .tag { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 50px; padding: 2px 7px; background: var(--mint); color: #1F5C46; vertical-align: 2px; }
   .opt.sel { border-color: var(--orange); background: #FDF0EF; }
   .opt.sel .radio { border-color: var(--orange); background: radial-gradient(circle, var(--orange) 45%, transparent 50%); }
   .btn { display: block; width: 100%; margin-top: 18px; padding: 16px; border: none; border-radius: 50px; background: var(--orange); color: #fff; font-family: 'Nunito', sans-serif; font-size: 17px; font-weight: 900; cursor: pointer; }
@@ -148,8 +147,7 @@
       '<button type="button" class="opt' + (sel === i ? ' sel' : '') + '" data-pick="' + i + '" aria-pressed="' + (sel === i) + '">' +
         '<span class="radio"></span>' +
         '<span class="when">' + esc(dayLabel(o.date_iso)) + ' · ' + esc(shortTime(o.time)) + '</span>' +
-        '<span class="price">' + (o.price != null ? '$' + esc(o.price) : '') +
-          (o.price != null && data.base_price != null && o.price < data.base_price ? '<span class="tag">Save</span>' : '') + '</span>' +
+        '<span class="price">' + (o.price != null ? '$' + esc(o.price) : '') + '</span>' +
       '</button>').join('');
     const s = opts[sel];
     $('confirmPick').disabled = !s;
@@ -164,8 +162,6 @@
     } catch (e) {
       show('errView'); return;
     }
-    // base_price = package + add-ons before Save; a lower option price is a Save day.
-    data.base_price = data.base_price == null ? null : Number(data.base_price);
     if (data.status === 'countered') { renderChoose(); show('chooseView'); return; }
     if (data.status === 'accepted' && data.booked) { showDone(data.booked.date_iso, data.booked.time, data.booked.total); return; }
     $('errTitle').textContent = 'These times have expired';

@@ -10,7 +10,7 @@ Stripe come later.
 | File | What it does |
 |------|--------------|
 | `supabase/vendor-portal.sql` | Creates `contractors`, `job_offers` and `network_settings` (the admin key), adds new columns to `bookings`, the offer engine (ranked chain, holds, counter times), the `portal_*`, `customer_*` and `admin_*` functions, the `job-photos` and `contractor-docs` buckets, and a once-a-minute background check plus alert emails (pg_cron + pg_net). Safe to run more than once. |
-| `calendar.html` | Residential bookings use a scrolling list of days with 8 AM / 1 PM buttons, a pinned "preferred + two backups" header, Rush +$50 for the next business day, Save 5% for 10+ days out, a price on each day, and a "Got it! We're confirming your time" screen. Consult links still use the month grid. |
+| `calendar.html` | Residential bookings use a scrolling list of days with 8 AM / 1 PM buttons, a pinned "preferred + two backups" header, the same price on every day, and a "Got it! We're confirming your time" screen. Consult links still use the month grid. |
 | `admin.html` → **Pros** tab | Invite a pro (name, phone, email, pay rate) to get their link, with buttons to copy, text or email it. Review each pro's profile, insurance, W-9, workers' comp and signed terms, then Approve or Send back. Pause or reactivate pros, change a pro's pay rate, and set the order pros are asked in (↑ ↓; new approvals go last). The tab shows a badge when someone needs review. |
 | `portal.html` | The pro's phone page. Until a pro is approved it shows onboarding: business info, service area, insurance upload, W-9 upload, workers' comp (certificate, or signed exemption if they have no employees), and the network terms with a checkbox and typed-name signature, then "We're reviewing your info". After approval: Jobs tab: New offers (payout, countdown, address with a map link, the customer's times; Accept, Hold an alternate, or "None of these work" to suggest up to 2 of their own times), Waiting to hear (holds, and counter times the customer is choosing between), and Upcoming jobs (customer name and phone, Mark complete with after photos). Payouts tab: amounts on the 3-day hold and amounts released. |
 | `respond.html` | The customer's page from the "please pick one" email (`?t=` a long random token): the pro's suggested times with prices, Book, or "Neither works". |
@@ -52,13 +52,10 @@ booking's notes.
 | 2-hour confirm window for the pros, starting when the customer books | `_sm_offer_window()` in the SQL, `CONFIRM_MINS` in `calendar.html` |
 | The top pro's share of those 2 hours (the rest goes to the next pros) | `_sm_lead_window()` in the SQL (1 hour) |
 | Customer's time to pick a counter time | `_sm_counter_window()` in the SQL (2 hours, same clock) |
-| Save on counter times (no rush fee on them) | `_sm_save_pct()` / `_sm_save_days()` in the SQL; keep in sync with `SAVE_PCT` / `SAVE_DAYS` in `calendar.html` |
 | Platform hours 8 AM to 7 PM Oklahoma time, Monday to Friday (the window only counts down inside them) | `_sm_hours_open()` / `_sm_hours_close()` / `_sm_tz()` in the SQL, `PLATFORM_OPEN` / `PLATFORM_CLOSE` in `calendar.html`. Keep the two in sync. |
 | 3-day payout hold | `_sm_payout_hold()` in the SQL |
-| Pro keeps 90% of the rush fee | `_sm_rush_pro_share()` in the SQL |
 | Pro's share of the job price | `contractors.payout_rate`, one per pro. Set it when you invite them; change it from admin → Pros. New pros default to 70%. |
 | Terms version pros sign | `TERMS_VERSION` in `portal.html` and `_sm_terms_version()` in the SQL |
-| Rush +$50 (next business day), Save 5% at 10+ days | `RUSH_FEE`, `SAVE_PCT`, `SAVE_DAYS` in `calendar.html` |
 
 ## The offer chain
 
@@ -76,7 +73,7 @@ shared 2 hours (8 AM–7 PM weekdays):
    one is asked as soon as the previous passes). Only #1 can suggest times.
 3. **Nobody took a customer time:** #1's held alternate wins; otherwise the
    customer is emailed #1's suggested times and has 2 hours (same clock) to
-   pick one on `respond.html`. No rush fee on them; Save applies at 10+ days.
+   pick one on `respond.html`, at the normal price.
    Suggested times must start after the customer's deadline.
 4. **Still nothing** (no hold, no suggestions, customer said neither or ran out
    of time) → `no_pro`, and you get an email to follow up.
@@ -106,9 +103,9 @@ If #1 is the only approved pro, they can take any of the three times directly.
 - Booking `status`: `pending` (pros' turn) → `accepted`, or `countered`
   (customer choosing) → `accepted` / `no_pro`. `admin.html` doesn't show the
   status yet; the "no pro" email tells you.
-- No same-day jobs: the list starts tomorrow. Rush (+$50) is the next business
-  day: tomorrow, or Monday when booked Friday or over the weekend.
-  A slot is hidden if the pro's deadline would land after it starts, so after
+- No same-day jobs: the list starts tomorrow. Every day is the same price
+  (Rush and Save pricing were dropped in Dec 2026; `supabase/no-rush-save.sql`
+  updates a database set up before then). A slot is hidden if the pro's deadline would land after it starts, so after
   5 PM tomorrow's 8 AM disappears and tomorrow's 1 PM stays. After 5 PM on
   Friday, and all weekend, Monday's 8 AM disappears.
 - A pro's pay rate is shown in the terms they sign. If you change it later,

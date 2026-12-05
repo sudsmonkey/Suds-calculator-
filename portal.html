@@ -50,7 +50,6 @@
   .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .payout { font-family: 'Nunito', sans-serif; font-size: 40px; font-weight: 900; color: var(--orange); line-height: 1; }
   .payout-label { font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mid); margin-top: 4px; }
-  .rush-note { color: var(--orange); }
   .countdown { font-family: 'Nunito', sans-serif; text-align: right; }
   .countdown b { display: block; font-size: 22px; font-weight: 900; color: var(--dark); font-variant-numeric: tabular-nums; line-height: 1; }
   .countdown span { font-size: 11px; font-weight: 800; color: var(--mid); }
@@ -392,7 +391,7 @@
     const pct = n => Math.round(Number(n) * 100) + '%';
     return '<h3>Suds Monkey Network terms</h3><ol>' +
       '<li><b>Independent contractor.</b> You run your own business. You choose which jobs to accept, use your own equipment and vehicle, and handle your own taxes. Nothing here makes you an employee of Suds Monkey.</li>' +
-      '<li><b>Pay.</b> You earn ' + pct(me.payout_rate) + ' of the job price, plus ' + pct(me.rush_share) + ' of any rush fee. Each offer shows your exact payout before you accept.</li>' +
+      '<li><b>Pay.</b> You earn ' + pct(me.payout_rate) + ' of the job price. Each offer shows your exact payout before you accept.</li>' +
       '<li><b>Responding to offers.</b> Offers stay open for 2 hours, counted only between 8 AM and 7 PM, Monday to Friday. Accept or decline before the timer runs out. Unanswered offers expire.</li>' +
       '<li><b>Showing up.</b> When you accept a job, you commit to that date and time. If something comes up, call Suds Monkey right away so the customer isn\'t left waiting.</li>' +
       '<li><b>Quality.</b> Work to Suds Monkey standards, treat the customer\'s home with care, and upload after photos when you mark a job complete.</li>' +
@@ -540,7 +539,6 @@
     const allowed = allowedOf(j);
     const sel = selectedOption(j);
     const o = opts[sel] || {};
-    const rush = Number(o.rush || 0) > 0;
     const hold = j.mode === 'lead' && sel > 0;
     const canCounter = j.mode === 'lead' || j.mode === 'solo';
     const hint = j.mode === 'lead'
@@ -551,7 +549,7 @@
     return '<div class="card offer" data-id="' + esc(j.id) + '">' +
       '<div class="card-top">' +
         '<div><div class="payout" data-payout>' + money(o.payout) + '</div>' +
-        '<div class="payout-label">Your payout' + (rush ? ' <span class="rush-note">· includes rush</span>' : '') + '</div></div>' +
+        '<div class="payout-label">Your payout</div></div>' +
         '<div class="countdown" data-expires="' + esc(j.expires_at) + '"><b>--:--</b><span>left to accept</span></div>' +
       '</div>' +
       '<div class="pkg">' + esc(j.package || 'Window cleaning') + '</div>' +
@@ -647,7 +645,7 @@
     const canSuggest = j.mode === 'lead' || j.mode === 'solo';
     return '<div class="counter-step">' +
       (canSuggest
-        ? '<h4>Suggest up to 2 of your own times</h4><div class="hint" style="margin-top:0;">If no other pro can do the customer\'s times, we\'ll send them yours to pick from. Rush fee doesn\'t apply.</div>' +
+        ? '<h4>Suggest up to 2 of your own times</h4><div class="hint" style="margin-top:0;">If no other pro can do the customer\'s times, we\'ll send them yours to pick from.</div>' +
           '<div class="counter-days">' + rows + '</div>'
         : '') +
       '<div class="counter-actions">' +

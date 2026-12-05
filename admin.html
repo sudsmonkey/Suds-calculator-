@@ -789,8 +789,8 @@
         <div class="field-row"><label for="proName">Name</label><input type="text" id="proName" placeholder="Jerry Smith" autocomplete="off"></div>
         <div class="field-row"><label for="proPhone">Phone</label><input type="text" id="proPhone" inputmode="tel" placeholder="(405) 555-0100" autocomplete="off"></div>
         <div class="field-row"><label for="proEmail">Email (optional)</label><input type="text" id="proEmail" inputmode="email" placeholder="jerry@email.com" autocomplete="off"></div>
-        <div class="field-row"><label for="proRate">Pay rate (% of job price, before rush fee)</label><input type="text" id="proRate" inputmode="decimal" value="70" autocomplete="off"></div>
-        <div class="pros-help" style="margin-top:-6px;">They also get 90% of any rush fee. They'll see this rate in the terms they sign.</div>
+        <div class="field-row"><label for="proRate">Pay rate (% of job price)</label><input type="text" id="proRate" inputmode="decimal" value="70" autocomplete="off"></div>
+        <div class="pros-help" style="margin-top:-6px;">They'll see this rate in the terms they sign.</div>
         <button class="btn btn-primary" style="width:100%;" id="proInviteBtn" onclick="invitePro()">Create invite link</button>
         <div class="status-msg" id="proInviteStatus"></div>
         <div id="proInviteResult"></div>
@@ -1145,7 +1145,7 @@
       ['Phone', p.phone ? '<a href="tel:' + escHtml(String(p.phone).replace(/[^0-9+]/g, '')) + '">' + escHtml(p.phone) + '</a>' : ''],
       ['Email', p.email ? '<a href="mailto:' + escHtml(p.email) + '">' + escHtml(p.email) + '</a>' : ''],
       ['Area', escHtml(p.service_area || '')],
-      ['Pay rate', ratePct(p.payout_rate) + ' <span style="color:var(--mid);">+ 90% of rush</span> · <a href="#" onclick="changeProRate(\'' + p.id + '\'); return false;">Change</a>'],
+      ['Pay rate', ratePct(p.payout_rate) + ' · <a href="#" onclick="changeProRate(\'' + p.id + '\'); return false;">Change</a>'],
       p.status !== 'invited' || p.insurance_path ? ['Insurance', docs(p.insurance_path)] : null,
       p.status !== 'invited' || p.w9_path ? ['W-9', docs(p.w9_path)] : null,
       p.status !== 'invited' || p.comp_path ? ['Workers\' comp',
