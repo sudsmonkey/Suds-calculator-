@@ -76,7 +76,9 @@ function pickRows(b: Record<string, unknown>) {
   const opts = (Array.isArray(b.pick_options) ? b.pick_options : []) as PickOption[];
   const labels = ["Preferred", "Backup 1", "Backup 2"];
   return opts
-    .map((o, i) => row(labels[i] ?? `Option ${i + 1}`, `${shortDay(o.date_iso)} at ${o.time ?? ""}${o.price != null ? ` ($${o.price})` : ""}`))
+    // One price for every day, so the times are listed without it; the email
+    // shows the price once.
+    .map((o, i) => row(labels[i] ?? `Option ${i + 1}`, `${shortDay(o.date_iso)} at ${o.time ?? ""}`))
     .join("");
 }
 
@@ -109,6 +111,7 @@ function pendingCustomerEmail(b: Record<string, unknown>) {
   const table = `<table style="border-collapse:collapse;width:100%;">
     ${pickRows(b)}
     ${row("Package", b.package)}
+    ${row("Price", b.total)}
     ${row("Address", b.address)}
     ${row("Notes", b.notes)}
   </table>`;
@@ -223,15 +226,16 @@ function offerProEmail(b: Record<string, unknown>, o: Record<string, unknown>, p
   const opts = (Array.isArray(b.pick_options) ? b.pick_options : []) as PickOption[];
   const rate = Number(pro.payout_rate ?? 0);
   const labels = ["Preferred", "Alt 1", "Alt 2"];
-  const timeRows = opts.map((x, i) => {
-    if (!allowed.includes(i)) return "";
-    const rush = Number((x as Record<string, unknown>).rush ?? 0);
-    const pay = Math.round(((Number(x.price ?? 0) - rush) * rate + rush * 0.9) * 100) / 100;
-    return row(labels[i], `${shortDay(x.date_iso)} ${String(x.time ?? "").replace(":00", "")} · you earn $${pay}`);
-  }).join("");
+  const timeRows = opts.map((x, i) => allowed.includes(i)
+    ? row(labels[i], `${shortDay(x.date_iso)} ${String(x.time ?? "").replace(":00", "")}`) : "").join("");
+  // Same price at every time, so the payout shows once.
+  const first = opts.find((_, i) => allowed.includes(i)) ?? opts[0];
+  const rush = Number((first as Record<string, unknown> | undefined)?.rush ?? 0);
+  const pay = first ? Math.round(((Number(first.price ?? 0) - rush) * rate + rush * 0.9) * 100) / 100 : null;
   const table = `<table style="border-collapse:collapse;width:100%;">
     ${row("Package", b.package)}
     ${row("Area", cityOf(b.address))}
+    ${pay != null ? row("You earn", `$${pay}`) : ""}
     ${timeRows}
     ${row("Answer by", clockText(o.expires_at))}
   </table>`;
@@ -259,7 +263,8 @@ function counterCustomerEmail(b: Record<string, unknown>) {
   const opts = (Array.isArray(b.counter_options) ? b.counter_options : []) as PickOption[];
   const link = `${SITE_URL}/respond.html?t=${encodeURIComponent(String(b.customer_token ?? ""))}`;
   const table = `<table style="border-collapse:collapse;width:100%;">
-    ${opts.map((x, i) => row(`Option ${i + 1}`, `${shortDay(x.date_iso)} at ${x.time ?? ""}${x.price != null ? ` ($${x.price})` : ""}`)).join("")}
+    ${opts.map((x, i) => row(`Option ${i + 1}`, `${shortDay(x.date_iso)} at ${x.time ?? ""}`)).join("")}
+    ${opts.length && opts[0].price != null ? row("Price", `$${opts[0].price} (same as before)`) : ""}
   </table>`;
   return {
     subject: "Your Suds Monkey times: please pick one",
