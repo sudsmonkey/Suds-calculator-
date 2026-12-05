@@ -187,7 +187,7 @@
   .pick-chip.filled.pref { background: var(--orange); }
   .pick-chip.filled.pref .pc-label, .pick-chip.filled.pref .pc-val { color: #fff; }
   .pick-hint { font-size: 11px; color: var(--mid); text-align: center; margin-top: 6px; }
-  .day-list { display: flex; flex-direction: column; gap: 8px; }
+  .day-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
   .day-row { background: var(--white); border: 1.5px solid var(--orangeborder); border-radius: 16px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
   .day-row.closed { opacity: 0.55; }
   .dr-date { font-size: 15px; font-weight: 900; color: var(--dark); line-height: 1.15; }
@@ -200,6 +200,8 @@
   .dr-slot.picked { background: #FDF0EF; border-color: var(--orange); color: var(--orange); }
   .dr-slot.picked.pref { background: var(--orange); color: #fff; }
   .day-list-msg { text-align: center; color: var(--mid); font-size: 13px; padding: 18px 0; }
+  .more-days { display: block; width: 100%; padding: 12px; border: 1.5px dashed var(--orangeborder); border-radius: 16px; background: transparent; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 800; color: var(--dark); cursor: pointer; }
+  .more-days:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
   .finding { text-align: center; padding: 28px 20px; background: var(--white); border-radius: 20px; border: 1.5px solid var(--orangeborder); box-shadow: var(--shadow); }
   .finding h2 { font-family: 'Nunito', sans-serif; font-size: 22px; font-weight: 900; color: var(--dark); margin-bottom: 6px; }
   .finding p { font-size: 14px; color: var(--mid); line-height: 1.5; }
@@ -840,14 +842,22 @@
     return picks.findIndex(p => p && p.date_iso === dateStr && p.time === time);
   }
 
+  // Once all three times are picked, days after the latest pick are tucked
+  // away (with a "Show more days" button) so the info form sits right below.
+  let showAllDays = false;
+
   function renderDayList() {
     const list = document.getElementById('dayList');
     if (!pickDays.length || !openSlotCount) {
       list.innerHTML = '<div class="day-list-msg">We\'re fully booked right now. Call or text <a href="tel:4058822277">(405) 882-2277</a> and we\'ll fit you in.</div>';
       return;
     }
+    const done = picksDone();
+    if (!done) showAllDays = false;
+    const lastPicked = done ? picks.filter(Boolean).map(p => p.date_iso).sort().pop() : null;
+    const visible = done && !showAllDays ? pickDays.filter(d => d.dateStr <= lastPicked) : pickDays;
     list.innerHTML = '';
-    pickDays.forEach(day => {
+    visible.forEach(day => {
       const row = document.createElement('div');
       const anyOpen = day.slots.some(s => s.open);
       row.className = 'day-row' + (anyOpen ? '' : ' closed');
@@ -871,12 +881,22 @@
       row.appendChild(slotsEl);
       list.appendChild(row);
     });
+    const hidden = pickDays.length - visible.length;
+    if (hidden > 0) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'more-days';
+      more.textContent = 'Show ' + hidden + ' more day' + (hidden === 1 ? '' : 's');
+      more.onclick = () => { showAllDays = true; renderDayList(); };
+      list.appendChild(more);
+    }
   }
 
   function picksNeeded() { return Math.min(3, openSlotCount); }
   function picksDone() { return picks.filter(Boolean).length >= picksNeeded() && picksNeeded() > 0; }
 
   function togglePick(day, time) {
+    const wasDone = picksDone();
     const idx = pickIndex(day.dateStr, time);
     const hint = document.getElementById('pickHint');
     if (idx >= 0) {
@@ -893,6 +913,20 @@
     renderDayList();
     renderPickChips();
     updateBtn();
+    if (!wasDone && picksDone()) scrollToInfo();
+  }
+
+  // After the third pick: a beat to see it land in the header, then down to
+  // the info form.
+  function scrollToInfo() {
+    setTimeout(function () {
+      const target = document.getElementById('infoSection');
+      if (!target) return;
+      const nav = document.querySelector('.site-header');
+      const navH = nav ? nav.getBoundingClientRect().height : 76;
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: target.getBoundingClientRect().top + window.pageYOffset - navH - 8, behavior: reduce ? 'auto' : 'smooth' });
+    }, 450);
   }
 
   function renderPickChips() {
