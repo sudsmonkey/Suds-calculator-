@@ -37,10 +37,11 @@
   .was s { color: #B8ABA0; }
   .label { font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mid); margin: 18px 0 8px; }
   .opts { display: flex; flex-direction: column; gap: 8px; }
-  .opt { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--white); border: 1.5px solid var(--border); border-radius: 16px; padding: 14px; cursor: pointer; font-family: 'Nunito', sans-serif; }
+  .opt { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--white); border: 1.5px solid var(--border); border-radius: 16px; padding: 14px; cursor: pointer; font-family: 'Nunito', sans-serif; }
   .opt .radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--orangeborder); }
   .opt .when { font-size: 17px; font-weight: 900; color: var(--dark); }
-  .opt .price { font-size: 17px; font-weight: 900; color: var(--dark); }
+  .price-note { margin-top: 10px; font-size: 14px; color: var(--mid); }
+  .price-note b { color: var(--dark); }
   .opt.sel { border-color: var(--orange); background: #FDF0EF; }
   .opt.sel .radio { border-color: var(--orange); background: radial-gradient(circle, var(--orange) 45%, transparent 50%); }
   .btn { display: block; width: 100%; margin-top: 18px; padding: 16px; border: none; border-radius: 50px; background: var(--orange); color: #fff; font-family: 'Nunito', sans-serif; font-size: 17px; font-weight: 900; cursor: pointer; }
@@ -70,6 +71,7 @@
     <div class="was" id="wasLine"></div>
     <div class="label">Pick one</div>
     <div class="opts" id="opts"></div>
+    <p class="price-note" id="priceNote" hidden></p>
     <button class="btn" id="confirmPick" disabled>Pick a time above</button>
     <div class="err" id="err"></div>
     <button class="link" id="neither">Neither works for me</button>
@@ -147,8 +149,10 @@
       '<button type="button" class="opt' + (sel === i ? ' sel' : '') + '" data-pick="' + i + '" aria-pressed="' + (sel === i) + '">' +
         '<span class="radio"></span>' +
         '<span class="when">' + esc(dayLabel(o.date_iso)) + ' · ' + esc(shortTime(o.time)) + '</span>' +
-        '<span class="price">' + (o.price != null ? '$' + esc(o.price) : '') + '</span>' +
       '</button>').join('');
+    const price = opts.length && opts[0].price != null ? opts[0].price : null;
+    $('priceNote').hidden = price == null;
+    if (price != null) $('priceNote').innerHTML = 'Your price stays the same: <b>$' + esc(price) + '</b>';
     const s = opts[sel];
     $('confirmPick').disabled = !s;
     $('confirmPick').textContent = s ? 'Book ' + dayLabel(s.date_iso) + ' · ' + shortTime(s.time) : 'Pick a time above';

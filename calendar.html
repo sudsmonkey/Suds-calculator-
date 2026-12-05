@@ -851,8 +851,7 @@
       const row = document.createElement('div');
       const anyOpen = day.slots.some(s => s.open);
       row.className = 'day-row' + (anyOpen ? '' : ' closed');
-      const price = day.price != null ? '<span class="dr-price">$' + day.price + '</span>' : '';
-      row.innerHTML = '<div><div class="dr-date">' + day.short + '</div><div class="dr-meta">' + price +
+      row.innerHTML = '<div><div class="dr-date">' + day.short + '</div><div class="dr-meta">' +
         (anyOpen ? '' : '<span class="dr-price">Full</span>') + '</div></div>';
       const slotsEl = document.createElement('div');
       slotsEl.className = 'dr-slots';
@@ -921,7 +920,7 @@
       const r = document.createElement('div');
       r.className = 'summary-row';
       r.innerHTML = '<span class="label">' + PICK_LABELS[i] + '</span><span class="value">' +
-        (p ? p.short + ' · ' + shortTime(p.time) + (p.price != null ? ' · $' + p.price : '') : '—') + '</span>';
+        (p ? p.short + ' · ' + shortTime(p.time) : '—') + '</span>';
       sp.appendChild(r);
     });
     const pref = picks[0];
@@ -1058,7 +1057,7 @@
         document.getElementById('infoSection').querySelectorAll('.info-card, .summary-card, .section-label').forEach(function(el) { el.style.display = 'none'; });
         document.getElementById('pickSection').style.display = 'none';
         document.getElementById('findingTimes').innerHTML = chosen.map(function(p, i) {
-          return '<div><b>' + PICK_LABELS[i] + '</b><span>' + p.short + ' · ' + shortTime(p.time) + (p.price != null ? ' · $' + p.price : '') + '</span></div>';
+          return '<div><b>' + PICK_LABELS[i] + '</b><span>' + p.short + ' · ' + shortTime(p.time) + '</span></div>';
         }).join('');
         document.getElementById('findingBy').textContent = deadlineText();
         const f = document.getElementById('findingPro');
