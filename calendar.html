@@ -478,7 +478,7 @@
       <h2>Got it! We're confirming your time</h2>
       <p>Here are the times you picked:</p>
       <div class="finding-times" id="findingTimes"></div>
-      <p>You'll hear back <b id="findingBy">within 2 hours</b> with your confirmed time.</p>
+      <p>We've sent a confirmation email<span id="findingEmail"></span>. You'll hear back <b id="findingBy">within 2 hours</b> with your confirmed time.</p>
     </div>
   </div>
 
@@ -1121,6 +1121,7 @@
           return '<div><b>' + PICK_LABELS[i] + '</b><span>' + p.short + ' · ' + shortTime(p.time) + '</span></div>';
         }).join('');
         document.getElementById('findingBy').textContent = deadlineText();
+        document.getElementById('findingEmail').textContent = booking.email ? ' to ' + booking.email : '';
         const f = document.getElementById('findingPro');
         f.style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
