@@ -10,7 +10,7 @@
     --orange: #F56E64;
     --dark:   #A6382E;
     --mint:   #9ED9C0;
-    --dark-mint: var(--ink);   /* was dark green; "ok" text now reads in the normal ink, mint stays for fills */
+    --dark-mint: #3A8C6A;
     --cream:  #FDF9F5;
     --light:  #F6ECDE;
     --ink:    #3d3530;
@@ -32,7 +32,7 @@
     --orange: #F56E64;
     --dark:   #F0938A;
     --mint:   #9ED9C0;
-    --dark-mint: var(--ink);
+    --dark-mint: #7DCDA8;
     --cream:  #1E1B18;
     --light:  #33291F;
     --ink:    #F1EBE4;
@@ -183,7 +183,7 @@
   /* Same markings as the customer-facing residential calendar: a green dot
      for open days, orange for one slot left, greyed-out once every slot
      (booked or admin-blocked) is taken. */
-  .cal-day.has-slots::after { content: ''; display: block; width: 5px; height: 5px; background: var(--mint); border-radius: 50%; position: absolute; bottom: 3px; }
+  .cal-day.has-slots::after { content: ''; display: block; width: 5px; height: 5px; background: #5aab8a; border-radius: 50%; position: absolute; bottom: 3px; }
   .cal-day.partial::after  { content: ''; display: block; width: 5px; height: 5px; background: var(--orange); border-radius: 50%; position: absolute; bottom: 3px; }
   .cal-day.full-booked { color: #C8B8AA; }
   .cal-day.full-booked:hover { background: none; }
@@ -475,7 +475,7 @@
   .pro-pill { font-size: 10px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 50px; padding: 3px 8px; white-space: nowrap; }
   .pro-pill.submitted { background: var(--orange); color: #fff; }
   .pro-pill.invited { background: var(--light); color: var(--mid); }
-  .pro-pill.approved { background: var(--mint); color: var(--ink); }
+  .pro-pill.approved { background: var(--mint); color: #1F5C46; }
   .pro-pill.paused { background: var(--border); color: var(--mid); }
   .pro-rows { margin-top: 10px; font-size: 13px; color: var(--ink); }
   .pro-rows div { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }

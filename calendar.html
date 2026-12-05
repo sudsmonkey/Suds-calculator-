@@ -118,14 +118,14 @@
   .cal-day.disabled { color: #DDD3C4; }
   .cal-day.selected { background: var(--orange) !important; color: #fff; }
   .cal-day.today { border: 2px solid var(--mint); }
-  .cal-day.has-slots::after { content: ''; display: block; width: 5px; height: 5px; background: var(--mint); border-radius: 50%; position: absolute; bottom: 3px; }
+  .cal-day.has-slots::after { content: ''; display: block; width: 5px; height: 5px; background: #5aab8a; border-radius: 50%; position: absolute; bottom: 3px; }
   .cal-day.partial::after  { content: ''; display: block; width: 5px; height: 5px; background: var(--orange); border-radius: 50%; position: absolute; bottom: 3px; }
   .cal-day.full-booked { color: #C8B8AA; cursor: not-allowed; }
   .cal-day.full-booked:hover { background: none; }
   .cal-legend { display: flex; gap: 14px; justify-content: center; padding: 10px 12px 14px; border-top: 1px solid #F5EDE4; }
   .cal-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--mid); }
   .cal-legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-  .cal-legend-dot.open    { background: var(--mint); }
+  .cal-legend-dot.open    { background: #5aab8a; }
   .cal-legend-dot.limited { background: var(--orange); }
   .cal-legend-dot.full    { background: #C8B8AA; }
 
@@ -462,9 +462,9 @@
     </div>
 
     <button class="book-btn" id="bookBtn" disabled>Confirm Booking</button>
-    <div id="bookSuccess" style="display:none; text-align:center; padding:32px 24px; background:#FFFFFF; border-radius:20px; border:1.5px solid #9ED9C0;">
-      <div style="font-size:22px; font-weight:900; color:var(--dark); margin-bottom:8px;">You're booked!</div>
-      <div style="font-size:14px; color:var(--mid);">We'll send a confirmation to your email. See you soon!</div>
+    <div id="bookSuccess" style="display:none; text-align:center; padding:32px 24px; background:#E8F8F2; border-radius:20px; border:1.5px solid #9ED9C0;">
+      <div style="font-size:22px; font-weight:900; color:#2A7A5A; margin-bottom:8px;">You're booked!</div>
+      <div style="font-size:14px; color:#3A9A6E;">We'll send a confirmation to your email. See you soon!</div>
     </div>
     <div id="findingPro" class="finding" style="display:none;">
       <div class="finding-dots" aria-hidden="true"><i></i><i></i><i></i></div>
