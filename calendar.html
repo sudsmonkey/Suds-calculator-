@@ -178,10 +178,17 @@
     box-shadow: 0 4px 18px rgba(166,56,46,0.12); padding: 12px 12px 10px; margin-bottom: 10px;
   }
   .pick-head-title { font-size: 14px; font-weight: 900; color: var(--dark); text-align: center; margin-bottom: 8px; }
-  .pick-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .pick-chip { border: 1.5px dashed #DDD3C4; border-radius: 12px; padding: 6px 4px; text-align: center; min-height: 48px; display: flex; flex-direction: column; justify-content: center; cursor: default; }
+  .pick-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 8px; }
+  /* Empty boxes are cream with a mint 1 / 2 / 3 badge that turns into a check
+     once filled (matches the portal's "Mark complete" button). */
+  .pick-chip { position: relative; border: 1.5px solid #F6ECDE; background: #F6ECDE; border-radius: 12px; padding: 10px 4px 6px; text-align: center; min-height: 48px; display: flex; flex-direction: column; justify-content: center; cursor: default; }
+  .pick-chip::before { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; background: var(--mint); color: var(--dark); font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .pick-chip:nth-child(1)::before { content: '1'; }
+  .pick-chip:nth-child(2)::before { content: '2'; }
+  .pick-chip:nth-child(3)::before { content: '3'; }
+  .pick-chip.filled::before { content: '\2713'; }
   .pick-chip .pc-label { font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mid); }
-  .pick-chip .pc-val { font-size: 12px; font-weight: 800; color: #C8B8AA; margin-top: 2px; line-height: 1.2; }
+  .pick-chip .pc-val { font-size: 12px; font-weight: 800; color: var(--mid); margin-top: 2px; line-height: 1.2; }
   .pick-chip.filled { border-style: solid; border-color: var(--orange); background: #FDF0EF; cursor: pointer; }
   .pick-chip.filled .pc-val { color: var(--dark); }
   .pick-chip.filled.pref { background: var(--orange); }
