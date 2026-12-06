@@ -1336,8 +1336,8 @@
   const STORY_SURCHARGE = { 1: 0, 1.5: 25, 2: 25, 3: 50 };
   // 1.5 stories = a bonus room or attic with windows. If they don't want those
   // upstairs windows cleaned, price it as one story and take this much off the
-  // square footage they enter (amount still to be decided).
-  const BONUS_ROOM_SQFT = 100;
+  // square footage they enter. Never shown on the site.
+  const BONUS_ROOM_SQFT = 175;
   const FRENCH_PANE_SURCHARGE = {lemur:75,gorilla:100,silver:100};
   const MEMBER_DISCOUNT = 0.20;
   let selectedStories = 1;
@@ -1896,7 +1896,7 @@
     const wizardAnswers = [];
     const sqft = document.getElementById('sqftSlider') ? document.getElementById('sqftSlider').value : '';
     if(sqft) wizardAnswers.push('Sq ft: ' + sqft);
-    if(selectedStories === 1.5) wizardAnswers.push('Stories: 1.5 (bonus room windows: ' + (bonusUpstairs === false ? 'no, priced as 1 story minus ' + BONUS_ROOM_SQFT + ' sq ft' : 'yes') + ')');
+    if(selectedStories === 1.5) wizardAnswers.push('Stories: 1.5 (bonus room windows: ' + (bonusUpstairs === false ? 'no, priced as 1 story minus the bonus room' : 'yes') + ')');
     else wizardAnswers.push('Stories: ' + selectedStories);
     if(frenchPaneMajority) wizardAnswers.push('French pane: Majority of windows');
     else if(frenchPaneFlatSurcharge > 0) wizardAnswers.push('French pane: Some windows');
