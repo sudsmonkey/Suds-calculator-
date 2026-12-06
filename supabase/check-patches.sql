@@ -14,6 +14,7 @@ from (values
                           and exists (select 1 from pg_proc where proname = 'admin_set_pricing')),
   ('saturday-slots.sql',  exists (select 1 from pg_proc where proname = 'portal_decline'
                                   and pg_get_functiondef(oid) like '%Saturdays are 8 AM only%')),
+  ('leads.sql',           to_regclass('public.leads') is not null),
   ('job-timer.sql',       exists (select 1 from information_schema.columns
                                   where table_name = 'bookings' and column_name = 'job_finished_at'))
 ) as t(patch, done);

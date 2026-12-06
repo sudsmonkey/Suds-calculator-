@@ -49,6 +49,12 @@ a tracked step; event names are checked by the table.
 Pricing tab). Read it before changing any price or adding a new one: a price
 key has to be added in three places.
 
+Storm / historic inquiries: the calculator's "Send a Message" (`openContactForm` /
+`submitLead`) saves to the `leads` table through `submit_lead` (`supabase/leads.sql`),
+then calls the `bright-endpoint` function with `{ type: 'lead', lead_id }`, which
+emails the customer and Levi once per lead. Admin's Leads tab reads and updates them
+with the network admin key. Customer copy promises a reply "soon", never a set time.
+
 `STORM-FLOW-NOTES.md` holds a parked, not-yet-reproduced report about the
 storm-windows question in `calculator.html`'s residential wizard (jumping
 straight to the Storm Package skips the sq-ft slider) — what's verified so

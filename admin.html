@@ -466,6 +466,16 @@
   .pros-badge[hidden] { display: none; }
   .pros-help { font-size: 12px; color: var(--mid); line-height: 1.5; margin-bottom: 12px; }
   .pros-help code { display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--light); color: var(--ink); font-size: 12px; word-break: break-all; }
+  .lead-card .lead-when { font-size: 12px; color: var(--mid); margin-top: 2px; }
+  .lead-card .lead-line { font-size: 13px; color: var(--text, #3d3530); margin-top: 6px; line-height: 1.45; }
+  .lead-card .lead-line a { font-weight: 800; color: var(--orange); }
+  .lead-status { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .lead-status button { flex: 1 1 auto; padding: 8px 10px; border-radius: 50px; border: 1.5px solid var(--border); background: var(--white); color: var(--mid); font-size: 12px; font-weight: 900; cursor: pointer; }
+  .lead-status button.on { background: var(--mint); border-color: var(--mint); color: #1F5C46; }
+  .pro-pill.new { background: var(--orange); color: #fff; }
+  .pro-pill.contacted { background: var(--light); color: var(--dark); }
+  .pro-pill.booked { background: var(--mint); color: #1F5C46; }
+  .pro-pill.closed { background: var(--border); color: var(--mid); }
   .pros-empty { font-size: 13px; color: var(--mid); text-align: center; padding: 14px 0; }
   .pro-card { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; margin-bottom: 10px; }
   .pro-card.review { border-color: var(--orange); }
@@ -574,6 +584,7 @@
   <div class="tabs">
     <div class="tab" onclick="switchTab('block')">Block Slots</div>
     <div class="tab active" onclick="switchTab('bookings')">Bookings</div>
+    <div class="tab" onclick="switchTab('leads')">Leads<span class="pros-badge" id="leadsBadge" hidden></span></div>
     <div class="tab" onclick="switchTab('reviews')">Reviews</div>
     <div class="tab" onclick="switchTab('ticker')">Ticker</div>
     <div class="tab" onclick="switchTab('pros')">Pros<span class="pros-badge" id="prosBadge" hidden></span></div>
@@ -781,6 +792,12 @@
   </div>
 
   <!-- Pricing panel (supabase/pricing.sql; see PRICING.md) -->
+  <!-- Leads: storm / historic inquiries from the calculator (supabase/leads.sql) -->
+  <div class="panel" id="panelLeads">
+    <div class="pros-help">Storm window and historic home requests from the calculator's Send a Message form. They were told we'd reach out soon.</div>
+    <div id="leadsBody"><div class="pros-empty">Loading…</div></div>
+  </div>
+
   <div class="panel" id="panelPricing">
     <div class="pros-help">Every price in the calculator. Changes go live on the site as soon as you save. Bookings already made keep the price they booked at.</div>
     <div id="pricingBody"><div class="pros-empty">Loading…</div></div>
@@ -913,10 +930,10 @@
   }
 
   // ── Tabs ────────────────────────────────
-  const PANEL_MAP = { block: 'panelBlock', bookings: 'panelBookings', reviews: 'panelReviews', ticker: 'panelTicker', pros: 'panelPros', funnel: 'panelFunnel', pricing: 'panelPricing' };
+  const PANEL_MAP = { block: 'panelBlock', bookings: 'panelBookings', leads: 'panelLeads', reviews: 'panelReviews', ticker: 'panelTicker', pros: 'panelPros', funnel: 'panelFunnel', pricing: 'panelPricing' };
 
   function switchTab(name) {
-    const tabNames = ['block', 'bookings', 'reviews', 'ticker', 'pros', 'funnel', 'pricing'];
+    const tabNames = ['block', 'bookings', 'leads', 'reviews', 'ticker', 'pros', 'funnel', 'pricing'];
     document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', tabNames[i] === name));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     document.getElementById(PANEL_MAP[name]).classList.add('active');
@@ -926,6 +943,7 @@
     if (name === 'pros') initProsPanel();
     if (name === 'funnel') loadFunnel();
     if (name === 'pricing') loadPricing();
+    if (name === 'leads') loadLeads();
   }
 
   // ── Funnel (supabase/funnel.sql; see FUNNEL.md) ─────────────────────────
@@ -1351,6 +1369,80 @@
     const badge = document.getElementById('prosBadge');
     badge.hidden = !n; badge.textContent = n;
   }
+
+
+  // ── Leads (supabase/leads.sql) ───────────────────────────────────────
+  // Storm / historic inquiries. Reading them needs the network admin key
+  // (entered once in the Pros tab), same as Funnel.
+  let leadsCache = [];
+  const LEAD_STATUSES = [['new', 'New'], ['contacted', 'Contacted'], ['booked', 'Booked'], ['closed', 'Closed']];
+  function leadCard(l) {
+    const d = l.details || {};
+    const name = [l.first_name, l.last_name].filter(Boolean).join(' ');
+    const when = new Date(l.created_at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
+    const tel = String(l.phone || '').replace(/[^0-9+]/g, '');
+    const pref = { call: 'Call', text: 'Text', email: 'Email' }[l.contact_pref] || 'Email';
+    const contact = [
+      tel ? '<a href="tel:' + escHtml(tel) + '">' + escHtml(l.phone) + '</a>' : '',
+      tel ? '<a href="sms:' + escHtml(tel) + '">Text</a>' : '',
+      l.email ? '<a href="mailto:' + escHtml(l.email) + '">' + escHtml(l.email) + '</a>' : ''
+    ].filter(Boolean).join(' · ');
+    const facts = [
+      d.storm_floor1 ? d.storm_floor1 + ' storms on floor 1' : '',
+      d.storm_floor2 ? d.storm_floor2 + ' on floor 2' : '',
+      l.estimate ? 'est. $' + Number(l.estimate).toLocaleString() : '',
+      d.sqft ? Number(d.sqft).toLocaleString() + ' sq ft' : '',
+      d.stories ? d.stories + ' stor' + (d.stories == 1 ? 'y' : 'ies') : '',
+      d.historic ? 'historic' : ''
+    ].filter(Boolean).join(' · ');
+    return '<div class="pro-card lead-card">' +
+      '<div class="pro-top"><div><div class="pro-name">' + escHtml(name) + '</div><div class="lead-when">' + escHtml(when) + ' · wants a ' + pref.toLowerCase() + '</div></div>' +
+      '<span class="pro-pill ' + escHtml(l.status) + '">' + escHtml(l.status) + '</span></div>' +
+      (contact ? '<div class="lead-line">' + contact + '</div>' : '') +
+      (l.address ? '<div class="lead-line">📍 ' + escHtml(l.address) + '</div>' : '') +
+      (facts ? '<div class="lead-line">' + escHtml(facts) + '</div>' : '') +
+      (l.notes ? '<div class="lead-line">💬 ' + escHtml(l.notes) + '</div>' : '') +
+      '<div class="lead-status">' + LEAD_STATUSES.map(([k, label]) =>
+        '<button type="button" class="' + (l.status === k ? 'on' : '') + '" onclick="setLeadStatus(\'' + escHtml(l.id) + '\', \'' + k + '\', this)">' + label + '</button>').join('') + '</div>' +
+    '</div>';
+  }
+  function renderLeads() {
+    const wrap = document.getElementById('leadsBody');
+    const groups = [['new', 'New'], ['contacted', 'Contacted'], ['booked', 'Booked'], ['closed', 'Closed']];
+    const html = groups.map(([st, title]) => {
+      const list = leadsCache.filter(l => l.status === st);
+      return list.length ? '<div class="section-label">' + title + ' (' + list.length + ')</div>' + list.map(leadCard).join('') : '';
+    }).join('');
+    wrap.innerHTML = html || '<div class="pros-empty">No storm inquiries yet.</div>';
+    const n = leadsCache.filter(l => l.status === 'new').length;
+    const badge = document.getElementById('leadsBadge');
+    badge.hidden = !n; badge.textContent = n;
+  }
+  async function loadLeads(quiet) {
+    const wrap = document.getElementById('leadsBody');
+    if (!prosKey()) { if (!quiet) wrap.innerHTML = '<div class="pros-empty">Enter your network admin key in the Pros tab first.</div>'; return; }
+    try {
+      leadsCache = await prosRpc('admin_leads') || [];
+    } catch (e) {
+      if (!quiet) wrap.innerHTML = '<div class="pros-empty">' + escHtml(/admin_leads|function/i.test(e.message) ? 'Run supabase/leads.sql in Supabase first.' : 'Couldn\'t load leads: ' + e.message) + '</div>';
+      return;
+    }
+    renderLeads();
+  }
+  async function setLeadStatus(id, status, btn) {
+    btn.closest('.lead-status').querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+      await prosRpc('admin_set_lead_status', { p_id: id, p_status: status });
+      const l = leadsCache.find(x => x.id === id);
+      if (l) l.status = status;
+      renderLeads();
+    } catch (e) {
+      alert('Couldn\'t update: ' + e.message);
+      btn.closest('.lead-status').querySelectorAll('button').forEach(b => b.disabled = false);
+    }
+  }
+  // Show the New badge on the tab without opening it.
+  setTimeout(() => loadLeads(true), 800);
 
   // ── Admin calendar ───────────────────────
   const adminToday = new Date();

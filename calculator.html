@@ -709,6 +709,34 @@
     100% { transform: translateY(-108vh) translateX(var(--sway3)) scale(0.9); opacity: 0; }
   }
 }
+
+  /* Storm / historic inquiry form (openContactForm; supabase/leads.sql) */
+  .lead-overlay { position: fixed; inset: 0; z-index: 100000; background: rgba(51,48,43,0.45); display: none; align-items: flex-end; justify-content: center; }
+  .lead-overlay.open { display: flex; }
+  .lead-sheet { background: var(--cream, #FDF9F5); width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,0.15); }
+  @media (min-width: 560px) { .lead-overlay { align-items: center; } .lead-sheet { border-radius: 22px; } }
+  .lead-sheet h3 { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 21px; color: #A6382E; margin: 0 0 4px; }
+  .lead-sheet .lead-sub { font-size: 14px; color: #7C7268; margin: 0 0 14px; line-height: 1.45; }
+  .lead-sum { background: #fff; border: 1.5px solid #F3D9D5; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: #3d3530; }
+  .lead-sum div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+  .lead-sum b { font-family: 'Nunito', sans-serif; font-weight: 900; color: #A6382E; }
+  .lead-field { margin-bottom: 10px; }
+  .lead-field label { display: block; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 13px; color: #A6382E; margin-bottom: 4px; }
+  .lead-field input, .lead-field textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1.5px solid #DDD3C4; border-radius: 12px; font: 500 16px 'DM Sans', sans-serif; color: #3d3530; background: #fff; }
+  .lead-field input:focus, .lead-field textarea:focus { outline: none; border-color: #F56E64; }
+  .lead-field textarea { min-height: 76px; resize: vertical; }
+  .lead-two { display: flex; gap: 8px; }
+  .lead-two .lead-field { flex: 1; min-width: 0; }
+  .lead-prefs { display: flex; gap: 8px; }
+  .lead-prefs button { flex: 1; padding: 11px 6px; border-radius: 50px; border: 1.5px solid #DDD3C4; background: #fff; font: 900 15px 'Nunito', sans-serif; color: #A6382E; cursor: pointer; }
+  .lead-prefs button.on { background: #9ED9C0; border-color: #9ED9C0; color: #1f4d3b; }
+  .lead-err { display: none; margin: 4px 0 10px; padding: 9px 12px; border-radius: 10px; background: #FDF0EF; color: #A6382E; font-size: 13px; }
+  .lead-err.show { display: block; }
+  .lead-send { width: 100%; margin-top: 6px; padding: 15px; border: none; border-radius: 50px; background: #F56E64; color: #fff; font: 900 17px 'Nunito', sans-serif; cursor: pointer; }
+  .lead-send:disabled { opacity: 0.6; cursor: wait; }
+  .lead-cancel { display: block; width: 100%; margin-top: 8px; padding: 10px; border: none; background: none; color: #7C7268; font: 700 14px 'Nunito', sans-serif; cursor: pointer; }
+  .lead-done { text-align: center; padding: 18px 4px 6px; }
+  .lead-done .lead-check { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: #9ED9C0; color: #1f4d3b; font-size: 28px; display: flex; align-items: center; justify-content: center; }
 </style>
 <script>
   // Funnel tracking (see FUNNEL.md). One row per step in Supabase
@@ -1247,6 +1275,39 @@
 </div>
 
 <!-- Checkout Card -->
+
+<!-- Storm / historic inquiry form (openContactForm; supabase/leads.sql) -->
+<div class="lead-overlay" id="leadOverlay" onclick="if(event.target===this)closeContactForm()">
+  <div class="lead-sheet" role="dialog" aria-modal="true" aria-labelledby="leadTitle">
+    <div id="leadFormView">
+      <h3 id="leadTitle">Let's get you on the schedule</h3>
+      <p class="lead-sub">Send us your info and we'll reach out soon to confirm the details and find a time.</p>
+      <div class="lead-sum" id="leadSummary"></div>
+      <div class="lead-two">
+        <div class="lead-field"><label for="leadFirst">First name</label><input id="leadFirst" autocomplete="given-name"></div>
+        <div class="lead-field"><label for="leadLast">Last name</label><input id="leadLast" autocomplete="family-name"></div>
+      </div>
+      <div class="lead-field"><label for="leadPhone">Phone</label><input id="leadPhone" type="tel" inputmode="tel" autocomplete="tel"></div>
+      <div class="lead-field"><label for="leadEmail">Email</label><input id="leadEmail" type="email" inputmode="email" autocomplete="email"></div>
+      <div class="lead-field"><label for="leadAddress">Address</label><input id="leadAddress" autocomplete="street-address"></div>
+      <div class="lead-field"><label>Best way to reach you</label>
+        <div class="lead-prefs" id="leadPrefs">
+          <button type="button" data-pref="call">Call</button><button type="button" data-pref="text" class="on">Text</button><button type="button" data-pref="email">Email</button>
+        </div>
+      </div>
+      <div class="lead-field"><label for="leadNotes">Anything we should know? (optional)</label><textarea id="leadNotes" maxlength="2000"></textarea></div>
+      <div class="lead-err" id="leadErr"></div>
+      <button type="button" class="lead-send" id="leadSend" onclick="submitLead()">Send</button>
+      <button type="button" class="lead-cancel" onclick="closeContactForm()">Cancel</button>
+    </div>
+    <div id="leadDoneView" class="lead-done" hidden>
+      <div class="lead-check">&#10003;</div>
+      <h3>Got it, thanks!</h3>
+      <p class="lead-sub" id="leadDoneText">We'll reach out soon. A copy of your request is on its way to your email.</p>
+      <button type="button" class="lead-send" onclick="closeContactForm()">Done</button>
+    </div>
+  </div>
+</div>
 <div class="checkout-card" id="checkoutCard">
   <div class="checkout-hero">
     <h3><img id="co-animal-img" src="" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:8px;display:none;border-radius:0;border:none;box-shadow:none;">Your Order Summary</h3>
@@ -1502,6 +1563,7 @@
   function selectHistoric(value, btn) {
     document.querySelectorAll('#calibrateStep5 .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    historicHome = value === 'yes';
     if (value === 'yes') { setTimeout(() => { enterStormMode(); closeCalibrateOverlay(); }, 1100); }
     else { setTimeout(() => showCalibrateStep('6'), 1100); }
   }
@@ -1633,8 +1695,78 @@
   }
   // Nothing left to tear down; kept so the old call sites stay valid.
   function closeCalibrateOverlay(){}
+  // ── Storm / historic inquiry (supabase/leads.sql) ─────────────────────
+  // "Send a Message" on the Storm Package (and the in-person step) opens a
+  // short form. It saves a lead with the calculator answers, then asks the
+  // email function to send the customer a confirmation and Levi an alert.
+  let historicHome = false;
+  function stormLeadDetails(){
+    const n = id => { const cb = document.getElementById('storm-floor' + id), num = document.getElementById('storm-floor' + id + '-num');
+      return cb && cb.checked ? (parseInt(num && num.value) || 1) : 0; };
+    const sl = document.getElementById('sqftSlider');
+    const d = { storm_floor1: n(1), storm_floor2: n(2), stories: selectedStories || null, historic: historicHome };
+    if (sl && calibrated) d.sqft = parseInt(sl.value);
+    const est = n(1) * STORM_FLOOR1 + n(2) * STORM_FLOOR2;
+    return { details: d, estimate: est ? roundToNine(est) : null };
+  }
   function openContactForm(){
-    // TODO: wire up contact form
+    const { details: d, estimate } = stormLeadDetails();
+    const rows = [];
+    if (d.storm_floor1) rows.push(['1st floor storm windows', d.storm_floor1]);
+    if (d.storm_floor2) rows.push(['2nd floor storm windows', d.storm_floor2]);
+    if (estimate) rows.push(['Storm Package estimate', '$' + estimate.toLocaleString()]);
+    if (d.historic) rows.push(['Historic neighborhood', 'Yes']);
+    const sum = document.getElementById('leadSummary');
+    sum.innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
+    sum.style.display = rows.length ? '' : 'none';
+    document.getElementById('leadFormView').hidden = false;
+    document.getElementById('leadDoneView').hidden = true;
+    document.getElementById('leadErr').classList.remove('show');
+    document.getElementById('leadOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => document.getElementById('leadFirst').focus(), 50);
+  }
+  function closeContactForm(){
+    document.getElementById('leadOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#leadPrefs button');
+    if (!b) return;
+    document.querySelectorAll('#leadPrefs button').forEach(x => x.classList.toggle('on', x === b));
+  });
+  async function submitLead(){
+    const v = id => document.getElementById(id).value.trim();
+    const prefBtn = document.querySelector('#leadPrefs button.on');
+    const pref = prefBtn ? prefBtn.dataset.pref : 'email';
+    const err = document.getElementById('leadErr');
+    const fail = m => { err.textContent = m; err.classList.add('show'); };
+    err.classList.remove('show');
+    if (!v('leadFirst')) return fail('Please add your name.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('leadEmail'))) return fail('Please add a valid email.');
+    if (pref !== 'email' && v('leadPhone').replace(/\D/g, '').length < 10) return fail('Please add a phone number so we can ' + pref + ' you.');
+    const { details, estimate } = stormLeadDetails();
+    const btn = document.getElementById('leadSend');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    const SB = 'https://ykjkcegpwiqhpfcgkwro.supabase.co', KEY = 'sb_publishable_wVwjixnqqbFjjJqH7f9nhA_qHGpE4md';
+    const h = { 'Content-Type': 'application/json', 'apikey': KEY, 'Authorization': 'Bearer ' + KEY };
+    try {
+      const res = await fetch(SB + '/rest/v1/rpc/submit_lead', { method: 'POST', headers: h, body: JSON.stringify({
+        p_first_name: v('leadFirst'), p_last_name: v('leadLast'), p_phone: v('leadPhone'), p_email: v('leadEmail'),
+        p_address: v('leadAddress'), p_contact_pref: pref, p_notes: v('leadNotes'), p_details: details, p_estimate: estimate }) });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((body && body.message) || 'Something went wrong. Please call or text us at (405) 882-2277.');
+      fetch(SB + '/functions/v1/bright-endpoint', { method: 'POST', headers: h, body: JSON.stringify({ type: 'lead', lead_id: body }) })
+        .catch(e => console.error('Lead email request failed:', e));
+      const how = pref === 'call' ? 'give you a call' : pref === 'text' ? 'send you a text' : 'email you';
+      document.getElementById('leadDoneText').textContent = "We'll " + how + " soon. A copy of your request is on its way to your email.";
+      document.getElementById('leadFormView').hidden = true;
+      document.getElementById('leadDoneView').hidden = false;
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Send';
+    }
   }
   function completeCalibration(){
     calibrated = true;

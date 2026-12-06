@@ -290,6 +290,74 @@ function counterCustomerEmail(b: Record<string, unknown>) {
   };
 }
 
+// ── Storm / historic inquiries (supabase/leads.sql) ────────────────────
+const LEAD_REACH_OUT = "soon";   // no fixed promise on purpose
+function leadDetailRows(l: Record<string, unknown>) {
+  const d = (l.details ?? {}) as Record<string, unknown>;
+  const n1 = Number(d.storm_floor1 ?? 0), n2 = Number(d.storm_floor2 ?? 0);
+  return [
+    n1 ? row("1st floor storm windows", n1) : "",
+    n2 ? row("2nd floor storm windows", n2) : "",
+    l.estimate ? row("Storm Package estimate", `$${Number(l.estimate).toLocaleString("en-US")}`) : "",
+    d.sqft ? row("Home size", `${Number(d.sqft).toLocaleString("en-US")} sq ft`) : "",
+    d.stories ? row("Stories", d.stories) : "",
+    d.historic ? row("Historic neighborhood", "Yes") : "",
+  ].join("");
+}
+function leadPrefText(pref: unknown) {
+  return pref === "call" ? "give you a call" : pref === "text" ? "send you a text" : "email you";
+}
+// To the customer: we got your storm window request.
+function leadCustomerEmail(l: Record<string, unknown>) {
+  const table = `<table style="border-collapse:collapse;width:100%;">
+    ${leadDetailRows(l)}${row("Address", l.address)}${row("Your notes", l.notes)}
+  </table>`;
+  return {
+    subject: "We got your storm window request",
+    html: wrapEmail("Thanks, we got your request",
+      `<p style="font-size:14px;color:#3d3530;">Hi ${escapeHtml(l.first_name ?? "")}, thanks for reaching out about your storm windows. We'll ${leadPrefText(l.contact_pref)} ${LEAD_REACH_OUT} to confirm the details and find a time.</p>
+      ${table}
+      <p style="font-size:13px;color:#7C7268;">Your estimate is based on your answers. We'll confirm your final price with you before any work is scheduled. Questions sooner? Call or text us at ${PHONE_DISPLAY}.</p>`),
+  };
+}
+// To Levi: a new lead to follow up on.
+function leadCompanyEmail(l: Record<string, unknown>) {
+  const name = `${l.first_name ?? ""} ${l.last_name ?? ""}`.trim();
+  const tel = String(l.phone ?? "").replace(/[^0-9+]/g, "");
+  const pref = l.contact_pref === "call" ? "Call" : l.contact_pref === "text" ? "Text" : "Email";
+  const table = `<table style="border-collapse:collapse;width:100%;">
+    ${row("Name", name)}${row("Wants a", pref)}${row("Phone", l.phone)}${row("Email", l.email)}${row("Address", l.address)}
+    ${leadDetailRows(l)}${row("Notes", l.notes)}
+  </table>`;
+  const links = [
+    tel ? `<a href="tel:${tel}" style="color:#F56E64;font-weight:800;">Call</a>` : "",
+    tel ? `<a href="sms:${tel}" style="color:#F56E64;font-weight:800;">Text</a>` : "",
+    l.email ? `<a href="mailto:${escapeHtml(l.email)}" style="color:#F56E64;font-weight:800;">Email</a>` : "",
+  ].filter(Boolean).join(" &middot; ");
+  return {
+    subject: `New storm inquiry: ${name} (wants a ${pref.toLowerCase()})`,
+    html: wrapEmail("New storm inquiry",
+      `${table}<p style="font-size:14px;margin:16px 0 0;">${links}</p>
+      <p style="font-size:12px;color:#7C7268;">They were told we'd reach out ${LEAD_REACH_OUT}. Mark it Contacted in admin's Leads tab.</p>`),
+  };
+}
+async function leadAlert(payload: Record<string, unknown>) {
+  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const done = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+  // Claim first so each lead emails once, however often this is called.
+  const { data: claimed } = await sb.from("leads").update({ notified: true })
+    .eq("id", payload.lead_id as string).eq("notified", false).select("*");
+  const l = claimed?.[0];
+  if (!l) return done({ error: "nothing to send" }, 409);
+  const cust = leadCustomerEmail(l), co = leadCompanyEmail(l);
+  const [custOk, coOk] = await Promise.all([
+    sendEmail(l.email, cust.subject, cust.html),
+    sendEmail(COMPANY_EMAIL, co.subject, co.html),
+  ]);
+  return done({ ok: true, customerSent: custOk, companySent: coOk });
+}
+
 async function networkAlert(type: string, payload: Record<string, unknown>) {
   const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const done = (body: unknown, status = 200) =>
@@ -354,6 +422,7 @@ Deno.serve(async (req) => {
   // "Your Suds Monkey pro is set for <day> <time>" -- only for a booking a pro
   // really accepted, and only once (accepted_notified), so a direct POST
   // can't be used to spam.
+  if (payload.type === "lead") return leadAlert(payload);
   if (["offer", "won", "counter", "no_pro"].includes(String(payload.type))) {
     return networkAlert(String(payload.type), payload);
   }
