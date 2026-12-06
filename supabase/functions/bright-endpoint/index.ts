@@ -250,6 +250,7 @@ function offerProEmail(b: Record<string, unknown>, o: Record<string, unknown>, p
     ${row("Package", b.package)}
     ${row("Area", cityOf(b.address))}
     ${pay != null ? row("You earn", `$${pay}`) : ""}
+    ${row("Time on site", estimateText(b.total))}
     ${timeRows}
     ${row("Answer by", clockText(o.expires_at))}
   </table>`;
