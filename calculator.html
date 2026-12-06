@@ -122,6 +122,8 @@
   .story-btns { display: flex; gap: 8px; }
   .story-btn { flex: 1; padding: 10px 0; border-radius: 12px; border: 1.5px solid #DDD3C4; background: var(--white); font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 14px; color: var(--dark); cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
   .story-btn.active { background: var(--orange); border-color: var(--orange); color: var(--white); }
+  .story-hint { display: block; font-size: 12px; font-weight: 500; color: var(--mid); margin-top: 2px; }
+  .story-btn.active .story-hint { color: rgba(255,255,255,0.85); }
   .feature-wrap { display: flex; flex-direction: column; }
   .feature-row { display: flex; gap: 8px; align-items: center; }
   .feature-row .story-btn { flex: 1; }
@@ -796,11 +798,23 @@
       <p>Height changes how we reach the glass, so it moves the price.</p>
       <div class="quick-q" style="margin-top:18px;">
         <span class="input-label">How many stories is your home?</span>
-        <div class="story-btns">
+        <div class="story-btns" style="flex-direction:column;gap:8px;">
           <button type="button" class="story-btn" data-stories="1" onclick="selectStories(1,this)">1 Story</button>
+          <button type="button" class="story-btn" data-stories="1.5" onclick="selectStories(1.5,this)">1.5 Stories<span class="story-hint">Bonus room or attic with windows</span></button>
           <button type="button" class="story-btn" data-stories="2" onclick="selectStories(2,this)">2 Stories</button>
           <button type="button" class="story-btn" data-stories="3" onclick="selectStories(3,this)">3+ Stories</button>
         </div>
+      </div>
+
+      <div class="sub-q" id="calibrateStep1b">
+      <h3>Want those upstairs windows cleaned?</h3>
+      <p>The windows in your bonus room or attic.</p>
+      <div class="quick-q" style="margin-top:18px;">
+        <div class="story-btns" style="flex-direction:column;gap:8px;">
+          <button type="button" class="story-btn" onclick="selectBonusUpstairs(true,this)">Yes</button>
+          <button type="button" class="story-btn" onclick="selectBonusUpstairs(false,this)">No</button>
+        </div>
+      </div>
       </div>
     </section>
 
@@ -983,6 +997,7 @@
 <section class="q-section" id="calibrateStepSize">
   <h2><span class="calibrate-icon"></span>How big is your home?</h2>
   <p>Slide to your square footage. Prices move with it.</p>
+  <p id="bonusSqftNote" style="display:none;margin-top:8px;font-size:13px;color:var(--mid);line-height:1.5;">Enter your full square footage. We'll take off the bonus room for you.</p>
 </section>
 
 <div class="size-band">
@@ -1318,10 +1333,25 @@
 
   let RATES = { lemur: 0.08, gorilla: 0.11, silver: 0.13 };
   let SCREEN_PRICE = 50, TRACKS_PRICE = 50, MIRROR_PRICE = 10;
-  const STORY_SURCHARGE = { 1: 0, 2: 25, 3: 50 };
+  const STORY_SURCHARGE = { 1: 0, 1.5: 25, 2: 25, 3: 50 };
+  // 1.5 stories = a bonus room or attic with windows. If they don't want those
+  // upstairs windows cleaned, price it as one story and take this much off the
+  // square footage they enter (amount still to be decided).
+  const BONUS_ROOM_SQFT = 100;
   const FRENCH_PANE_SURCHARGE = {lemur:75,gorilla:100,silver:100};
   const MEMBER_DISCOUNT = 0.20;
   let selectedStories = 1;
+  let bonusUpstairs = null; // 1.5 stories only: true = clean the upstairs windows
+  function skipBonusRoom() { return selectedStories === 1.5 && bonusUpstairs === false; }
+  function storySurchargeNow() { return skipBonusRoom() ? 0 : (STORY_SURCHARGE[selectedStories] || 0); }
+  function pricedSqft() {
+    const raw = parseInt(document.getElementById('sqftSlider').value);
+    return skipBonusRoom() ? Math.max(500, raw - BONUS_ROOM_SQFT) : raw;
+  }
+  function syncBonusNote() {
+    const n = document.getElementById('bonusSqftNote');
+    if (n) n.style.display = skipBonusRoom() ? 'block' : 'none';
+  }
   let frenchPaneMajority = false;
   let frenchPaneFlatSurcharge = 0;
   let hasScreens = false;
@@ -1365,14 +1395,28 @@
     }, 60);
   }
   function calibrateGoBack() {
-    const PREV = {'2':'1','2b':'2','3':'2','3b':'3','3c':'3','4':'3c','5':'4','6':'5','6b':'6','Storm':'5','Quote':'3c'};
+    const PREV = {'1b':'1','2':'1','2b':'2','3':'2','3b':'3','3c':'3','4':'3c','5':'4','6':'5','6b':'6','Storm':'5','Quote':'3c'};
     const prev = PREV[calibrateCurrentStep];
     if(prev) showCalibrateStep(prev);
   }
   function selectStories(n, btn) {
     selectedStories = n;
-    document.querySelectorAll('#calibrateStep1 .story-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#calibrateStep1 > .quick-q .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    if (n !== 1.5) {
+      bonusUpstairs = null;
+      closeSub('1b');
+      document.querySelectorAll('#calibrateStep1b .story-btn').forEach(b => b.classList.remove('active'));
+    }
+    syncBonusNote();
+    updatePrices();
+    setTimeout(() => showCalibrateStep(n === 1.5 ? '1b' : '2'), 1100);
+  }
+  function selectBonusUpstairs(yes, btn) {
+    bonusUpstairs = yes;
+    document.querySelectorAll('#calibrateStep1b .story-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    syncBonusNote();
     updatePrices();
     setTimeout(() => showCalibrateStep('2'), 1100);
   }
@@ -1572,6 +1616,7 @@
     try {
       sessionStorage.setItem('suds_cal', JSON.stringify({
         stories: selectedStories,
+        bonusUpstairs: bonusUpstairs,
         frenchPaneMajority: frenchPaneMajority,
         frenchPaneFlatSurcharge: frenchPaneFlatSurcharge,
         hasScreens: hasScreens,
@@ -1583,7 +1628,8 @@
   let recalibrating = false;
   function calibrateGoForward() {
     const NEXT = {
-      '1':'2',
+      '1': selectedStories === 1.5 ? '1b' : '2',
+      '1b':'2',
       '2': hasScreens ? '2b' : '3',
       '2b':'3',
       '3':'4',
@@ -1624,8 +1670,9 @@
     const pct=((sqft-500)/(6000-500))*100;
     document.getElementById('sqftSlider').style.setProperty('--pct',pct+'%');
     document.getElementById('sqftDisplay').innerHTML=sqft.toLocaleString()+' <span>sq ft</span>';
+    const priceSqft=pricedSqft();
     ['lemur','gorilla','silver'].forEach(pkg=>{
-      const base=sqft*RATES[pkg];
+      const base=priceSqft*RATES[pkg];
       const screensEl=document.getElementById(pkg+'-screens');
       const sc=screensEl?screensEl.checked:false;
       const st=sc?SCREEN_PRICE:0;
@@ -1638,7 +1685,7 @@
       const mt=me&&me.checked?(parseInt(mn?mn.value:0)||0)*MIRROR_PRICE:0;
       const mpe=document.getElementById(pkg+'-mirrors-price');
       if(mpe)mpe.textContent=me&&me.checked?'+ $'+mt:'+ $0';
-      const storySurcharge=STORY_SURCHARGE[selectedStories]||0;
+      const storySurcharge=storySurchargeNow();
       const frenchSurcharge=frenchPaneMajority?(FRENCH_PANE_SURCHARGE[pkg]||0):frenchPaneFlatSurcharge;
       const screenSurcharge=(hasScreens&&screenLocation!=='outside')?50:0;
       const addonRaw=st+tt+mt;
@@ -1761,9 +1808,8 @@
 
   function updateCheckout(pkg) {
     currentPkg = pkg;
-    const sqft = parseInt(document.getElementById('sqftSlider').value);
-    const base = sqft * RATES[pkg];
-    const storySurcharge = STORY_SURCHARGE[selectedStories] || 0;
+    const base = pricedSqft() * RATES[pkg];
+    const storySurcharge = storySurchargeNow();
     const frenchSurcharge = frenchPaneMajority ? (FRENCH_PANE_SURCHARGE[pkg] || 0) : frenchPaneFlatSurcharge;
     const screenSurcharge = (hasScreens && screenLocation !== 'outside') ? 50 : 0;
     const calibratedBase = base + storySurcharge + frenchSurcharge + screenSurcharge;
@@ -1788,7 +1834,7 @@
     coImg.src = ANIMAL_IMGS[pkg];
     coImg.style.display = 'inline-block';
     document.getElementById('co-package').textContent = PKG_NAMES[pkg];
-    document.getElementById('co-sqft').textContent = sqft.toLocaleString() + ' sq ft';
+    document.getElementById('co-sqft').textContent = parseInt(document.getElementById('sqftSlider').value).toLocaleString() + ' sq ft';
     document.getElementById('co-total').textContent = '$' + total.toLocaleString();
 
     document.getElementById('co-screens-row').style.display = sc ? 'flex' : 'none';
@@ -1850,7 +1896,8 @@
     const wizardAnswers = [];
     const sqft = document.getElementById('sqftSlider') ? document.getElementById('sqftSlider').value : '';
     if(sqft) wizardAnswers.push('Sq ft: ' + sqft);
-    wizardAnswers.push('Stories: ' + selectedStories);
+    if(selectedStories === 1.5) wizardAnswers.push('Stories: 1.5 (bonus room windows: ' + (bonusUpstairs === false ? 'no, priced as 1 story minus ' + BONUS_ROOM_SQFT + ' sq ft' : 'yes') + ')');
+    else wizardAnswers.push('Stories: ' + selectedStories);
     if(frenchPaneMajority) wizardAnswers.push('French pane: Majority of windows');
     else if(frenchPaneFlatSurcharge > 0) wizardAnswers.push('French pane: Some windows');
     else wizardAnswers.push('French pane: None');
@@ -1889,6 +1936,8 @@ let currentPkg = null;
     try {
       const s = JSON.parse(savedCal);
       selectedStories = s.stories;
+      bonusUpstairs = (s.bonusUpstairs === undefined) ? null : s.bonusUpstairs;
+      syncBonusNote();
       frenchPaneMajority = s.frenchPaneMajority;
       frenchPaneFlatSurcharge = s.frenchPaneFlatSurcharge;
       hasScreens = s.hasScreens;
