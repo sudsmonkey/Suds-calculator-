@@ -164,24 +164,6 @@
 html { scroll-behavior: smooth; overscroll-behavior-y: none; }
 body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
 
-/* Page opens desaturated and holds there -- no timer -- until the first
-   scroll, when JS adds .is-color and it settles into color. Same thing in
-   reverse once the thank-you band has scrolled up to fully overlay the
-   page, and back again if you scroll back up past it -- see the scroll
-   listener near the bottom of the script. A transition (not a keyframe
-   animation) so JS can toggle it back and forth freely. The header gets
-   the class applied
-   directly (safe -- it has no fixed/absolute descendants of its own)
-   rather than being wrapped, because `filter` on an ancestor becomes the
-   containing block for `position: fixed` descendants and would unstick
-   the fixed header/ticker/video-modal mid-scroll if they were wrapped
-   inside #grayscale-reveal along with everything else. */
-#grayscale-reveal, .site-header { filter: grayscale(1); transition: filter 5s ease-out; }
-#grayscale-reveal.is-color, .site-header.is-color { filter: grayscale(0); }
-@media (prefers-reduced-motion: reduce) {
-  #grayscale-reveal, .site-header { transition: none; filter: none; }
-}
-
 /* ── Header ─────────────────────── */
 .site-header {
   position: fixed; top: 0; left: 0; right: 0; z-index: 200;
@@ -1901,41 +1883,6 @@ document.addEventListener('click', function(e){
   window.addEventListener('resize', syncNavHeight);
   window.addEventListener('orientationchange', function(){ setTimeout(syncNavHeight, 200); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncNavHeight);
-})();
-
-(function(){
-  // Page stays grayscale until the visitor actually scrolls -- no timer --
-  // then fades to color. Reversed once the thank-you band has scrolled up
-  // far enough to fully cover the page (its top has passed under the
-  // header), and reversed again if you scroll back up past that point.
-  // One class drives all of it since the CSS side is a transition, not a
-  // one-shot keyframe animation.
-  const reveal = document.getElementById('grayscale-reveal');
-  const header = document.querySelector('.site-header');
-  if (!reveal || !header || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-
-  function setColor(on){
-    reveal.classList.toggle('is-color', on);
-    header.classList.toggle('is-color', on);
-  }
-
-  const thanksBand = document.querySelector('.thanks-band');
-  let overlaid = false;
-  function checkThanksOverlay(){
-    if (!thanksBand) return;
-    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navH')) || 76;
-    const isOverlaid = thanksBand.getBoundingClientRect().top <= navH;
-    if (isOverlaid === overlaid) return;
-    overlaid = isOverlaid;
-    setColor(!overlaid);
-  }
-
-  let started = false;
-  function onScroll(){
-    if (!started) { started = true; setColor(true); }
-    checkThanksOverlay();
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
 })();
 
 // ── Jobs-in-progress / Sports ticker ──────
