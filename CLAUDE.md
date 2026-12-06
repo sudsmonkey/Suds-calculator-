@@ -91,7 +91,7 @@ Four standalone HTML files — all CSS and JS are inlined. No framework, no bund
 
 ### Availability logic
 
-`SLOTS = ['8:00 AM', '1:00 PM']` — defined as a constant in both `calendar.html` and `admin.html`. A date is "full" when taken slot count ≥ `SLOTS.length`.
+`SLOTS = ['8:00 AM', '1:00 PM']` — defined as a constant in both `calendar.html` and `admin.html`. Saturdays are 8 AM only and Sundays are closed: `slotsFor(dateStr)` in calendar.html and admin.html, mirrored in calculator.html's availability pill, portal.html's suggest-times picker and `portal_decline` (`supabase/saturday-slots.sql`). A date is "full" when taken slot count ≥ `slotsFor(date).length`. Commercial consults stay weekdays only.
 
 Both `bookings.date_iso` and `blocked_slots.date` are queried and merged to determine availability. The `slotHour()` helper in `index.html`'s availability IIFE converts slot strings to 24h integers; today's slots require 1-hour notice (current hour + 1 > slot hour → hidden).
 

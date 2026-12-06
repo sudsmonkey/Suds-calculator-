@@ -775,7 +775,8 @@ begin
          <= _sm_add_business_time(greatest(b.pro_deadline, now()), _sm_counter_window()) then
         raise exception 'That time is too soon for the customer to answer. Pick a later one.';
       end if;
-      if extract(isodow from d) >= 6 then raise exception 'Pick weekdays only.'; end if;
+      if extract(isodow from d) = 7 then raise exception 'We''re closed Sundays.'; end if;
+      if extract(isodow from d) = 6 and (t->>'time') <> '8:00 AM' then raise exception 'Saturdays are 8 AM only.'; end if;
       if exists (select 1 from jsonb_array_elements(b.pick_options) p
                   where p->>'date_iso' = d::text and p->>'time' = t->>'time') then
         raise exception 'That''s one of the customer''s times. Accept it instead.';

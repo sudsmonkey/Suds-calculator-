@@ -12,6 +12,8 @@ from (values
                                   and pg_get_functiondef(oid) not like '%_sm_save_pct%')),
   ('pricing.sql',         to_regclass('public.site_pricing') is not null
                           and exists (select 1 from pg_proc where proname = 'admin_set_pricing')),
+  ('saturday-slots.sql',  exists (select 1 from pg_proc where proname = 'portal_decline'
+                                  and pg_get_functiondef(oid) like '%Saturdays are 8 AM only%')),
   ('job-timer.sql',       exists (select 1 from information_schema.columns
                                   where table_name = 'bookings' and column_name = 'job_finished_at'))
 ) as t(patch, done);

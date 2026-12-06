@@ -202,6 +202,7 @@
   .dr-price { font-size: 13px; font-weight: 800; color: var(--mid); }
   .dr-slots { display: flex; gap: 6px; }
   .dr-slot { min-width: 64px; border: 1.5px solid var(--orangeborder); background: var(--white); border-radius: 12px; padding: 9px 6px; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 900; color: var(--dark); cursor: pointer; line-height: 1.1; }
+  .dr-slot-gap { min-width: 64px; visibility: hidden; }   /* keeps Saturday's lone 8 AM in the 8 AM column */
   .dr-slot small { display: block; font-size: 9px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 2px; }
   .dr-slot:disabled { background: #F5EDE4; border-color: #E8DDD6; color: #C8B8AA; cursor: not-allowed; }
   .dr-slot.picked { background: #FDF0EF; border-color: var(--orange); color: var(--orange); }
@@ -487,6 +488,11 @@
 <script>
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const SLOTS = ['8:00 AM','1:00 PM'];
+  // Saturdays: 8 AM only. Sundays: closed. Mirrored in calculator.html, admin.html and portal.html.
+  function slotsFor(dateStr) {
+    const dow = new Date(dateStr + 'T12:00:00').getDay();
+    return dow === 0 ? [] : dow === 6 ? ['8:00 AM'] : SLOTS;
+  }
 
   // Consult mode — Phone Consultation or Site Visit
   const _cpkg = (new URLSearchParams(window.location.search).get('pkg') || '').toLowerCase();
@@ -613,10 +619,10 @@
       const dateStr = currentYear + '-' + pad(currentMonth+1) + '-' + pad(d);
       const dow = date.getDay();
       const isPast = date < today;
-      const isWeekend = dow === 0 || dow === 6;
+      const isWeekend = dow === 0 || (dow === 6 && isConsult);
       const el = document.createElement('div');
       const taken = monthAvailability[dateStr] || 0;
-      const dayTotal = isConsult ? getConsultSlots(dateStr).length : SLOTS.length;
+      const dayTotal = isConsult ? getConsultSlots(dateStr).length : slotsFor(dateStr).length;
 
       if (isPast || isWeekend || (!isAdmin && date > maxDate)) {
         el.className = 'cal-day disabled';
@@ -649,7 +655,7 @@
 
     const grid = document.getElementById('timeGrid');
     grid.innerHTML = '';
-    const skeletonSlots = isConsult ? getConsultSlots(dateStr) : SLOTS;
+    const skeletonSlots = isConsult ? getConsultSlots(dateStr) : slotsFor(dateStr);
     grid.style.gridTemplateColumns = skeletonSlots.length === 3 ? '1fr 1fr 1fr' : '1fr 1fr';
     skeletonSlots.forEach(slot => {
       const el = document.createElement('div');
@@ -668,7 +674,7 @@
   function renderTimeSlots() {
     const grid = document.getElementById('timeGrid');
     grid.innerHTML = '';
-    const activeSlots = isConsult && selectedDate ? getConsultSlots(selectedDate) : SLOTS;
+    const activeSlots = !selectedDate ? SLOTS : isConsult ? getConsultSlots(selectedDate) : slotsFor(selectedDate);
     grid.style.gridTemplateColumns = activeSlots.length === 3 ? '1fr 1fr 1fr' : '1fr 1fr';
     if (!selectedDate) {
       activeSlots.forEach(slot => {
@@ -829,10 +835,10 @@
     openSlotCount = 0;
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       const dow = d.getDay();
-      if (dow === 0 || dow === 6) continue;
+      if (dow === 0) continue;
       const dateStr = isoOf(d);
       const daysOut = Math.round((d - today) / 86400000);
-      const slots = SLOTS.map(t => ({ time: t, open: !taken.has(dateStr + '|' + t) && (isAdmin || !slotTooSoon(daysOut, t)) }));
+      const slots = slotsFor(dateStr).map(t => ({ time: t, open: !taken.has(dateStr + '|' + t) && (isAdmin || !slotTooSoon(daysOut, t)) }));
       openSlotCount += slots.filter(s => s.open).length;
       pickDays.push(Object.assign({
         dateStr: dateStr,
@@ -885,6 +891,7 @@
         if (s.open) b.onclick = () => togglePick(day, s.time);
         slotsEl.appendChild(b);
       });
+      if (day.slots.length === 1) slotsEl.insertAdjacentHTML('beforeend', '<span class="dr-slot dr-slot-gap" aria-hidden="true">1 PM</span>');
       row.appendChild(slotsEl);
       list.appendChild(row);
     });

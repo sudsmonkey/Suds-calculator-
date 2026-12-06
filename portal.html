@@ -596,7 +596,7 @@
     const d = new Date(); d.setHours(0, 0, 0, 0);
     while (out.length < 20) {
       d.setDate(d.getDate() + 1);
-      if (d.getDay() !== 0 && d.getDay() !== 6) out.push(isoDay(d));
+      if (d.getDay() !== 0) out.push(isoDay(d));   // Monday-Saturday
     }
     return out;
   }
@@ -646,7 +646,7 @@
       const [y, m, d] = day.split('-').map(Number);
       const dt = new Date(y, m - 1, d);
       return '<div class="cday"><span>' + DOW[dt.getDay()] + ', ' + MONTHS[m - 1] + ' ' + d + '</span>' +
-        PORTAL_SLOTS.map(t => {
+        (dt.getDay() === 6 ? ['8:00 AM'] : PORTAL_SLOTS).map(t => {   // Saturday: 8 AM only
           const key = day + '|' + t;
           const off = takenSlots.has(key) || custTimes.has(key) || tooSoon(day, t);
           return '<button type="button" class="cslot' + (picks.includes(key) ? ' on' : '') + '" data-cslot="' + key + '"' + (off ? ' disabled' : '') + '>' + shortTime(t) + '</button>';

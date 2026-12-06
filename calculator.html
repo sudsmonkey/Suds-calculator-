@@ -2077,12 +2077,12 @@ let currentPkg = null;
     async function loadAvailability() {
       try {
         const today = new Date(); today.setHours(0,0,0,0);
-        // Look across the next 45 weekdays
+        // Look across the next 45 open days (Monday-Saturday; Saturday is 8 AM only)
         const dates = [];
         const d = new Date(today);
         while (dates.length < 45) {
           const dow = d.getDay();
-          if (dow !== 0 && dow !== 6) dates.push(isoDate(d));
+          if (dow !== 0) dates.push(isoDate(d));
           d.setDate(d.getDate() + 1);
         }
         const from = dates[0], to = dates[dates.length - 1];
@@ -2109,7 +2109,8 @@ let currentPkg = null;
 
         for (const dateStr of dates) {
           const takenToday = taken[dateStr] || new Set();
-          const openSlots  = SLOTS.filter(s => {
+          const daySlots   = new Date(dateStr + 'T12:00:00').getDay() === 6 ? ['8:00 AM'] : SLOTS;
+          const openSlots  = daySlots.filter(s => {
             if (takenToday.has(s)) return false;
             if (dateStr === todayStr && currentHour + 1 > slotHour(s)) return false;
             return true;
