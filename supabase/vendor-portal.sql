@@ -121,6 +121,8 @@ alter table public.bookings add column if not exists counter_expires_at timestam
 alter table public.bookings add column if not exists customer_token text unique;         -- respond.html?t=...
 alter table public.bookings add column if not exists counter_notified boolean not null default false;
 alter table public.bookings add column if not exists no_pro_notified boolean not null default false;
+alter table public.bookings add column if not exists job_started_at timestamptz;          -- copied from the pro's "Start job" for admin's cards
+alter table public.bookings add column if not exists job_finished_at timestamptz;         -- copied from "Mark complete"
 
 
 -- ---------------------------------------------------------------------------
@@ -808,6 +810,10 @@ begin
    where id = p_offer_id and contractor_id = c.id and status = 'accepted'
      and started_at is null and completed_at is null
   returning started_at into t;
+  if t is not null then
+    update bookings set job_started_at = t
+     where id = (select booking_id from job_offers where id = p_offer_id);
+  end if;
   if t is null then
     select started_at into t from job_offers
      where id = p_offer_id and contractor_id = c.id and status = 'accepted' and completed_at is null;
@@ -829,7 +835,7 @@ begin
      set completed_at = now(), photo_paths = p_photo_paths
    where id = p_offer_id and contractor_id = c.id and status = 'accepted' and completed_at is null;
   if not found then raise exception 'This job can''t be marked complete.'; end if;
-  update bookings set completed = true
+  update bookings set completed = true, job_finished_at = now()
    where id = (select booking_id from job_offers where id = p_offer_id);
   return json_build_object('ok', true, 'released_at', now() + _sm_payout_hold());
 end $$;

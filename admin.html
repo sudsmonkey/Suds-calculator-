@@ -2598,6 +2598,39 @@
     }
   }
 
+  // Job timer from the pro portal: "Start job" -> Mark complete, copied onto
+  // the booking as job_started_at / job_finished_at (supabase/job-timer.sql).
+  // Shown next to the same estimate the customer emails use:
+  // round the total up to the next $50 at half an hour per $50, plus half an hour.
+  function jobClock(iso) {
+    return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
+  }
+  function jobSpan(ms) {
+    const min = Math.max(0, Math.round(ms / 60000));
+    return Math.floor(min / 60) ? Math.floor(min / 60) + 'h ' + (min % 60) + 'm' : min + 'm';
+  }
+  function jobEstimate(total) {
+    const n = parseAmount(total);
+    if (!n) return '';
+    const h = Math.ceil(n / 50) * 0.5 + 0.5;
+    return 'est. ' + (Math.floor(h) + (h % 1 ? '½' : '')) + 'h';
+  }
+  function jobTimeHtml(b) {
+    if (!b.job_started_at) return '';
+    const est = jobEstimate(b.total);
+    if (b.job_finished_at) {
+      return `<div class="booking-row">⏱️ <span><strong>${jobSpan(new Date(b.job_finished_at) - new Date(b.job_started_at))} on the job</strong>` +
+        ` · ${jobClock(b.job_started_at)}–${jobClock(b.job_finished_at)}${est ? ' · ' + est : ''}</span></div>`;
+    }
+    return `<div class="booking-row">⏱️ <span><strong style="color:var(--dark-mint);">In progress</strong> · started ${jobClock(b.job_started_at)}` +
+      ` · <span data-job-started="${esc(b.job_started_at)}">${jobSpan(Date.now() - new Date(b.job_started_at))}</span> so far${est ? ' · ' + est : ''}</span></div>`;
+  }
+  setInterval(() => {
+    document.querySelectorAll('[data-job-started]').forEach(el => {
+      el.textContent = jobSpan(Date.now() - new Date(el.dataset.jobStarted));
+    });
+  }, 30000);
+
   function buildBookingCard(b) {
       const card = document.createElement('div');
       card.className = 'booking-card' + (b.completed ? ' completed' : '') + (b.tentative ? ' tentative' : '');
@@ -2658,6 +2691,7 @@
           <div class="booking-date-badge" style="cursor:pointer;" onclick="jumpToMove(this)">${esc(dateLabel)}</div>
         </div>
         <div class="booking-row">🕐 <strong>${esc(b.time || '—')}</strong></div>
+        ${jobTimeHtml(b)}
         ${weatherRowHtml(b.date_iso)}
         ${b.phone ? `<div class="booking-row">📞 ${telLink(b.phone)}${smsLink(b.phone)}</div>` : ''}
         ${b.email ? `<div class="booking-row">✉️ ${mailLink(b.email)}</div>` : ''}
