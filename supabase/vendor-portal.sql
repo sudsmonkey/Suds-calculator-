@@ -170,6 +170,7 @@ alter table public.job_offers add column if not exists held_option int;
 alter table public.job_offers add column if not exists counter_options jsonb;
 alter table public.job_offers add column if not exists notified_at timestamptz;          -- pro emailed about this offer
 alter table public.job_offers add column if not exists won_notified boolean not null default false;
+alter table public.job_offers add column if not exists started_at timestamptz;              -- "Start job" in the portal
 alter table public.job_offers drop constraint if exists job_offers_status_check;
 alter table public.job_offers add constraint job_offers_status_check
   check (status in ('offered','held','accepted','declined','expired','taken'));
@@ -663,6 +664,7 @@ begin
       case when b.status = 'countered' then b.counter_expires_at end as counter_expires_at,
       o.accepted_option,
       o.payout,
+      o.started_at,
       o.completed_at,
       case when o.completed_at is not null
            then o.completed_at + _sm_payout_hold() end      as released_at,
@@ -792,6 +794,26 @@ begin
    where id = o.id;
   perform _sm_advance(b.id::text);
   return json_build_object('ok', true, 'countered', jsonb_array_length(clean) > 0);
+end $$;
+
+-- "Start job": starts the pro's on-site timer. Returns the existing start if tapped twice.
+create or replace function public.portal_start_job(p_code text, p_offer_id uuid) returns json
+  language plpgsql security definer set search_path = public as $$
+declare
+  c contractors := _sm_contractor(p_code);
+  t timestamptz;
+begin
+  update job_offers
+     set started_at = now()
+   where id = p_offer_id and contractor_id = c.id and status = 'accepted'
+     and started_at is null and completed_at is null
+  returning started_at into t;
+  if t is null then
+    select started_at into t from job_offers
+     where id = p_offer_id and contractor_id = c.id and status = 'accepted' and completed_at is null;
+    if t is null then raise exception 'This job can''t be started.'; end if;
+  end if;
+  return json_build_object('ok', true, 'started_at', t);
 end $$;
 
 -- "Mark complete" after the after-photos are uploaded. Starts the 3-day hold.
@@ -994,6 +1016,7 @@ grant execute on function public.portal_decline(text, uuid, jsonb)     to anon;
 grant execute on function public.customer_counter(text)                to anon;
 grant execute on function public.customer_pick(text, int)              to anon;
 grant execute on function public.customer_decline_counter(text)        to anon;
+grant execute on function public.portal_start_job(text, uuid)          to anon;
 grant execute on function public.portal_complete(text, uuid, text[])   to anon;
 grant execute on function public.portal_submit_profile(text, text, text, text, text, text, text, text, text, text, text) to anon;
 grant execute on function public.admin_pros(text)                      to anon;

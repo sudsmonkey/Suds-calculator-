@@ -104,6 +104,13 @@
   .complete-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 14px; border-radius: 50px; border: 2px solid var(--light); background: var(--light); color: var(--dark); font-size: 16px; font-weight: 900; cursor: pointer; }
   .complete-btn::before { content: '\2713'; width: 26px; height: 26px; border-radius: 50%; background: var(--mint); color: var(--dark); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
   .complete-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  /* Job timer: "Start job" stamps started_at; Mark complete ends it. */
+  .start-btn { display: block; width: 100%; margin-top: 14px; padding: 14px; border: none; border-radius: 50px; background: var(--orange); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .start-btn:disabled { opacity: 0.6; cursor: wait; }
+  .start-btn:focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
+  .job-timer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 14px; border-radius: 14px; background: #F3FBF7; border: 1.5px solid var(--mint); }
+  .job-timer span { font-size: 13px; color: var(--mintdeep); }
+  .job-timer b { font-family: 'Nunito', sans-serif; font-size: 22px; font-weight: 900; color: var(--mintdeep); font-variant-numeric: tabular-nums; }
   .photo-step { display: none; margin-top: 12px; padding: 12px; border: 1.5px dashed var(--mint); border-radius: 14px; background: #F3FBF7; }
   .photo-step.show { display: block; }
   .photo-step p { font-size: 13px; color: var(--mintdeep); margin-bottom: 8px; }
@@ -679,6 +686,19 @@
     return new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
   }
 
+  function clockTime(iso) {
+    return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
+  }
+  function hms(ms) {
+    const t = Math.max(0, Math.floor(ms / 1000));
+    return Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  }
+  function jobLength(j) {
+    if (!j.started_at || !j.completed_at) return '';
+    const min = Math.round((new Date(j.completed_at) - new Date(j.started_at)) / 60000);
+    return Math.floor(min / 60) ? Math.floor(min / 60) + 'h ' + (min % 60) + 'm' : min + 'm';
+  }
+
   function upcomingCard(j) {
     const name = [j.first_name, j.last_name].filter(Boolean).join(' ');
     const ph = photos[j.id] || [];
@@ -690,7 +710,11 @@
         (j.address ? '<a href="' + mapsUrl(j.address) + '" target="_blank" rel="noopener">Map</a>' : '') + '</div>' +
       '<div class="cust"><span>' + esc(name) + '</span>' + (j.phone ? '<a href="tel:' + esc(String(j.phone).replace(/[^0-9+]/g, '')) + '">' + esc(j.phone) + '</a>' : '') + '</div>' +
       (j.notes ? '<div class="notes"><b>Notes:</b> ' + esc(j.notes) + '</div>' : '') +
-      '<button type="button" class="complete-btn" data-complete>Mark complete</button>' +
+      (j.started_at
+        ? '<div class="job-timer"><span>Started ' + esc(clockTime(j.started_at)) + '</span><b data-started="' + esc(j.started_at) + '">0:00:00</b></div>' +
+          '<button type="button" class="complete-btn" data-complete>Mark complete</button>'
+        : '<button type="button" class="start-btn" data-start>Start job</button>') +
+      '<div class="err" data-err></div>' +
       '<div class="photo-step' + (ph.length ? ' show' : '') + '" data-photostep>' +
         '<p>Add your after photos. Pay is held 3 days from when you finish.</p>' +
         '<label class="photo-pick">' + (ph.length ? 'Add more photos' : 'Take or choose photos') +
@@ -713,7 +737,7 @@
       const relD = new Date(j.released_at);
       return '<div class="pay-row ' + (isHeld ? 'held' : 'paid') + '">' +
         '<div><div class="pr-main">' + esc(dayLabel(j.date_iso)) + ' · ' + esc(j.package || '') + '</div>' +
-        '<div class="pr-sub">' + esc(j.first_name || '') + ' · ' + j.photo_count + ' photo' + (j.photo_count === 1 ? '' : 's') + '</div></div>' +
+        '<div class="pr-sub">' + esc(j.first_name || '') + ' · ' + j.photo_count + ' photo' + (j.photo_count === 1 ? '' : 's') + (jobLength(j) ? ' · ' + jobLength(j) + ' on the job' : '') + '</div></div>' +
         '<div class="pr-amt">' + money(j.payout) + '<small>' + (isHeld ? 'Releases ' + DOW[relD.getDay()] + ' ' + MONTHS[relD.getMonth()] + ' ' + relD.getDate() : 'Released') + '</small></div>' +
       '</div>';
     });
@@ -746,6 +770,9 @@
       el.querySelector('b').textContent = h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
       el.querySelector('span').textContent = 'left to accept';
       el.classList.toggle('urgent', left < 1800000);   // last 30 min
+    });
+    document.querySelectorAll('[data-started]').forEach(el => {
+      el.textContent = hms(now - new Date(el.dataset.started).getTime());
     });
     if (expired && !tick._reloading) { tick._reloading = true; load().finally(() => { tick._reloading = false; }); }
   }
@@ -820,6 +847,17 @@
         toast(r.countered ? 'Sent. If no other pro can do the customer\'s times, they\'ll pick from yours.' : 'Declined');
         await load();
       } catch (err) { cardErr(card, err.message); }
+      return;
+    }
+
+    if (e.target.closest('[data-start]')) {
+      const btn = e.target.closest('[data-start]');
+      btn.disabled = true; btn.textContent = 'Starting…';
+      try {
+        await rpc('portal_start_job', { p_offer_id: id });
+        toast('Timer started');
+        await load();
+      } catch (err) { btn.disabled = false; btn.textContent = 'Start job'; cardErr(card, err.message); }
       return;
     }
 
