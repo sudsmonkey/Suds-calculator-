@@ -104,6 +104,17 @@ function deadlineText(iso: unknown) {
   return `by ${clock} ${d.toLocaleDateString("en-US", { weekday: "long", timeZone: tz })}`;
 }
 
+// Rough time on site: an hour per $100 of the ticket. Round the total up to
+// the next $50 (half hour), then add a half-hour cushion.
+function estimateText(total: unknown) {
+  const n = Number(String(total ?? "").replace(/[^0-9.]/g, ""));
+  if (!n) return "";
+  const hours = Math.ceil(n / 50) * 0.5 + 0.5;
+  const whole = Math.floor(hours);
+  const label = (whole ? String(whole) : "") + (hours % 1 ? "\u00bd" : "");
+  return `About ${label} ${hours > 1 ? "hours" : "hour"}`;
+}
+
 // New residential bookings from calendar.html's pick-three flow aren't
 // confirmed until a pro accepts (supabase/vendor-portal.sql).
 function pendingCustomerEmail(b: Record<string, unknown>) {
@@ -112,6 +123,7 @@ function pendingCustomerEmail(b: Record<string, unknown>) {
     ${pickRows(b)}
     ${row("Package", b.package)}
     ${row("Price", b.total)}
+    ${row("Time on site", estimateText(b.total))}
     ${row("Address", b.address)}
     ${row("Notes", b.notes)}
   </table>`;
@@ -133,6 +145,7 @@ function acceptedCustomerEmail(b: Record<string, unknown>, pro: { name?: string;
     ${SHOW_PRO_NAME ? row("Your pro", pro.company_name ? `${pro.name} (${pro.company_name})` : pro.name) : ""}
     ${row("Package", b.package)}
     ${row("Total", b.total)}
+    ${row("Time on site", estimateText(b.total))}
     ${row("Address", b.address)}
   </table>`;
   return {
@@ -156,6 +169,7 @@ function customerEmail(b: Record<string, unknown>) {
     ${row("Time", b.time)}
     ${row(commercial ? "Consultation type" : "Package", b.package)}
     ${!commercial ? row("Total", b.total) : ""}
+    ${!commercial ? row("Time on site", estimateText(b.total)) : ""}
     ${row("Address", b.address)}
     ${row("Notes", b.notes)}
   </table>`;
