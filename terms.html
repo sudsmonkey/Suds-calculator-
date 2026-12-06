@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suds Monkey — Service Terms</title>
+<meta name="description" content="Suds Monkey Window Cleaning service terms: payment, cancelling, pricing, weather and care of your home.">
+<link rel="canonical" href="https://sudsmonkey.github.io/Suds-calculator-/terms.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Suds Monkey Window Cleaning">
+<meta property="og:title" content="Suds Monkey — Service Terms">
+<meta property="og:description" content="Suds Monkey Window Cleaning service terms: payment, cancelling, pricing, weather and care of your home.">
+<meta property="og:url" content="https://sudsmonkey.github.io/Suds-calculator-/terms.html">
+<meta property="og:image" content="https://sudsmonkey.github.io/Suds-calculator-/web/img-truck.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #F56E64; --dark: #A6382E; --mint: #9ED9C0; --mintdeep: #2A7A5A;
+    --cream: #FDF9F5; --mid: #7C7268; --white: #FFFFFF; --border: #E8DDD6;
+    --text: #3d3530; --radius: 20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+  body { background: var(--cream); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 16px; line-height: 1.55; }
+  a { color: var(--orange); }
+
+  /* Site header, matching the other pages */
+  .site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: rgba(255,255,255,0.97); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 10px rgba(0,0,0,0.12); padding: 8px 20px; min-height: 76px; display: flex; align-items: center; justify-content: space-between; }
+  .hd-brand { font-family: 'Anton', sans-serif; font-size: 17px; color: var(--orange); text-transform: uppercase; letter-spacing: 0.04em; font-style: italic; line-height: 1; text-align: center; }
+  .hd-brand-sub { display: block; font-family: 'Nunito', sans-serif; font-style: normal; font-weight: 900; font-size: 8px; letter-spacing: 0.22em; margin-top: 3px; margin-right: -0.22em; }
+  .hd-logo { display: flex; align-items: center; text-decoration: none; position: absolute; left: 50%; transform: translateX(-50%); }
+  .hd-logo-img { display: flex; align-items: center; }
+  .hd-logo-img img { width: 62px; height: 62px; object-fit: contain; }
+  .hd-logo-img.masked { width: 62px; height: 62px; background-color: var(--orange); -webkit-mask-image: url('logo.png'); mask-image: url('logo.png'); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 121.8px 98.5px; mask-size: 121.8px 98.5px; -webkit-mask-position: -28.7px -5.9px; mask-position: -28.7px -5.9px; }
+  .hd-logo-img.masked img { visibility: hidden; }
+  .hd-burger { background: none; border: none; cursor: pointer; padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .hd-burger span { display: block; width: 22px; height: 2px; background: var(--orange); border-radius: 2px; }
+  .hd-menu { display: none; position: absolute; top: 100%; right: 0; background: var(--white); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); min-width: 180px; overflow: hidden; }
+  .hd-menu.open { display: block; }
+  .hd-menu a { display: block; padding: 13px 18px; font-size: 14px; font-weight: 700; color: var(--dark); text-decoration: none; border-bottom: 1px solid var(--border); font-family: 'Nunito', sans-serif; }
+  .hd-menu a:last-child { border-bottom: none; }
+  .hd-menu a:hover { background: #FDF0EF; color: var(--orange); }
+
+  main { max-width: 560px; margin: 0 auto; padding: 100px 16px 48px; }
+
+
+
+  .closing { margin-top: 34px; text-align: center; }
+  .closing p { color: var(--mid); }
+  .closing p a { font-weight: 700; }
+  .cta { display: inline-block; margin-top: 14px; background: var(--orange); color: #fff; text-decoration: none; font: 900 17px 'Nunito', sans-serif; padding: 15px 30px; border-radius: 50px; box-shadow: 0 4px 14px rgba(245,110,100,0.35); }
+  footer { text-align: center; font-size: 12px; color: var(--mid); padding: 8px 16px 30px; }
+
+  .page-title { text-align: center; padding: 14px 4px 4px; }
+  .page-title h1 { font-family: 'Anton', sans-serif; font-weight: 400; font-size: 38px; line-height: 1.05; color: var(--dark); text-transform: uppercase; }
+  .page-title p { margin-top: 8px; color: var(--mid); font-size: 14px; }
+  .terms { list-style: none; margin-top: 22px; background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: 0 2px 16px rgba(245,110,100,0.08); }
+  .terms li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #F5EDE4; font-size: 15px; }
+  .terms li:first-child { padding-top: 0; }
+  .terms li:last-child { border-bottom: none; padding-bottom: 0; }
+  .terms .n { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--mint); color: #1F5C46; font: 900 14px/28px 'Nunito', sans-serif; text-align: center; }
+  .terms .t { font-family: 'Nunito', sans-serif; font-weight: 900; color: var(--dark); }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="hd-brand">Suds Monkey<span class="hd-brand-sub">Window Cleaning</span></div>
+  <a href="index.html" class="hd-logo">
+    <div class="hd-logo-img">
+      <img src="logo.png" alt="Suds Monkey" onload="this.parentNode.classList.add('masked')" onerror="this.style.display='none';this.parentNode.textContent='🐒'">
+    </div>
+  </a>
+  <div style="position:relative;">
+    <button class="hd-burger" id="hdBurger" onclick="toggleMenu()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="hd-menu" id="hdMenu">
+      <a href="index.html">Home</a>
+      <a href="calculator.html">Residential Quote</a>
+      <a href="consult.html">Commercial</a>
+      <a href="faq.html">FAQ</a>
+      <a href="game.html">Mini Game</a>
+      <a href="tel:4058822277">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="page-title">
+    <h1>Service Terms</h1>
+    <p>The fine print, kept short. Questions? See the <a href="faq.html">FAQ</a>.</p>
+  </div>
+  <ol class="terms">
+    <li><span class="n">1</span><div><b class="t">Payment.</b> Due upon completion of service. We email your invoice when the job is done. Pay through the invoice by card, Apple Pay, Google Pay or Cash App.</div></li>
+    <li><span class="n">2</span><div><b class="t">Cancelling, rescheduling and being home.</b> Cancellations or no-shows within 24 hours of your appointment may be subject to a fee. <b>Being home:</b> someone needs to be home when your pro arrives. After that, you're free to come and go. Can't be there? Let us know ahead of time, give us permission to go inside, and tell us how to get in (front, back or side door).</div></li>
+    <li><span class="n">3</span><div><b class="t">Price.</b> Your quote is our promise, based on your answers. Any on-site items you selected, like skylights or sun rooms, are priced at your visit. We may adjust pricing for future cleanings if our quote missed something.</div></li>
+    <li><span class="n">4</span><div><b class="t">Safety and access.</b> We may refuse or stop service for safety, access or property conditions we find on site.</div></li>
+    <li><span class="n">5</span><div><b class="t">Weather.</b> We reserve the right to cancel or reschedule due to rain or inclement weather, always at no charge. 72-hour rain guarantee: if rain spots your exterior windows within 72 hours of your clean, reply “rain guarantee” to your invoice email within that time, and we'll come back to touch up the affected areas, free.</div></li>
+    <li><span class="n">6</span><div><b class="t">Walkthrough and final sale.</b> About 20 minutes before finishing, your pro will let you know, before their own final inspection. Please point out anything unsatisfactory before your pro leaves, as all sales are final upon completion.</div></li>
+    <li><span class="n">7</span><div><b class="t">Care.</b> We're careful with your home. A thorough cleaning can reveal scratches and failed window seals that dirt was hiding. We're not responsible for those, other existing damage, or brittle screens.</div></li>
+    <li><span class="n">8</span><div><b class="t">Hard water and stubborn spots.</b> Every package includes light hard water removal, and our pros work hard on mineral spots, water stains and buildup during a standard clean. Some marks go deeper: heavy hard water, etching, oxidation, and clouding from age or chemicals can be damage to the glass itself. <b>Your pro has the final say</b> on what can be cleaned conventionally. Anything beyond that isn't covered by the walkthrough, and if a specialty treatment can help, we'll quote it separately.</div></li>
+  </ol>
+
+  <div class="closing">
+    <p>Questions about these terms? Call or text <a href="tel:4058822277">(405) 882-2277</a>.</p>
+    <a class="cta" href="calculator.html">Get my quote</a>
+  </div>
+</main>
+<footer>Suds Monkey Window Cleaning &middot; Oklahoma City &middot; (405) 882-2277<br>Last updated December 2026</footer>
+
+<script>
+  function toggleMenu() { document.getElementById('hdMenu').classList.toggle('open'); }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#hdBurger') && !e.target.closest('#hdMenu')) document.getElementById('hdMenu').classList.remove('open');
+  });
+</script>
+</body>
+</html>

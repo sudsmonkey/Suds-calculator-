@@ -162,6 +162,15 @@
   .summary-row .value { font-weight: 700; color: var(--dark); }
   .summary-row.total .label { font-weight: 900; color: var(--dark); font-size: 15px; }
   .summary-row.total .value { font-size: 18px; font-weight: 900; color: var(--orange); }
+  .summary-row.total { padding-top: 10px; }
+  /* Booking journey (Dec 2026): time on site, payment, terms checkbox, "Got it" notes */
+  .summary-row.fine { font-size: 13px; }
+  .summary-row.fine .value { font-weight: 700; color: var(--mid); }
+  .terms-agree { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 14px; color: #3d3530; line-height: 1.45; cursor: pointer; }
+  .terms-agree input { width: 20px; height: 20px; flex: 0 0 20px; margin-top: 0; accent-color: var(--orange); cursor: pointer; }
+  .terms-agree a { color: var(--orange); font-weight: 700; }
+  .finding-notes { margin: 16px auto 0; max-width: 340px; text-align: left; padding-left: 18px; font-size: 14px; color: #3d3530; line-height: 1.55; }
+  .finding-notes li { margin-bottom: 4px; }
 
 
   .book-btn { display: block; width: 100%; padding: 16px; border-radius: 50px; border: none; background: var(--orange); color: #fff; font-family: 'Nunito', sans-serif; font-size: 17px; font-weight: 900; cursor: pointer; margin-top: 20px; transition: opacity 0.15s; }
@@ -468,8 +477,20 @@
         <span class="label">Total</span>
         <span class="value" id="summaryPkgTotal">—</span>
       </div>
+      <div class="summary-row fine" id="summaryTimeOnSiteRow" style="display:none;">
+        <span class="label">Time on site</span>
+        <span class="value" id="summaryTimeOnSite">—</span>
+      </div>
+      <div class="summary-row fine" id="summaryPaymentRow" style="display:none;">
+        <span class="label">Payment</span>
+        <span class="value">Due upon completion</span>
+      </div>
     </div>
 
+    <label class="terms-agree" id="termsAgreeRow" style="display:none;">
+      <input type="checkbox" id="termsAgree" onchange="updateBtn()">
+      <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Suds Monkey terms</a></span>
+    </label>
     <button class="book-btn" id="bookBtn" disabled>Confirm Booking</button>
     <div id="bookSuccess" style="display:none; text-align:center; padding:32px 24px; background:#E8F8F2; border-radius:20px; border:1.5px solid #9ED9C0;">
       <div style="font-size:22px; font-weight:900; color:#2A7A5A; margin-bottom:8px;">You're booked!</div>
@@ -481,6 +502,10 @@
       <p>Here are the times you picked:</p>
       <div class="finding-times" id="findingTimes"></div>
       <p>We've sent a confirmation email<span id="findingEmail"></span>. You'll hear back <b id="findingBy">within 2 hours</b> with your confirmed time.</p>
+      <ul class="finding-notes">
+        <li id="findingArrival">Arrival within an hour of your time.</li>
+        <li>Someone needs to be home when your pro arrives. After that, come and go as you like.</li>
+      </ul>
     </div>
   </div>
 
@@ -727,8 +752,27 @@
     const email     = (document.getElementById('infoEmail').value     || '').trim();
     const address   = (document.getElementById('infoAddress').value   || '').trim();
     const timesReady = (typeof pickMode !== 'undefined' && pickMode) ? picksDone() : (selectedDate && selectedTime);
-    const ready = timesReady && firstName && lastName && phone && email && address;
+    const termsOk = isConsult || document.getElementById('termsAgree').checked;
+    const ready = timesReady && firstName && lastName && phone && email && address && termsOk;
     document.getElementById('bookBtn').disabled = !ready;
+  }
+
+  // Rough time on site, same rule as the emails (bright-endpoint estimateText):
+  // round the total up to the next $50 at half an hour per $50, plus half an hour.
+  function timeOnSiteText(total) {
+    const n = parseFloat(String(total || '').replace(/[^0-9.]/g, ''));
+    if (!n) return '';
+    const h = Math.ceil(n / 50) * 0.5 + 0.5;
+    return (Math.floor(h) || '') + (h % 1 ? '\u00bd' : '') + ' hour' + (h > 1 ? 's' : '');
+  }
+  function syncJourneyRows() {
+    if (isConsult) return;
+    const t = timeOnSiteText(document.getElementById('summaryPkgTotal').textContent);
+    document.getElementById('summaryTimeOnSite').textContent = t ? 'About ' + t : '';
+    document.getElementById('summaryTimeOnSiteRow').style.display = t ? '' : 'none';
+    document.getElementById('summaryPaymentRow').style.display = '';
+    document.getElementById('termsAgreeRow').style.display = '';
+    document.getElementById('findingArrival').textContent = 'Arrival within an hour of your time' + (t ? ' · about ' + t + ' on site.' : '.');
   }
 
   async function prevMonth() {
@@ -998,6 +1042,7 @@
     } else if (basePrice() != null) {
       document.getElementById('summaryPkgTotal').textContent = '$' + basePrice();
     }
+    syncJourneyRows();
   }
 
   if (window.smTrack) smTrack('time_picker_open', pickMode ? 'residential' : 'commercial');   // funnel (FUNNEL.md)
@@ -1044,6 +1089,7 @@
 
     if (pkgName)  { document.getElementById('summaryPkgName').textContent = pkgName; document.getElementById('pillPkgName').textContent = pkgName; }
     if (pkgTotal) { document.getElementById('summaryPkgTotal').textContent = '$' + pkgTotal; document.getElementById('pillPkgPrice').textContent = '$' + pkgTotal; }
+    syncJourneyRows();
 
     if (addons) {
       const list = document.getElementById('summaryAddonsList');
@@ -1123,7 +1169,7 @@
     function showSuccess() {
       if (pickMode) {
         btn.style.display = 'none';
-        document.getElementById('infoSection').querySelectorAll('.info-card, .summary-card, .section-label').forEach(function(el) { el.style.display = 'none'; });
+        document.getElementById('infoSection').querySelectorAll('.info-card, .summary-card, .section-label, .terms-agree').forEach(function(el) { el.style.display = 'none'; });
         document.getElementById('pickSection').style.display = 'none';
         document.getElementById('findingTimes').innerHTML = chosen.map(function(p, i) {
           return '<div><b>' + PICK_LABELS[i] + '</b><span>' + p.short + ' · ' + shortTime(p.time) + '</span></div>';
@@ -1150,7 +1196,7 @@
         return;
       }
       btn.style.display = 'none';
-      document.getElementById('infoSection').querySelectorAll('.info-card, .summary-card, .section-label').forEach(function(el) { el.style.display = 'none'; });
+      document.getElementById('infoSection').querySelectorAll('.info-card, .summary-card, .section-label, .terms-agree').forEach(function(el) { el.style.display = 'none'; });
       const success = document.getElementById('bookSuccess');
       success.style.display = 'block';
       success.scrollIntoView({ behavior: 'smooth', block: 'center' });

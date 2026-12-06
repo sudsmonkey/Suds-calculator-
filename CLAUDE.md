@@ -60,6 +60,13 @@ five groups). Its wording comes from the "FAQ / What to Expect and How to Help"
 Claude Doc; keep the `<details>` questions and the FAQPage JSON-LD in `<head>`
 in sync when editing. Linked from the menu on every page and index's footer.
 
+`terms.html` is the service terms page (8 locked terms, Dec 2026). calendar.html's
+residential booking needs the "I agree to the Suds Monkey terms" checkbox (`#termsAgree`,
+gated in `updateBtn`; consults skip it) and shows Time on site / Payment rows
+(`syncJourneyRows`). bright-endpoint's `goodToKnowHtml()` (terms summary + links) and
+`dayGuideHtml()` (how the day goes) go in the customer emails; the walkthrough is in the
+terms only, never in emails. Terms acceptance isn't recorded on the booking yet.
+
 `STORM-FLOW-NOTES.md` holds a parked, not-yet-reproduced report about the
 storm-windows question in `calculator.html`'s residential wizard (jumping
 straight to the Storm Package skips the sq-ft slider) — what's verified so

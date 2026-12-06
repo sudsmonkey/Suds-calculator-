@@ -115,6 +115,35 @@ function estimateText(total: unknown) {
   return `About ${label} ${hours > 1 ? "hours" : "hour"}`;
 }
 
+// ── Booking journey copy (FAQ doc + locked terms, Dec 2026) ────────────
+// The walkthrough lives in the terms only: never mention it in emails.
+const H3 = "font-size:15px;font-weight:700;color:#A6382E;margin:18px 0 4px;";
+const H4 = "font-size:13px;font-weight:700;color:#3d3530;margin:12px 0 3px;";
+const P = "font-size:13px;color:#3d3530;line-height:1.55;margin:0;";
+const LINK = "color:#F56E64;";
+// "Good to know": short terms summary with links to the full terms and FAQ.
+function goodToKnowHtml() {
+  return `<div style="${H3}">Good to know</div>
+  <p style="font-size:12px;color:#7C7268;line-height:1.5;margin:0;">Payment due upon completion of service. Cancellations or no-shows within 24 hours may be subject to a fee. <a href="${SITE_URL}/terms.html" style="${LINK}">Full terms</a> &middot; <a href="${SITE_URL}/faq.html" style="${LINK}">FAQ</a></p>`;
+}
+// "8:00 AM" -> "between 8 and 9"
+function arrivalWindow(time: unknown) {
+  const m = String(time ?? "").match(/^(\d{1,2}):\d{2}\s*(AM|PM)$/i);
+  if (!m) return "";
+  const h = Number(m[1]);
+  return `between ${h} and ${h % 12 + 1}`;
+}
+// Full "how the day goes" guide, for once a pro has the job.
+function dayGuideHtml(b: Record<string, unknown>) {
+  const arrive = arrivalWindow(b.time);
+  return `<div style="${H3}">How the day goes</div>
+  <p style="${P}">Your pro arrives ${escapeHtml(arrive || "within an hour of your time")}. We'll knock, say hello, and get to work. We usually start outside, and we'll let you know before we come in. Inside, we work room by room from your front entrance. About 20 minutes before we finish, we'll give you a heads-up.</p>
+  <div style="${H4}">How you can help</div>
+  <ul style="${P}padding-left:18px;"><li><b>Helpful:</b> unlock the gate, and open interior doors to rooms with windows.</li><li><b>Super helpful:</b> move plants and other items off your windowsills.</li><li><b>Mega bonus helpful:</b> raise your blinds, and move patio furniture away from the windows.</li></ul>
+  <div style="${H4}">Can't be home when your pro arrives?</div>
+  <p style="${P}">Let us know ahead of time, give us permission to go inside, and tell us how to get in: front, back or side door. Otherwise, someone needs to be home when we arrive. After that, you're free to come and go.</p>`;
+}
+
 // New residential bookings from calendar.html's pick-three flow aren't
 // confirmed until a pro accepts (supabase/vendor-portal.sql).
 function pendingCustomerEmail(b: Record<string, unknown>) {
@@ -131,7 +160,7 @@ function pendingCustomerEmail(b: Record<string, unknown>) {
     subject: "Got it! We're confirming your Suds Monkey time",
     html: wrapEmail(
       "Got it! We're confirming your time",
-      `<p style="font-size:14px;color:#3d3530;">Thanks for booking! You'll hear back ${escapeHtml(by)} with your confirmed time. Here's what you picked:</p>${table}<p style="font-size:14px;color:#3d3530;">Questions? Call or text us at ${PHONE_DISPLAY}.</p>`,
+      `<p style="font-size:14px;color:#3d3530;">Thanks for booking! You'll hear back ${escapeHtml(by)} with your confirmed time. Here's what you picked:</p>${table}${goodToKnowHtml()}<p style="font-size:14px;color:#3d3530;margin-top:18px;">Questions? Call or text us at ${PHONE_DISPLAY}.</p>`,
     ),
   };
 }
@@ -152,7 +181,7 @@ function acceptedCustomerEmail(b: Record<string, unknown>, pro: { name?: string;
     subject: headline,
     html: wrapEmail(
       headline,
-      `<p style="font-size:14px;color:#3d3530;">You're booked. Here's the summary:</p>${table}<p style="font-size:14px;color:#3d3530;">Questions before then? Call or text us at ${PHONE_DISPLAY}.</p>`,
+      `<p style="font-size:14px;color:#3d3530;">You're booked. Here's the summary:</p>${table}${dayGuideHtml(b)}${goodToKnowHtml()}<p style="font-size:14px;color:#3d3530;margin-top:18px;">Questions before then? Call or text us at ${PHONE_DISPLAY}.</p>`,
     ),
   };
 }
@@ -175,7 +204,7 @@ function customerEmail(b: Record<string, unknown>) {
   </table>`;
   return {
     subject: commercial ? "Your Suds Monkey consultation is confirmed" : "You're booked with Suds Monkey!",
-    html: wrapEmail(heading, `<p style="font-size:14px;color:#3d3530;">${escapeHtml(intro)}</p>${table}<p style="font-size:14px;color:#3d3530;">Questions before then? Call or text us at ${PHONE_DISPLAY}.</p>`),
+    html: wrapEmail(heading, `<p style="font-size:14px;color:#3d3530;">${escapeHtml(intro)}</p>${table}${commercial ? "" : dayGuideHtml(b) + goodToKnowHtml()}<p style="font-size:14px;color:#3d3530;margin-top:18px;">Questions before then? Call or text us at ${PHONE_DISPLAY}.</p>`),
   };
 }
 
