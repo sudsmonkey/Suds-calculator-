@@ -516,6 +516,18 @@
   .game-tile { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px; }
   .game-tile b { display: block; font-size: 22px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
   .game-tile span { font-size: 12px; color: var(--mid); font-weight: 700; }
+  /* ── Pricing ── */
+  .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .price-field { margin-bottom: 12px; min-width: 0; }
+  .price-field label { display: block; font-size: 12px; font-weight: 700; color: var(--mid); margin-bottom: 5px; }
+  .price-input { display: flex; align-items: center; border: 1.5px solid var(--border); border-radius: 10px; background: var(--white); padding: 0 10px; }
+  .price-input:focus-within { border-color: var(--orange); }
+  .price-input span { font-size: 14px; font-weight: 800; color: var(--mid); white-space: nowrap; }
+  .price-input input { flex: 1; min-width: 0; border: none; outline: none; background: none; padding: 10px 4px; font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800; color: var(--ink); }
+  .price-input.changed { border-color: var(--orange); background: #FFF6F5; }
+  .price-note { font-size: 11px; color: var(--mid); margin-top: 3px; line-height: 1.35; }
+  .price-save { margin-top: 6px; }
+  .price-save.dirty { position: sticky; bottom: 12px; }
   .pros-forget { display: block; margin: 18px auto 0; background: none; border: none; color: var(--mid); font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; font-family: inherit; }
 
   .status-msg { font-size: 12px; font-weight: 700; margin-top: 8px; }
@@ -566,6 +578,7 @@
     <div class="tab" onclick="switchTab('ticker')">Ticker</div>
     <div class="tab" onclick="switchTab('pros')">Pros<span class="pros-badge" id="prosBadge" hidden></span></div>
     <div class="tab" onclick="switchTab('funnel')">Funnel</div>
+    <div class="tab" onclick="switchTab('pricing')">Pricing</div>
   </div>
 
   <!-- Block Slots panel -->
@@ -767,6 +780,12 @@
     <div class="pros-help" style="margin-top:14px;">Counts are visits (anonymous, one per browser tab session). Devices signed in to admin aren't counted.</div>
   </div>
 
+  <!-- Pricing panel (supabase/pricing.sql; see PRICING.md) -->
+  <div class="panel" id="panelPricing">
+    <div class="pros-help">Every price in the calculator. Changes go live on the site as soon as you save. Bookings already made keep the price they booked at.</div>
+    <div id="pricingBody"><div class="pros-empty">Loading…</div></div>
+  </div>
+
   <!-- Pros panel (Suds Monkey Network contractors; see VENDOR-PORTAL.md) -->
   <div class="panel" id="panelPros">
     <div id="prosKeyCard" class="range-card" hidden>
@@ -890,10 +909,10 @@
   }
 
   // ── Tabs ────────────────────────────────
-  const PANEL_MAP = { block: 'panelBlock', bookings: 'panelBookings', reviews: 'panelReviews', ticker: 'panelTicker', pros: 'panelPros', funnel: 'panelFunnel' };
+  const PANEL_MAP = { block: 'panelBlock', bookings: 'panelBookings', reviews: 'panelReviews', ticker: 'panelTicker', pros: 'panelPros', funnel: 'panelFunnel', pricing: 'panelPricing' };
 
   function switchTab(name) {
-    const tabNames = ['block', 'bookings', 'reviews', 'ticker', 'pros', 'funnel'];
+    const tabNames = ['block', 'bookings', 'reviews', 'ticker', 'pros', 'funnel', 'pricing'];
     document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', tabNames[i] === name));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     document.getElementById(PANEL_MAP[name]).classList.add('active');
@@ -902,6 +921,7 @@
     if (name === 'ticker') loadTickerJobs();
     if (name === 'pros') initProsPanel();
     if (name === 'funnel') loadFunnel();
+    if (name === 'pricing') loadPricing();
   }
 
   // ── Funnel (supabase/funnel.sql; see FUNNEL.md) ─────────────────────────
@@ -983,6 +1003,133 @@
       tile(share(g.started_booking), 'went on to a quote') +
       tile(share(g.booked), 'went on to book') +
       '</div>';
+  }
+
+  // ── Pricing (supabase/pricing.sql; see PRICING.md) ─────────────────────
+  // Edits the one site_pricing row the calculator reads. PRICE_DEFAULTS must
+  // match DEFAULT_PRICING in calculator.html: it's what a price is when nothing
+  // has been saved for it yet. Saving needs the network admin key.
+  const PRICE_DEFAULTS = {
+    rate_lemur: 0.08, rate_gorilla: 0.11, rate_silver: 0.13,
+    story_1_5: 25, story_2: 25, story_3: 50, bonus_room_sqft: 175,
+    french_some: 25, french_most_lemur: 75, french_most_gorilla: 100, french_most_silver: 100,
+    screen_removal: 50, addon_screens: 50, addon_tracks: 50, addon_mirror: 10,
+    storm_floor1: 90, storm_floor2: 135,
+    member_discount_pct: 20, referral_off: 10
+  };
+  // [section, [key, label, unit, note]]. unit: '$/sqft', '$', '%', 'sqft'.
+  const PRICE_FORM = [
+    ['Packages (per sq ft)', [
+      ['rate_lemur', 'Lemur', '$/sqft'], ['rate_gorilla', 'Gorilla', '$/sqft'], ['rate_silver', 'Silverback Supreme', '$/sqft']]],
+    ['Stories', [
+      ['story_1_5', '1.5 stories', '$', 'When they want the upstairs windows'], ['story_2', '2 stories', '$'], ['story_3', '3+ stories', '$'],
+      ['bonus_room_sqft', 'Bonus room deduction', 'sqft', '1.5 stories, upstairs skipped. Never shown to customers.']]],
+    ['French panes', [
+      ['french_some', 'Some in front', '$'], ['french_most_lemur', 'Mostly French: Lemur', '$'],
+      ['french_most_gorilla', 'Mostly French: Gorilla', '$'], ['french_most_silver', 'Mostly French: Silverback', '$']]],
+    ['Screens', [
+      ['screen_removal', 'Screen removal', '$', 'Screens that come out from inside, or not sure']]],
+    ['Add-ons', [
+      ['addon_screens', 'Screen brushing', '$'], ['addon_tracks', 'Deep clean tracks', '$'], ['addon_mirror', 'Mirrors', '$', 'Per mirror']]],
+    ['Storm windows', [
+      ['storm_floor1', '1st floor', '$', 'Per window'], ['storm_floor2', '2nd floor', '$', 'Per window']]],
+    ['Discounts', [
+      ['member_discount_pct', 'Member price', '%', 'Off the shown price'], ['referral_off', 'Referral link', '$', 'Off, from a ?ref= link']]]
+  ];
+  let pricingSaved = null; // what's in Supabase now, merged over the defaults
+
+  async function loadPricing() {
+    const wrap = document.getElementById('pricingBody');
+    wrap.innerHTML = '<div class="pros-empty">Loading…</div>';
+    let rows;
+    try {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/site_pricing?id=eq.1&select=prices,updated_at', { headers: sbHeaders() });
+      rows = await res.json();
+      if (!res.ok) throw new Error((rows && rows.message) || res.status);
+    } catch (e) {
+      wrap.innerHTML = '<div class="pros-empty">' + escHtml(/site_pricing|relation|schema cache/i.test(String(e.message))
+        ? 'Run supabase/pricing.sql in Supabase first.' : 'Couldn\'t load prices: ' + e.message) + '</div>';
+      return;
+    }
+    const row = rows && rows[0];
+    pricingSaved = Object.assign({}, PRICE_DEFAULTS, (row && row.prices) || {});
+    const fmtVal = (k, v) => k.startsWith('rate_') ? Number(v).toFixed(3).replace(/0$/, '') : String(v);
+    let html = '';
+    PRICE_FORM.forEach(([title, fields]) => {
+      html += '<div class="section-label">' + escHtml(title) + '</div><div class="range-card"><div class="price-grid">';
+      fields.forEach(([k, label, unit, note]) => {
+        const pre = unit === '$' || unit === '$/sqft' ? '$' : '';
+        const post = unit === '$/sqft' ? '/sq ft' : unit === '%' ? '%' : unit === 'sqft' ? 'sq ft' : '';
+        html += '<div class="price-field"><label for="px_' + k + '">' + escHtml(label) + '</label>' +
+          '<div class="price-input"><span>' + pre + '</span><input type="text" inputmode="decimal" id="px_' + k + '" data-key="' + k +
+          '" value="' + escHtml(fmtVal(k, pricingSaved[k])) + '" oninput="pricingDirty()" autocomplete="off"><span>' + post + '</span></div>' +
+          (note ? '<div class="price-note">' + escHtml(note) + '</div>' : '') + '</div>';
+      });
+      html += '</div></div>';
+    });
+    const when = row && row.updated_at && row.prices && Object.keys(row.prices).length
+      ? 'Last saved ' + new Date(row.updated_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.'
+      : 'Showing the built-in prices. Nothing saved yet.';
+    html += '<div class="pros-help" style="margin-top:12px;">' + escHtml(when) + '</div>' +
+      '<div class="price-save"><button class="btn btn-primary" style="width:100%;" id="pricingSaveBtn" onclick="savePricing()" disabled>Save prices</button>' +
+      '<div class="status-msg" id="pricingStatus"></div></div>';
+    wrap.innerHTML = html;
+  }
+
+  function pricingValues() {
+    const out = {}, bad = [];
+    document.querySelectorAll('#pricingBody input[data-key]').forEach(inp => {
+      const v = Number(String(inp.value).replace(/[$,%\s]/g, ''));
+      if (inp.value.trim() === '' || !isFinite(v) || v < 0) bad.push(inp);
+      else out[inp.dataset.key] = v;
+    });
+    return { out, bad };
+  }
+
+  function pricingDirty() {
+    const { out } = pricingValues();
+    let changed = 0;
+    document.querySelectorAll('#pricingBody input[data-key]').forEach(inp => {
+      const k = inp.dataset.key;
+      const diff = !(k in out) || Number(out[k]) !== Number(pricingSaved[k]);
+      inp.parentElement.classList.toggle('changed', diff);
+      if (diff) changed++;
+    });
+    const btn = document.getElementById('pricingSaveBtn');
+    btn.disabled = !changed;
+    btn.parentElement.classList.toggle('dirty', !!changed);
+    btn.textContent = changed ? 'Save ' + changed + ' change' + (changed === 1 ? '' : 's') : 'Save prices';
+    document.getElementById('pricingStatus').textContent = '';
+  }
+
+  async function savePricing() {
+    const status = document.getElementById('pricingStatus');
+    const btn = document.getElementById('pricingSaveBtn');
+    if (!prosKey()) { status.className = 'status-msg err'; status.textContent = 'Enter your network admin key in the Pros tab first.'; return; }
+    const { out, bad } = pricingValues();
+    if (bad.length) {
+      status.className = 'status-msg err';
+      status.textContent = 'Check ' + bad.map(i => i.closest('.price-field').querySelector('label').textContent).join(', ') + ': numbers of 0 or more only.';
+      bad[0].focus();
+      return;
+    }
+    const changes = Object.keys(out).filter(k => Number(out[k]) !== Number(pricingSaved[k]));
+    const list = changes.map(k => {
+      const lab = document.querySelector('label[for="px_' + k + '"]').textContent;
+      return lab + ': ' + pricingSaved[k] + ' → ' + out[k];
+    }).join('\n');
+    if (!confirm('Update these prices on the live site?\n\n' + list)) return;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      await prosRpc('admin_set_pricing', { p_prices: out });
+      await loadPricing();
+      const st = document.getElementById('pricingStatus');
+      st.className = 'status-msg ok'; st.textContent = 'Saved. The calculator uses the new prices now.';
+    } catch (e) {
+      status.className = 'status-msg err';
+      status.textContent = /admin_set_pricing|function/i.test(e.message) ? 'Run supabase/pricing.sql in Supabase first.' : e.message;
+      pricingDirty();
+    }
   }
 
   // ── Pros (Suds Monkey Network contractors) ──────────────────────────────

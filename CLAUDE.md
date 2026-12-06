@@ -44,6 +44,11 @@ the inline `smTrack` snippet before `</head>` on index, calculator, consult,
 calendar and game, and admin's Funnel tab). Read it before adding or renaming
 a tracked step; event names are checked by the table.
 
+`PRICING.md` documents editable pricing (`supabase/pricing.sql`, the
+`DEFAULT_PRICING` / `applyPricing()` block in `calculator.html`, admin's
+Pricing tab). Read it before changing any price or adding a new one: a price
+key has to be added in three places.
+
 `STORM-FLOW-NOTES.md` holds a parked, not-yet-reproduced report about the
 storm-windows question in `calculator.html`'s residential wizard (jumping
 straight to the Storm Package skips the sq-ft slider) — what's verified so
