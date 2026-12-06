@@ -1,0 +1,17 @@
+-- Which SQL patches has this database had? Paste into Supabase -> SQL Editor
+-- and run. Read-only: it changes nothing. "missing" = run that file.
+select patch, case when done then 'done' else 'missing' end as status
+from (values
+  ('vendor-portal.sql',   to_regclass('public.job_offers') is not null),
+  ('add-owner-pro.sql',   exists (select 1 from information_schema.tables where table_name = 'contractors')
+                          and exists (select 1 from public.contractors where status = 'approved')),
+  ('short-admin-key.sql', exists (select 1 from pg_proc where proname = '_sm_admin'
+                                  and pg_get_functiondef(oid) like '%_sm_norm_code%')),
+  ('funnel.sql',          to_regclass('public.funnel_events') is not null),
+  ('no-rush-save.sql',    exists (select 1 from pg_proc where proname = '_sm_advance'
+                                  and pg_get_functiondef(oid) not like '%_sm_save_pct%')),
+  ('pricing.sql',         to_regclass('public.site_pricing') is not null
+                          and exists (select 1 from pg_proc where proname = 'admin_set_pricing')),
+  ('job-timer.sql',       exists (select 1 from information_schema.columns
+                                  where table_name = 'bookings' and column_name = 'job_finished_at'))
+) as t(patch, done);
