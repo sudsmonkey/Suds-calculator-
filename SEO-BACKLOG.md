@@ -66,7 +66,8 @@ footer.
 
 4. **`robots.txt` + `sitemap.xml`** — ✅ **done.** `robots.txt` allows
    everything and points at the sitemap; `sitemap.xml` lists the four public
-   pages (`index.html`, `calculator.html`, `calendar.html`, `consult.html`).
+   pages (`index.html`, `calculator.html`, `calendar.html`, `consult.html`;
+   `faq.html` added Dec 2026).
    `admin.html` is deliberately absent from both — it isn't linked from
    anywhere, and naming it in a `Disallow` line would just advertise the URL
    in a file anyone can read. `game.html` is left off the sitemap too — a
