@@ -65,7 +65,9 @@ markers, just before the truck band and game): after editing faq.html, run
 
 `terms.html` is the service terms page (8 locked terms, Dec 2026). calendar.html's
 residential booking needs the "I agree to the Suds Monkey terms" checkbox (`#termsAgree`,
-gated in `updateBtn`; consults skip it) and shows Time on site / Payment rows
+gated in `updateBtn`; consults skip it). The terms open in a sheet over the page
+(`openTerms`, reads `ol.terms` from terms.html); the box can't be ticked until
+they've been opened, and the sheet's "I agree" ticks it and shows Time on site / Payment rows
 (`syncJourneyRows`). bright-endpoint's `goodToKnowHtml()` (terms summary + links) and
 `dayGuideHtml()` (how the day goes) go in the customer emails; the walkthrough is in the
 terms only, never in emails. Terms acceptance isn't recorded on the booking yet.
