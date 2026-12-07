@@ -55,7 +55,7 @@ then calls the `bright-endpoint` function with `{ type: 'lead', lead_id }`, whic
 emails the customer and Levi once per lead. Admin's Leads tab reads and updates them
 with the network admin key. Customer copy promises a reply "soon", never a set time.
 
-`faq.html` is the FAQ page (What to Expect, How You Can Help, 26 questions in
+`faq.html` is the FAQ page (What to Expect, How You Can Help, 24 questions in
 five groups). Its wording comes from the "FAQ / What to Expect and How to Help"
 Claude Doc; keep the `<details>` questions and the FAQPage JSON-LD in `<head>`
 in sync when editing. Linked from the menu on every page and index's footer.
