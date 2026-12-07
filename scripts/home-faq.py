@@ -54,7 +54,7 @@ html = f'''<!-- HOME-FAQ:START (generated from faq.html; keep in sync) -->
 '''
 
 css = '''/* HOME-FAQ:CSS:START -- collapsible FAQ before the truck band; content from faq.html */
-.home-faq { background: var(--cream); position: relative; }
+.home-faq { background: var(--cream); position: relative; z-index: 45; } /* rides over the pinned barrel */
 .home-faq .section { max-width: 640px; margin: 0 auto; }
 .hf-group { background: var(--white); border: 1.5px solid var(--border); border-radius: 16px; margin-bottom: 10px; }
 .hf-group > summary { list-style: none; cursor: pointer; padding: 16px 50px 16px 18px; position: relative; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 17px; color: var(--dark); }
