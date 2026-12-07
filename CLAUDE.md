@@ -59,6 +59,9 @@ with the network admin key. Customer copy promises a reply "soon", never a set t
 five groups). Its wording comes from the "FAQ / What to Expect and How to Help"
 Claude Doc; keep the `<details>` questions and the FAQPage JSON-LD in `<head>`
 in sync when editing. Linked from the menu on every page and index's footer.
+index.html carries a collapsible copy of it (`.home-faq`, between the HOME-FAQ
+markers, just before the truck band and game): after editing faq.html, run
+`python3 scripts/home-faq.py` to regenerate it.
 
 `terms.html` is the service terms page (8 locked terms, Dec 2026). calendar.html's
 residential booking needs the "I agree to the Suds Monkey terms" checkbox (`#termsAgree`,

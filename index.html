@@ -506,6 +506,33 @@ body.game-open .game-teaser-band { position: relative; top: auto; }
 .proof-num { font-family: 'Anton', sans-serif; font-size: 24px; color: var(--orange); line-height: 1; }
 .proof-label { font-size: 11px; color: var(--mid); margin-top: 3px; font-weight: 600; line-height: 1.3; }
 
+/* HOME-FAQ:CSS:START -- collapsible FAQ before the truck band; content from faq.html */
+.home-faq { background: var(--cream); position: relative; }
+.home-faq .section { max-width: 640px; margin: 0 auto; }
+.hf-group { background: var(--white); border: 1.5px solid var(--border); border-radius: 16px; margin-bottom: 10px; }
+.hf-group > summary { list-style: none; cursor: pointer; padding: 16px 50px 16px 18px; position: relative; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 17px; color: var(--dark); }
+.hf-group > summary::-webkit-details-marker, .hf-qa > summary::-webkit-details-marker { display: none; }
+.hf-group > summary::after, .hf-qa > summary::after { content: '+'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: #FDF0EF; color: var(--orange); font: 900 18px/24px 'Nunito', sans-serif; text-align: center; }
+.hf-group[open] > summary::after, .hf-qa[open] > summary::after { content: '\2212'; background: var(--mint); color: #1F5C46; }
+.hf-group > summary:focus-visible, .hf-qa > summary:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 16px; }
+.hf-count { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 800; color: var(--mid); background: #F5EDE4; border-radius: 50px; padding: 1px 8px; vertical-align: 2px; }
+.hf-body { padding: 0 14px 14px; font-size: 14px; color: var(--ink); line-height: 1.6; }
+.hf-body a { color: var(--orange); font-weight: 700; }
+.hf-qa { border-top: 1px solid #F5EDE4; }
+.hf-qa > summary { list-style: none; cursor: pointer; padding: 13px 40px 13px 4px; position: relative; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 15px; color: var(--dark); line-height: 1.35; }
+.hf-qa > summary::after { right: 2px; width: 22px; height: 22px; font-size: 16px; line-height: 22px; }
+.hf-qa p { padding: 0 4px 14px; }
+.hf-steps { list-style: none; counter-reset: hfstep; padding: 2px 0 0; }
+.hf-steps li { counter-increment: hfstep; position: relative; padding: 0 0 12px 38px; }
+.hf-steps li::before { content: counter(hfstep); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--mint); color: #1F5C46; font: 900 13px/26px 'Nunito', sans-serif; text-align: center; }
+.hf-tiers { list-style: none; display: grid; gap: 8px; }
+.hf-tiers li { padding: 10px 12px; border-radius: 12px; background: #F3FBF7; border: 1.5px solid #D3ECE1; }
+.hf-tiers b { display: block; font-family: 'Nunito', sans-serif; font-weight: 900; color: #2A7A5A; }
+.hf-peace { margin-top: 12px; color: var(--mid); }
+.hf-peace b { color: var(--ink); }
+.hf-peace ul { margin: 4px 0 0 18px; }
+.hf-more { display: inline-block; margin-top: 8px; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 15px; color: var(--orange); text-decoration: none; }
+/* HOME-FAQ:CSS:END */
 /* ── Layout ──────────────────────── */
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
 .section { padding: 40px 0; }
@@ -1274,6 +1301,100 @@ body.game-open .barrel-pin { position: static; }
   </div>
 </div>
 </div><!-- /.barrel-zone -->
+
+<!-- HOME-FAQ:START (generated from faq.html; keep in sync) -->
+<section class="home-faq" id="faq">
+  <div class="wrap">
+    <div class="section">
+      <div class="section-tag">Questions</div>
+      <div class="section-heading">FAQ</div>
+      <p class="section-sub">How your clean works, start to finish. Tap a topic to open it.</p>
+      <details class="hf-group" id="home-faq-expect">
+        <summary>What to expect</summary>
+        <div class="hf-body">
+          <ol class="hf-steps">
+          <li>When we arrive, we'll knock, say hello, and get straight to work.</li>
+      <li>We usually start outside, unless your screens come out from inside. Either way, we'll let you know before we come in.</li>
+      <li>Inside, we start at your front entrance and work our way around, room by room, area by area, in a clockwise or counterclockwise fashion.</li>
+      <li>We'll pop in and out a few times, mostly for screens.</li>
+      <li>About 20 minutes before we finish, we'll give you a heads-up.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="hf-group" id="home-faq-help">
+        <summary>How you can help</summary>
+        <div class="hf-body">
+          <ul class="hf-tiers">
+          <li><b>Helpful</b>Unlock the gate, and open interior doors to rooms with windows.</li>
+      <li><b>Super helpful</b>Move plants and other items off your windowsills.</li>
+      <li><b>Mega bonus helpful</b>Raise your blinds, and move patio furniture away from the windows.</li>
+          </ul>
+          <div class="hf-peace"><b>For your peace of mind</b>
+      <ul>
+        <li>We'll be in every room, so you may want to put away anything personal.</li>
+        <li>If you've got delicate bedding by a window, a towel over it helps.</li>
+      </ul></div>
+        </div>
+      </details>
+      <details class="hf-group" id="home-faq-booking">
+        <summary>Booking <span class="hf-count">6</span></summary>
+        <div class="hf-body">
+          <details class="hf-qa"><summary>How do I book?</summary><p>Get your instant quote on the <a href="calculator.html">calculator</a>, choose your package, then pick three times that work for you on the calendar: your first choice and two backups.</p></details>
+          <details class="hf-qa"><summary>Why do I pick three times?</summary><p>It lets us match you with a pro fast. We aim for your first choice and fall back to your backups only if needed.</p></details>
+          <details class="hf-qa"><summary>When will I know my time is confirmed?</summary><p>You'll get an email right away saying we got your request, and you'll hear back within 2 hours during business hours (8 AM to 7 PM, Monday to Friday). Once your pro is set, we email you the confirmed date and time.</p></details>
+          <details class="hf-qa"><summary>What if none of my times work?</summary><p>We'll email you a couple of other times to choose from. Just tap the one you want.</p></details>
+          <details class="hf-qa"><summary>What times can I book?</summary><p>Monday to Friday at 8 AM or 1 PM, and Saturdays at 8 AM.</p></details>
+          <details class="hf-qa"><summary>Can I book storm windows or a historic home online?</summary><p>Not yet. The <a href="calculator.html">calculator</a> will show you a Storm Package estimate. Tap Send a Message, and we'll reach out soon to confirm the details and find a time. Or give us a call.</p></details>
+        </div>
+      </details>
+      <details class="hf-group" id="home-faq-the-day">
+        <summary>The day <span class="hf-count">8</span></summary>
+        <div class="hf-body">
+          <details class="hf-qa"><summary>When will my pro arrive?</summary><p>For an 8 AM slot, between 8 and 9. For a 1 PM slot, between 1 and 2.</p></details>
+          <details class="hf-qa"><summary>Do I need to be home?</summary><p>Someone needs to be home when your pro arrives. After that, you're free to come and go.</p></details>
+          <details class="hf-qa"><summary>What if I can't be home when the pro arrives?</summary><p>Let us know ahead of time, give us permission to go inside, and tell us how to get in: front, back or side door.</p></details>
+          <details class="hf-qa"><summary>How long does a visit take?</summary><p>It depends on your home and the services you choose. Typical residential jobs take 3 to 5 hours. Your booking emails include an estimated time on site.</p></details>
+          <details class="hf-qa"><summary>Do I need to raise my blinds?</summary><p>Nope, we'll take care of it. If you'd like to give us a head start, raising them is a big help.</p></details>
+          <details class="hf-qa"><summary>Do I need to move furniture?</summary><p>Inside, no. We'll work around it or move what we need to, with one exception: beds. If a bed sits right in front of a window, we take our shoes off and climb up. If you have delicate bedding, a towel over it helps catch any rogue drops. Outside, moving patio furniture away from the windows is a big help.</p></details>
+          <details class="hf-qa"><summary>Do I need to remove my screens?</summary><p>Nope, we'll take care of it. The <a href="calculator.html">calculator</a> asks how your screens come off. Screens that come out from inside take extra time, so there's a screen removal charge. Not sure how yours come off? Just pick “I'm not sure.” Your quote includes the charge, and if your screens come off from the outside, we take it off your invoice.</p></details>
+          <details class="hf-qa"><summary>What happens when the job is done?</summary><p>Your pro will let you know about 20 minutes before they finish. Once the job is done, we email your invoice.</p></details>
+        </div>
+      </details>
+      <details class="hf-group" id="home-faq-price-and-payment">
+        <summary>Price and payment <span class="hf-count">7</span></summary>
+        <div class="hf-body">
+          <details class="hf-qa"><summary>How do you know my price is right without seeing my house?</summary><p>Your quote is built from your answers: your square footage, stories, window types and the extras you choose. Our online pricing tools are still new, and we're always learning and refining them. That's why your quote is our promise: if it turns out we missed something, we'll honor your price for this visit and may adjust it for future cleanings.</p></details>
+          <details class="hf-qa"><summary>Will my price change after I book?</summary><p>No. Your quote is our promise, based on your answers. The only exception is any on-site items you chose in the <a href="calculator.html">calculator</a>, like skylights or sun rooms, which your pro prices at your visit. We may adjust pricing for future cleanings if our quote missed something.</p></details>
+          <details class="hf-qa"><summary>What about skylights, sun rooms and other unusual features?</summary><p>Any on-site items you selected in the <a href="calculator.html">calculator</a> are priced at your visit.</p></details>
+          <details class="hf-qa"><summary>Does the price change depending on the day?</summary><p>No. It's the same price any day you book.</p></details>
+          <details class="hf-qa"><summary>When do I pay?</summary><p>Payment is due upon completion of service. We email your invoice when the job is done.</p></details>
+          <details class="hf-qa"><summary>How can I pay?</summary><p>Through the invoice email, by card, Apple Pay, Google Pay or Cash App.</p></details>
+          <details class="hf-qa"><summary>Is there a cancellation fee?</summary><p>Cancellations or no-shows within 24 hours of your appointment may be subject to a fee.</p></details>
+        </div>
+      </details>
+      <details class="hf-group" id="home-faq-your-windows">
+        <summary>Your windows <span class="hf-count">4</span></summary>
+        <div class="hf-body">
+          <details class="hf-qa"><summary>How do you clean the windows, and do you use harsh chemicals?</summary><p>No harsh chemicals, ever. We use two methods. The traditional way is by hand, with a scrubber, squeegee and an eco-friendly professional soap solution. Our water-fed pole system uses water we purify right on site. With the minerals removed, it cleans the glass and dries spot-free, no soap needed.</p></details>
+          <details class="hf-qa"><summary>Can you remove hard water stains?</summary><p>Every package includes light hard water removal, and our pros work hard on mineral spots, water stains and buildup. Heavy hard water, etching, oxidation and clouding from age or chemicals can be damage to the glass itself. Your pro has the final say on what can be cleaned conventionally, and if a specialty treatment can help, we'll quote it separately.</p></details>
+          <details class="hf-qa"><summary>What if it rains after you clean?</summary><p>Rain happens. If it spots your exterior windows within 72 hours of your clean, let us know and we'll touch them up, free.</p></details>
+          <details class="hf-qa"><summary>What if it rains on my appointment day?</summary><p>If the weather turns bad, we'll reach out to reschedule, always at no charge.</p></details>
+        </div>
+      </details>
+      <details class="hf-group" id="home-faq-about-us">
+        <summary>About us <span class="hf-count">1</span></summary>
+        <div class="hf-body">
+          <details class="hf-qa"><summary>Who's coming to my house?</summary><p>A Suds Monkey pro. Right now, all of our pros are Suds Monkey employees. As we grow, we plan to partner with qualified, vetted independent contractors, held to the same standards you get from us today.</p></details>
+        </div>
+      </details>
+      <a class="hf-more" href="faq.html">See the full FAQ &rarr;</a>
+    </div>
+  </div>
+</section>
+<!-- HOME-FAQ:END -->
+
+
+
 
 <!-- Photo band separating the service sections from the game teaser. The
      photo itself just scrolls through now; the game teaser right after it
