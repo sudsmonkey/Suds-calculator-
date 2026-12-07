@@ -2313,6 +2313,19 @@ let currentPkg = null;
       return origPkg.apply(this, arguments);
     };
   })();
+
+  // ?stories=1|1.5|2|3 comes from the home page's start-your-quote card: that
+  // question is already answered, so pick it and move on (selectStories
+  // scrolls to Screens, or to the bonus-room follow-up for 1.5). Runs after
+  // the tracking wrapper above, so it's logged like a tap here.
+  (function () {
+    const v = new URLSearchParams(location.search).get('stories');
+    if (['1', '1.5', '2', '3'].indexOf(v) < 0) return;
+    const btn = document.querySelector('#calibrateStep1 > .quick-q .story-btn[data-stories="' + v + '"]');
+    if (!btn) return;
+    function go() { setTimeout(function () { window.selectStories(Number(v), btn); }, 300); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  })();
 </script>
 
 

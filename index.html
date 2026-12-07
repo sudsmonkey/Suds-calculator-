@@ -730,6 +730,18 @@ body.game-open .barrel-pin { position: static; }
   cursor: pointer;
 }
 .testi-name { font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 900; color: var(--dark); }
+/* Start-your-quote card: sits in the reviews stack in place of a third review. */
+.start-card { border: 1.5px solid #F0A9A5; box-shadow: 0 2px 14px rgba(245,110,100,0.10); }
+.start-title { font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 900; color: var(--dark); line-height: 1.2; }
+.start-sub { font-size: 14px; color: var(--mid); margin: 4px 0 14px; }
+.start-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.start-btn {
+  font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800; color: var(--dark);
+  background: var(--white); border: 1.5px solid #F0A9A5; border-radius: 50px; padding: 12px 8px; cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.start-btn:hover { background: #FDF0EF; }
+.start-btn.active { background: var(--orange); border-color: var(--orange); color: #fff; }
 .testi-loc { font-size: 12px; color: var(--mid); }
 
 /* ── Video slot in strip ─────────── */
@@ -1166,10 +1178,19 @@ body.game-open .barrel-pin { position: static; }
           <div class="testi-quote">"Levi just left our house, and our windows look better than new! We’ve been here three years and never had them professionally cleaned, but we won’t be waiting another 3 years to bring Levi back. Thanks for the great job completed!!"</div>
           <div class="testi-name">Eric</div>
         </div>
-        <div class="testi-card">
-          <div class="testi-stars">★★★★★</div>
-          <div class="testi-quote">"I have never had my windows deep cleaned before and it sure makes a difference! Levi did an amazing job and he was very reasonable! I will definitely use Suds Monkey again!"</div>
-          <div class="testi-name">Leslie</div>
+        <!-- Start-your-quote card (Dec 2026): the calculator's first question,
+             answered here. Taps open calculator.html?stories=N, which picks
+             that answer and moves on to Screens (1.5 lands on the bonus-room
+             follow-up first). -->
+        <div class="testi-card start-card">
+          <div class="start-title">Let's get your price</div>
+          <div class="start-sub">How many stories is your home?</div>
+          <div class="start-btns">
+            <button type="button" class="start-btn" onclick="startQuote('1', this)">1 Story</button>
+            <button type="button" class="start-btn" onclick="startQuote('1.5', this)">1.5 Stories</button>
+            <button type="button" class="start-btn" onclick="startQuote('2', this)">2 Stories</button>
+            <button type="button" class="start-btn" onclick="startQuote('3', this)">3+ Stories</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2012,6 +2033,15 @@ document.addEventListener('click', function(e){
   window.addEventListener('orientationchange', function(){ setTimeout(syncNavHeight, 200); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncNavHeight);
 })();
+
+// Start-your-quote card in the residential reviews: answer "How many
+// stories?" here, then carry on in the calculator from the next question.
+function startQuote(stories, btn) {
+  document.querySelectorAll('.start-btn').forEach(function (b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  if (window.smTrack) window.smTrack('wizard_answer', 'home_stories:' + stories);
+  setTimeout(function () { location.href = 'calculator.html?stories=' + encodeURIComponent(stories); }, 250);
+}
 
 // ── Jobs-in-progress / Sports ticker ──────
 (function(){
