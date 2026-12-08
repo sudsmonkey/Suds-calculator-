@@ -17,6 +17,10 @@ Always push to both: the first deploys to GitHub Pages (live site), the second k
 
 ## Deferred work
 
+`PARKED.md` is the master list of decided-but-not-built work (Stripe go-live,
+the sudsmonkey.io move, the PWA, terms acceptance, referrals, smaller items).
+Add to it when something gets parked; remove items as they ship.
+
 `SEO-BACKLOG.md` holds audited SEO gaps (structured data, Open Graph, per-page
 meta) parked until the design passes are done. Read it before touching `<head>`
 on any page, or before re-adding the city-name list that used to sit above the
