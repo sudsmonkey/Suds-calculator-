@@ -39,6 +39,12 @@ plan to pick it up. Details live in the linked notes files.
 - **Business hours** in the home page's structured data don't match Saturday
   8 AM or the FAQ's 8–7 reply window. Levi treats hours as a separate thing.
 
+## Experiments
+
+- **Auto-scroll tour** on the home page, live only for `index.html?tour=1`
+  (`&speed=N`, `&pill=0` for recordings). Decide whether to turn it on for
+  everyone; if so, add a `tour` funnel event to compare quote rates.
+
 ## Smaller / someday
 
 - Day-before reminder email.

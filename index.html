@@ -2155,5 +2155,115 @@ function startConsult(type, btn) {
     .catch(function(){ startTicker(); /* TEMP -- falls back to DEMO_JOBS, see note above */ });
 })();
 </script>
+<!-- Auto-scroll tour (experiment, Dec 2026). Only runs for links with
+     ?tour=1, and never with Reduce Motion on. The page opens normally; once
+     the visitor scrolls and lets go, it carries on by itself at a slow pace,
+     pausing at the key stops and ending at the game. Any touch, wheel, key or
+     click stops it; the pill at the bottom resumes it. Tune SPEED and STOPS.
+     Link options: &speed=N (pixels/second, default 70), &pill=0 (hide the pill). -->
+<style>
+.tour-pill {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 86px; z-index: 300;
+  display: none; align-items: center; gap: 6px;
+  background: var(--dark); color: #fff; border: none; border-radius: 50px;
+  padding: 10px 18px; font: 900 14px 'Nunito', sans-serif; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.22); -webkit-tap-highlight-color: transparent;
+}
+.tour-pill.show { display: inline-flex; }
+.tour-pill.paused { background: var(--orange); }
+</style>
+<button type="button" class="tour-pill" id="tourPill" aria-live="polite"></button>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  if (params.get('tour') !== '1') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // pixels per second while touring; &speed=N in the link overrides it for trying speeds
+  var SPEED = Math.min(2000, Math.max(20, Number(params.get('speed')) || 70));
+  var START_DELAY = 700; // ms of quiet after the visitor's own scroll before it takes over
+  function navH() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navH')) || 76; }
+  function q(sel) { return document.querySelector(sel); }
+  function top(sel) { var e = q(sel); return e ? e.getBoundingClientRect().top : Infinity; }
+  // Each stop fires once, the first time its test passes while touring.
+  var STOPS = [
+    { name: 'packages',    ms: 2500, test: function () { return top('.pkg-pin') <= navH() + 2; } },
+    { name: 'home quote',  ms: 3000, test: function () { var e = q('.pkg-zone .start-card'); return e && e.getBoundingClientRect().bottom <= innerHeight - 100; } },
+    { name: 'commercial',  ms: 3000, test: function () { return top('.plan-pin') <= navH() + 2; } },
+    { name: 'barrel',      ms: 2000, test: function () { return top('.barrel-pin') <= navH() + 2; } },
+    { name: 'faq',         ms: 3000, test: function () { return top('.home-faq') <= navH() + 2; } },
+    { name: 'game', end: true,       test: function () { return top('.game-teaser-band') <= navH() + 2; } }
+  ];
+
+  var pill = document.getElementById('tourPill');
+  // &pill=0 hides the Pause/Resume pill (for clean screen recordings); touch still stops it.
+  if (params.get('pill') === '0') pill.style.visibility = 'hidden';
+  var state = 'waiting';   // waiting -> playing <-> paused/holding -> done
+  var lastUser = 0, raf = 0, last = 0, carry = 0, holdTimer = 0;
+
+  function setPill() {
+    if (state === 'playing' || state === 'holding') { pill.textContent = '⏸ Pause tour'; pill.className = 'tour-pill show'; }
+    else if (state === 'paused') { pill.textContent = '▶ Resume tour'; pill.className = 'tour-pill show paused'; }
+    else pill.className = 'tour-pill';
+  }
+  function frame(t) {
+    if (state !== 'playing') return;
+    if (document.body.classList.contains('game-open')) { finish(); return; }
+    var dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+    carry += SPEED * dt;
+    var step = Math.floor(carry);
+    if (step) {
+      carry -= step;
+      var y = window.scrollY;
+      window.scrollTo({ top: y + step, behavior: 'instant' });
+      if (window.scrollY === y && y > 0) { finish(); return; } // bottom of the page
+    }
+    for (var i = 0; i < STOPS.length; i++) {
+      var st = STOPS[i];
+      if (st.done || !st.test()) continue;
+      st.done = true;
+      if (st.end) { finish(); return; }
+      state = 'holding'; setPill();
+      holdTimer = setTimeout(function () { if (state === 'holding') play(); }, st.ms);
+      return;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  function play() { clearTimeout(holdTimer); state = 'playing'; last = 0; setPill(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+  function pause() { if (state !== 'playing' && state !== 'holding') return; clearTimeout(holdTimer); cancelAnimationFrame(raf); state = 'paused'; setPill(); }
+  function finish() { clearTimeout(holdTimer); cancelAnimationFrame(raf); state = 'done'; setPill(); }
+
+  // Stops stay "done" for anything already scrolled past, so resuming or
+  // starting mid-page doesn't pause at sections behind you.
+  function markPassed() { STOPS.forEach(function (st) { if (!st.end && st.test()) st.done = true; }); }
+
+  // The visitor's own input: stops the tour; while waiting, it marks the
+  // start of a scroll gesture.
+  function userInput(e) {
+    if (e && e.target && e.target.closest && e.target.closest('#tourPill')) return;
+    lastUser = Date.now();
+    if (state === 'playing' || state === 'holding') pause();
+  }
+  ['touchstart', 'wheel', 'pointerdown', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, userInput, { passive: true, capture: true });
+  });
+  // Start once they've scrolled a little and let go.
+  var startCheck = 0;
+  window.addEventListener('scroll', function () {
+    if (state !== 'waiting' || window.scrollY < 40) return;
+    lastUser = Date.now();
+    clearTimeout(startCheck);
+    startCheck = setTimeout(function tryStart() {
+      if (state !== 'waiting') return;
+      if (Date.now() - lastUser < START_DELAY) { startCheck = setTimeout(tryStart, 200); return; }
+      markPassed(); play();
+    }, START_DELAY);
+  }, { passive: true });
+
+  pill.addEventListener('click', function () {
+    if (state === 'paused') { markPassed(); play(); } else pause();
+  });
+})();
+</script>
 </body>
 </html>
