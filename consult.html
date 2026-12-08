@@ -1006,9 +1006,25 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); -webkit-fon
       if(activePhotoUploads>0){alert('Your photos are still uploading — give it a second and try again.');return;}
       btn.disabled=true;btn.textContent='Booking…';
       const[y,m,d]=calSelectedDate.split('-');
-      const booking={first_name:fn,last_name:ln,email:em,phone:ph,address:ad,package:consultPkg,total:'$0',date:MONTHS[parseInt(m)-1]+' '+parseInt(d)+', '+y,date_iso:calSelectedDate,time:calSelectedTime,notes:nt||null,photo_urls:uploadedPhotoUrls.length?uploadedPhotoUrls.join(','):null,sms_opt_in:smsOptIn,marketing_opt_in:marketingOptIn};
+      // The wizard's answers, same "Label: value | ..." format as residential.
+      const tileText=v=>{const t=v&&document.querySelector('#tile-'+v+' .mc-label');return t?t.textContent.trim():null;};
+      const answers=[['Property',tileText(selectedType)],['Stories',tileText(selectedStories)],['Looking for',tileText(selectedService)]]
+        .filter(a=>a[1]).map(a=>a[0]+': '+a[1]);
+      if(uploadedPhotoUrls.length) answers.push('Photos: '+uploadedPhotoUrls.length);
+      const booking={first_name:fn,last_name:ln,email:em,phone:ph,address:ad,package:consultPkg,total:'$0',date:MONTHS[parseInt(m)-1]+' '+parseInt(d)+', '+y,date_iso:calSelectedDate,time:calSelectedTime,notes:nt||null,photo_urls:uploadedPhotoUrls.length?uploadedPhotoUrls.join(','):null,sms_opt_in:smsOptIn,marketing_opt_in:marketingOptIn,wizard_answers:answers.length?answers.join(' | '):null};
+      const post=b=>fetch(SB_URL+'/rest/v1/bookings',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Prefer':'return=minimal'},body:JSON.stringify(b)});
       try {
-        const res=await fetch(SB_URL+'/rest/v1/bookings',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Prefer':'return=minimal'},body:JSON.stringify(booking)});
+        let res=await post(booking);
+        // No wizard_answers column until supabase/wizard-answers.sql is run:
+        // put the answers in the notes rather than lose the booking.
+        if(res.status===400&&booking.wizard_answers){
+          const err=await res.clone().json().catch(()=>({}));
+          if(err&&err.code==='PGRST204'&&/wizard_answers/.test(err.message||'')){
+            booking.notes=(booking.notes?booking.notes+'\n':'')+'Quote answers: '+booking.wizard_answers;
+            delete booking.wizard_answers;
+            res=await post(booking);
+          }
+        }
         if(res.ok||res.status===201){
           btn.style.display='none';
           document.getElementById('infoSection').querySelectorAll('.info-card,.summary-card,.sec-label').forEach(e=>e.style.display='none');

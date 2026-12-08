@@ -40,6 +40,10 @@ Stripe come later.
    turn it on in Supabase → Database → Extensions and run the SQL again.
    Without them, nothing moves until someone opens the portal, and pros get no
    email when it's their turn.
+7. **Quote answers on job cards.** Run `supabase/wizard-answers.sql` (after
+   this file). It adds `bookings.wizard_answers` and replaces `portal_jobs` so
+   the portal's offer and upcoming cards show the customer's quote answers. If
+   you re-run `vendor-portal.sql` later, its `portal_jobs` already includes them.
 
 Until step 1 is done, `calendar.html` still saves bookings. The new columns
 don't exist yet, so it leaves them out and writes the two backup times into the

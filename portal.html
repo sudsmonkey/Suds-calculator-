@@ -61,6 +61,12 @@
   .addr a { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 12px; text-decoration: none; white-space: nowrap; border: 1.5px solid var(--orangeborder); border-radius: 50px; padding: 5px 10px; }
   .notes { font-size: 13px; color: var(--mid); margin-top: 10px; line-height: 1.45; }
   .notes b { color: var(--dark); }
+  .quote-answers { margin-top: 10px; background: var(--cream); border: 1.5px solid var(--border); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+  .quote-answers summary { cursor: pointer; font-weight: 800; color: var(--dark); }
+  .quote-answers dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0 2px; }
+  .quote-answers dt { color: var(--mid); }
+  .quote-answers dd { margin: 0; font-weight: 700; color: var(--dark); }
+  .quote-answers dd.wide { grid-column: 1 / -1; }
 
   .times-label { font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 900; color: var(--mid); letter-spacing: 0.06em; text-transform: uppercase; margin: 14px 0 6px; }
   .times { display: flex; flex-direction: column; gap: 6px; }
@@ -567,6 +573,7 @@
       '<div class="addr"><span>' + esc(j.address || 'Address not given') + '</span>' +
         (j.address ? '<a href="' + mapsUrl(j.address) + '" target="_blank" rel="noopener">Map</a>' : '') + '</div>' +
       (j.notes ? '<div class="notes"><b>Notes:</b> ' + esc(j.notes) + '</div>' : '') +
+      answersHtml(j.wizard_answers) +
       '<div class="times-label">Customer\'s times: tap one</div>' +
       '<div class="times">' + opts.map((t, i) => {
         const open = allowed.includes(i);
@@ -699,6 +706,16 @@
     return Math.floor(min / 60) ? Math.floor(min / 60) + 'h ' + (min % 60) + 'm' : min + 'm';
   }
 
+  // The customer's quote answers ("Sq ft: 2400 | Stories: 2 | ...").
+  function answersHtml(s) {
+    const items = String(s || '').split(' | ').map(x => x.trim()).filter(Boolean);
+    if (!items.length) return '';
+    return '<details class="quote-answers"><summary>Quote answers</summary><dl>' + items.map(x => {
+      const i = x.indexOf(': ');
+      return i > 0 ? '<dt>' + esc(x.slice(0, i)) + '</dt><dd>' + esc(x.slice(i + 2)) + '</dd>' : '<dd class="wide">' + esc(x) + '</dd>';
+    }).join('') + '</dl></details>';
+  }
+
   function upcomingCard(j) {
     const name = [j.first_name, j.last_name].filter(Boolean).join(' ');
     const ph = photos[j.id] || [];
@@ -710,6 +727,7 @@
         (j.address ? '<a href="' + mapsUrl(j.address) + '" target="_blank" rel="noopener">Map</a>' : '') + '</div>' +
       '<div class="cust"><span>' + esc(name) + '</span>' + (j.phone ? '<a href="tel:' + esc(String(j.phone).replace(/[^0-9+]/g, '')) + '">' + esc(j.phone) + '</a>' : '') + '</div>' +
       (j.notes ? '<div class="notes"><b>Notes:</b> ' + esc(j.notes) + '</div>' : '') +
+      answersHtml(j.wizard_answers) +
       (j.started_at
         ? '<div class="job-timer"><span>Started ' + esc(clockTime(j.started_at)) + '</span><b data-started="' + esc(j.started_at) + '">0:00:00</b></div>' +
           '<button type="button" class="complete-btn" data-complete>Mark complete</button>'

@@ -120,6 +120,7 @@ alter table public.bookings add column if not exists counter_contractor_id uuid;
 alter table public.bookings add column if not exists counter_expires_at timestamptz;     -- customer's 2 hours to pick
 alter table public.bookings add column if not exists customer_token text unique;         -- respond.html?t=...
 alter table public.bookings add column if not exists counter_notified boolean not null default false;
+alter table public.bookings add column if not exists wizard_answers text;      -- quote answers (supabase/wizard-answers.sql)
 alter table public.bookings add column if not exists no_pro_notified boolean not null default false;
 alter table public.bookings add column if not exists job_started_at timestamptz;          -- copied from the pro's "Start job" for admin's cards
 alter table public.bookings add column if not exists job_finished_at timestamptz;         -- copied from "Mark complete"
@@ -675,6 +676,7 @@ begin
       b.add_ons,
       b.address,
       b.notes,
+      b.wizard_answers,
       b.first_name,
       b.date_iso,
       b.time,

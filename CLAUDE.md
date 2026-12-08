@@ -99,6 +99,10 @@ Four standalone HTML files — all CSS and JS are inlined. No framework, no bund
 - `?pkg=NAME&price=TOTAL&addons=ADDON:PRICE,...&wizard=...&shared=yes`
 
 `calendar.html` reads those params to populate the summary card and Supabase booking record.
+The `wizard` string ("Sq ft: 2400 | Stories: 2 | ...") is saved as `bookings.wizard_answers`
+(`supabase/wizard-answers.sql`; consult.html saves its own answers the same way) and shown as
+"Quote answers" on admin's booking card, the pro portal's cards and the job emails. If the
+column is missing, the pages put the answers in `notes` instead.
 
 ### Supabase (sole backend)
 

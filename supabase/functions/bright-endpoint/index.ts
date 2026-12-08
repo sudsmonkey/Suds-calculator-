@@ -49,6 +49,14 @@ function row(label: string, value: unknown) {
   return `<tr><td style="padding:4px 12px 4px 0;color:#7C7268;font-size:13px;white-space:nowrap;">${escapeHtml(label)}</td><td style="padding:4px 0;color:#3d3530;font-size:13px;font-weight:600;">${escapeHtml(value)}</td></tr>`;
 }
 
+// The quote wizard's answers ("Sq ft: 2400 | Stories: 2 | ..."), one row each.
+function answerRows(b: Record<string, unknown>) {
+  return String(b.wizard_answers ?? "").split(" | ").map((x) => x.trim()).filter(Boolean).map((x) => {
+    const i = x.indexOf(": ");
+    return i > 0 ? row(x.slice(0, i), x.slice(i + 2)) : row("Answer", x);
+  }).join("");
+}
+
 function wrapEmail(heading: string, bodyHtml: string) {
   return `<div style="font-family:-apple-system,'Segoe UI',Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;">
     <h1 style="font-size:20px;color:#A6382E;margin:0 0 16px;">${escapeHtml(heading)}</h1>
@@ -221,6 +229,7 @@ function companyEmail(b: Record<string, unknown>) {
     ${row("Address", b.address)}
     ${row("Notes", b.notes)}
     ${b.status === "pending" ? pickRows(b) : ""}
+    ${answerRows(b)}
   </table>`;
   return {
     subject: `New ${commercial ? "consult request" : b.status === "pending" ? "booking (offered to pros)" : "booking"}: ${b.first_name ?? ""} ${b.last_name ?? ""}`.trim(),
@@ -282,6 +291,7 @@ function offerProEmail(b: Record<string, unknown>, o: Record<string, unknown>, p
     ${row("Time on site", estimateText(b.total))}
     ${timeRows}
     ${row("Answer by", clockText(o.expires_at))}
+    ${answerRows(b)}
   </table>`;
   const link = `${SITE_URL}/portal.html?code=${encodeURIComponent(String(pro.access_code ?? ""))}`;
   return {
@@ -297,7 +307,7 @@ function wonProEmail(b: Record<string, unknown>, pro: Record<string, unknown>) {
   return {
     subject: `You got the job: ${when}`,
     html: wrapEmail(`You got the job: ${when}`, `<table style="border-collapse:collapse;width:100%;">
-      ${row("Date", shortDay(b.date_iso))}${row("Time", b.time)}${row("Package", b.package)}${row("Address", b.address)}
+      ${row("Date", shortDay(b.date_iso))}${row("Time", b.time)}${row("Package", b.package)}${row("Address", b.address)}${answerRows(b)}
     </table>${button(link, "See it in the pro portal")}`),
   };
 }

@@ -1226,7 +1226,10 @@
       notes:        notes  || null,
       monkey_bonus: shared === 'yes' ? 'Referral discount applied (-$25)' : null,
       sms_opt_in:       optInAppointment,
-      marketing_opt_in: optInMarketing
+      marketing_opt_in: optInMarketing,
+      // The quote wizard's answers ("Sq ft: 2400 | Stories: 2 | ..."), shown
+      // on admin's booking card, the pro portal and the job emails.
+      wizard_answers:   wizard || null
     };
 
     // Pick-three: the booked slot starts as the preferred pick; the pro who
@@ -1308,6 +1311,16 @@
 
     try {
       let res = await postBooking(booking);
+      // Until supabase/wizard-answers.sql has been run there's no
+      // wizard_answers column: keep the answers in the notes instead.
+      if (res.status === 400 && booking.wizard_answers) {
+        const err = await res.clone().json().catch(() => ({}));
+        if (err && err.code === 'PGRST204' && /wizard_answers/.test(err.message || '')) {
+          booking.notes = (booking.notes ? booking.notes + '\n' : '') + 'Quote answers: ' + booking.wizard_answers;
+          delete booking.wizard_answers;
+          res = await postBooking(booking);
+        }
+      }
       // Until supabase/vendor-portal.sql has been run, bookings has no
       // status / pick_options / base_total columns and PostgREST rejects the
       // insert (PGRST204). Keep the booking rather than lose it: drop those
