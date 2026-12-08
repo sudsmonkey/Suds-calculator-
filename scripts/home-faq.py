@@ -21,8 +21,12 @@ assert peace.endswith('</div>'); peace = peace[:-len('</div>')].strip()
 groups = re.findall(r'<section class="faq-group" id="([^"]+)"><h3>([^<]+)</h3>\n(.*?)</section>', faq, re.S)
 assert len(groups) == 5, len(groups)
 
+# 'What to expect' starts open on the home page; the rest start closed.
+OPEN_BY_DEFAULT = {'expect'}
+
 def group(title, inner, gid):
-    return (f'      <details class="hf-group" id="home-faq-{gid}">\n'
+    attr = ' open' if gid in OPEN_BY_DEFAULT else ''
+    return (f'      <details class="hf-group" id="home-faq-{gid}"{attr}>\n'
             f'        <summary>{title}</summary>\n'
             f'        <div class="hf-body">\n{inner}\n        </div>\n'
             f'      </details>\n')
