@@ -1053,6 +1053,16 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); -webkit-fon
     wrap('selectCalDate', function () { smTrackOnce('time_picker_open', 'commercial'); });
     wrap('selectCalTime', function (slot) { smTrack('time_picked', 'commercial'); });
   })();
+
+  // ?type=office|restaurant|retail|medical|warehouse|other comes from the home
+  // page's start-your-consultation card: pick it and move on to the stories
+  // question. Runs after the tracking wrapper, so it's logged like a tap here.
+  (function () {
+    const v = new URLSearchParams(location.search).get('type');
+    if (['office', 'restaurant', 'retail', 'medical', 'warehouse', 'other'].indexOf(v) < 0) return;
+    function go() { setTimeout(function () { window.selectType(v); }, 300); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  })();
 </script>
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCrEnJzvM5RCL_Y_TOymjadeQdmgB1swI8&libraries=places&callback=initAutocomplete" async defer></script>
 </body>

@@ -27,7 +27,7 @@ admin (`suds_admin` in localStorage) log nothing.
 |---|---|---|
 | `landing` | first page of the visit (any page) | page name |
 | `segment` | `calculator.html` (residential) or `consult.html` (commercial) opened | `residential` / `commercial` |
-| `wizard_answer` | each quote question answered | `question:answer`, e.g. `stories:2`, `sqft:2000` ; `home_stories:N` = answered on the home page's start-your-quote card (it then opens `calculator.html?stories=N`, which logs `stories:N` too) |
+| `wizard_answer` | each quote question answered | `question:answer`, e.g. `stories:2`, `sqft:2000` ; `home_stories:N` = answered on the home page's start-your-quote card (it then opens `calculator.html?stories=N`, which logs `stories:N` too); `home_property_type:X` = the commercial card (opens `consult.html?type=X`) |
 | `price_shown` | residential prices unlocked | `quote` or `storm` |
 | `package_picked` | a package selected (`selectPkg`, `bookConsult`) | package |
 | `time_picker_open` | `calendar.html` loaded; first date tapped on `consult.html` | flow |
