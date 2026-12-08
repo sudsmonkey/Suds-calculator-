@@ -698,8 +698,18 @@ body.game-open .barrel-pin { position: static; }
   background: var(--cream);
   padding: 14px 20px 18px;
 }
+/* Commercial start card: same pin pattern, z-index one above the CTA pin so
+   it slides over it on the hand-off. */
+.plan-pin {
+  position: sticky;
+  top: var(--navH, 76px);
+  z-index: 41;
+  background: var(--cream);
+  padding: 14px 0 18px;
+}
+.plan-zone .glass-pair-text { padding-top: 22px; }
 @media (min-width: 900px) {
-  .pkg-pin, .comm-pin { position: static; }
+  .pkg-pin, .comm-pin, .plan-pin { position: static; }
 }
 @keyframes pkgMiniBounce {
   0%   { transform: scale(1); }
@@ -1259,25 +1269,33 @@ body.game-open .barrel-pin { position: static; }
           <div class="testi-quote">"Spectacular service and extremely professional! We got our windows cleaned at our bar and they looked absolutely amazing! Service was fast, easy, and professional. Highly recommend!!"</div>
           <div class="testi-name">Renee</div>
         </div>
-        <!-- Start-your-consultation card: consult.html's first question,
-             answered here. Taps open consult.html?type=X, which picks it and
-             moves on to "How many stories?". -->
-        <div class="testi-card start-card">
-          <div class="start-title">Let's plan your service</div>
-          <div class="start-sub">What type of property?</div>
-          <div class="start-btns">
-            <button type="button" class="start-btn" onclick="startConsult('office', this)">Office</button>
-            <button type="button" class="start-btn" onclick="startConsult('restaurant', this)">Restaurant</button>
-            <button type="button" class="start-btn" onclick="startConsult('retail', this)">Retail</button>
-            <button type="button" class="start-btn" onclick="startConsult('medical', this)">Medical</button>
-            <button type="button" class="start-btn" onclick="startConsult('warehouse', this)">Warehouse</button>
-            <button type="button" class="start-btn" onclick="startConsult('other', this)">Other</button>
-          </div>
-        </div>
       </div>
     </div>
     </div><!-- /.comm-zone -->
     </div><!-- /.glass-pair-photo -->
+
+    <!-- The commercial start card pins under the header once the business
+         reviews (and with them the CTA + gallery pin) have scrolled past,
+         and stays while One Time Cleans / Regular Maintenance scroll under
+         it, releasing as Our Barrel arrives. -->
+    <div class="plan-zone">
+    <div class="plan-pin">
+    <!-- Start-your-consultation card: consult.html's first question,
+         answered here. Taps open consult.html?type=X, which picks it and
+         moves on to "How many stories?". -->
+    <div class="testi-card start-card">
+      <div class="start-title">Let's plan your service</div>
+      <div class="start-sub">What type of property?</div>
+      <div class="start-btns">
+        <button type="button" class="start-btn" onclick="startConsult('office', this)">Office</button>
+        <button type="button" class="start-btn" onclick="startConsult('restaurant', this)">Restaurant</button>
+        <button type="button" class="start-btn" onclick="startConsult('retail', this)">Retail</button>
+        <button type="button" class="start-btn" onclick="startConsult('medical', this)">Medical</button>
+        <button type="button" class="start-btn" onclick="startConsult('warehouse', this)">Warehouse</button>
+        <button type="button" class="start-btn" onclick="startConsult('other', this)">Other</button>
+      </div>
+    </div>
+    </div>
 
     <!-- Wrapping div, desktop-only layout hook: these two are the same
          length/shape and have no gallery of their own, so >=1024px sits
@@ -1293,6 +1311,7 @@ body.game-open .barrel-pin { position: static; }
       <p class="glass-body"><span class="glass-lead">From bi-weekly to annual,</span> we build maintenance programs around how your property is used - and make sure your windows always put your home or business in its best light.</p>
     </div>
     </div><!-- /.glass-pair-text -->
+    </div><!-- /.plan-zone -->
   </div>
 </div>
 
