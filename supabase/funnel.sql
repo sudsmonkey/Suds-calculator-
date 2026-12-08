@@ -19,6 +19,7 @@ create table if not exists public.funnel_events (
   session_id  text not null check (length(session_id) between 8 and 64),
   event       text not null check (event in (
                 'landing',          -- first page of the visit (detail = page)
+                'source',           -- where the visit came from (detail = google, yelp, direct, utm:x ...)
                 'segment',          -- residential or commercial flow opened
                 'wizard_answer',    -- a quote question answered (detail = question:answer)
                 'price_shown',      -- residential prices unlocked (detail = quote | storm)
@@ -36,6 +37,14 @@ create table if not exists public.funnel_events (
   page        text check (length(page) <= 40),
   created_at  timestamptz not null default now()
 );
+-- Re-running this file on an existing table: replace the event list so new
+-- events (like 'source', added Dec 2026) are accepted.
+alter table public.funnel_events drop constraint if exists funnel_events_event_check;
+alter table public.funnel_events add constraint funnel_events_event_check check (event in (
+  'landing', 'source', 'segment', 'wizard_answer', 'price_shown', 'package_picked',
+  'time_picker_open', 'time_picked', 'book_tap', 'booked',
+  'game_start', 'game_window_done', 'game_end'));
+
 create index if not exists funnel_events_time_idx on public.funnel_events (created_at);
 create index if not exists funnel_events_session_idx on public.funnel_events (session_id, created_at);
 
@@ -107,6 +116,25 @@ begin
     select split_part(detail, ':', 1) as question, count(distinct session_id) as sessions
       from scoped where event = 'wizard_answer' group by 1
   ),
+  src as (       -- each visit's source (visits from before Dec 2026 have none)
+    select distinct on (session_id) session_id, detail as source
+      from ev where event = 'source' order by session_id, created_at
+  ),
+  sources as (
+    select coalesce(src.source, 'not recorded') as source,
+           count(distinct l.session_id) as visits,
+           count(distinct b.session_id) as booked
+      from (select distinct session_id from scoped where event = 'landing') l
+      left join src using (session_id)
+      left join (select distinct session_id from scoped where event = 'booked') b using (session_id)
+     group by 1
+  ),
+  recent as (     -- the latest bookings and where each visit came from
+    select bk.created_at, bk.detail as package, coalesce(src.source, 'not recorded') as source
+      from scoped bk left join src using (session_id)
+     where bk.event = 'booked'
+     order by bk.created_at desc limit 15
+  ),
   games as (
     select session_id, min(created_at) as started from ev where event = 'game_start' group by 1
   ),
@@ -123,6 +151,8 @@ begin
     'since', since,
     'segment', coalesce(p_segment, 'all'),
     'steps', (select json_agg(json_build_object('event', event, 'label', label, 'sessions', sessions) order by ord) from step_counts),
+    'sources', (select coalesce(json_agg(json_build_object('source', source, 'visits', visits, 'booked', booked) order by visits desc, source), '[]'::json) from sources),
+    'recent_bookings', (select coalesce(json_agg(json_build_object('at', created_at, 'package', package, 'source', source) order by created_at desc), '[]'::json) from recent),
     'questions', (select coalesce(json_agg(json_build_object('question', question, 'sessions', sessions) order by sessions desc, question), '[]'::json) from questions),
     'game', (select row_to_json(game_stats) from game_stats)
   ) into result;

@@ -522,6 +522,13 @@
   .funnel-qs { margin: 8px 0 0 10px; padding-left: 10px; border-left: 2px solid var(--border); }
   .funnel-qs div { display: flex; justify-content: space-between; font-size: 12px; color: var(--mid); padding: 2px 0; text-transform: capitalize; }
   .funnel-qs b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .src-list { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 6px 12px; margin-bottom: 6px; }
+  .src-row { display: grid; grid-template-columns: 1fr 56px 56px; gap: 8px; padding: 7px 0; font-size: 13px; border-top: 1px solid var(--border); }
+  .src-row:first-child { border-top: none; }
+  .src-row b { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .src-head { font-size: 11px; font-weight: 800; color: var(--mid); text-transform: uppercase; letter-spacing: .04em; }
+  .src-head b { color: var(--mid); }
+  .src-row .src-from { grid-column: span 2; font-weight: 700; color: var(--dark); }
   .game-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .game-tile { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px; }
   .game-tile b { display: block; font-size: 22px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -1008,7 +1015,36 @@
       }
       return row + '</div>';
     }).join('') + '</div>';
-    wrap.innerHTML = html + gameCard(r.game);
+    wrap.innerHTML = html + sourcesCard(r) + gameCard(r.game);
+  }
+
+  // Where visits came from (the 'source' event, logged on a visit's first
+  // page) and the latest bookings with their visit's source.
+  function sourceLabel(src) {
+    const s = String(src || '');
+    if (s === 'direct') return 'Direct (typed in, text, QR code, app)';
+    if (s === 'not recorded') return 'Not recorded (before Dec 2026)';
+    if (s === 'referral link') return 'Referral link (?ref=1)';
+    if (s.indexOf('utm:') === 0) return 'Tagged link: ' + s.slice(4);
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function sourcesCard(r) {
+    const src = r.sources || [], recent = r.recent_bookings || [];
+    if (!src.length && !recent.length) return '';
+    let h = '<div class="section-label">Where visits came from</div><div class="src-list">' +
+      '<div class="src-row src-head"><span>Source</span><b>Visits</b><b>Booked</b></div>' +
+      src.map(x => '<div class="src-row"><span>' + escHtml(sourceLabel(x.source)) + '</span><b>' +
+        Number(x.visits).toLocaleString() + '</b><b>' + Number(x.booked).toLocaleString() + '</b></div>').join('') + '</div>';
+    if (recent.length) {
+      h += '<div class="section-label">Recent bookings</div><div class="src-list">' + recent.map(x => {
+        const d = new Date(x.at);
+        const when = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' +
+          d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        return '<div class="src-row"><span>' + escHtml(when) + ' · ' + escHtml(x.package || '') + '</span><b class="src-from">' +
+          escHtml(sourceLabel(x.source)) + '</b></div>';
+      }).join('') + '</div>';
+    }
+    return h;
   }
 
   function gameCard(g) {

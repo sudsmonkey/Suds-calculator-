@@ -16,7 +16,7 @@ visitors.
 
 ## What's logged
 
-Each page carries the same small inline snippet (`smTrack` / `smTrackOnce`,
+Each page (index, calculator, consult, calendar, game, faq) carries the same small inline snippet (`smTrack` / `smTrackOnce`,
 just before `</head>`). Every event is one row in `funnel_events`:
 `session_id` (random, per browser tab, kept in `sessionStorage`), `event`,
 a short `detail`, an optional number `value`, the `page`, and `created_at`.
@@ -26,6 +26,7 @@ admin (`suds_admin` in localStorage) log nothing.
 | Event | Where | Detail / value |
 |---|---|---|
 | `landing` | first page of the visit (any page) | page name |
+| `source` | same moment as `landing`, once per visit | where the visit came from: `utm:X` (a link tagged `?utm_source=X`), `referral link` (`?ref=1`), a known site (`google`, `bing`, `yelp`, `facebook`, `instagram`, `nextdoor`, `gmail`, `chatgpt`...), another site's domain, or `direct` (no referrer: typed in, bookmark, text message, QR code, most apps). Only the site name, never the full address |
 | `segment` | `calculator.html` (residential) or `consult.html` (commercial) opened | `residential` / `commercial` |
 | `wizard_answer` | each quote question answered | `question:answer`, e.g. `stories:2`, `sqft:2000` ; `home_stories:N` = answered on the home page's start-your-quote card (it then opens `calculator.html?stories=N`, which logs `stories:N` too); `home_property_type:X` = the commercial card (opens `consult.html?type=X`) |
 | `price_shown` | residential prices unlocked | `quote` or `storm` |
@@ -46,6 +47,11 @@ have one-line calls in place.
 
 ## The report (`admin_funnel`)
 
+- **Where visits came from**: visits and bookings per `source`. Visits from
+  before the source event existed (Dec 2026) show as "Not recorded".
+- **Recent bookings**: the last 15 `booked` events with their visit's source,
+  so a new booking can be matched to how that customer found the site.
+
 - Counts distinct visits that reached each step, in the date range, for the
   chosen flow (a visit's flow is the first one it opened; "All visits" also
   includes visits that never opened one). Commercial has no price step.
@@ -59,8 +65,18 @@ have one-line calls in place.
 
 Reading events needs the admin key; the public site key can only insert.
 
+## Tagged links
+
+Google Business Profile clicks arrive as plain `google`, and many apps send no
+referrer at all (`direct`). To tell them apart, give each place its own tagged
+link, e.g. `index.html?utm_source=gbp` for the Google profile's website field,
+`?utm_source=yelp` on Yelp, `?utm_source=truck-qr` on a QR code. The tag shows
+in admin as "Tagged link: gbp".
+
 ## Adding a step
 
-Add the event name to the `check` list in `supabase/funnel.sql` (and to
+Add the event name to both `check` lists in `supabase/funnel.sql` (the
+`create table` one and the `alter table ... add constraint` one, which updates
+existing tables) (and to
 `steps` in `admin_funnel` if it belongs in the funnel), re-run the SQL, then
 call `smTrack('event_name', detail)` on the page.

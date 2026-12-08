@@ -350,9 +350,31 @@
       try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
       window.smTrack(event, detail, value);
     };
+    // Where the visit came from: ?utm_source=, the ?ref=1 referral link, or
+    // the referring site's name (search engine, Yelp, Facebook...). Only the
+    // site name is kept, never the full address. "direct" = no referrer: typed
+    // in, a bookmark, a text message, a QR code, or an app that hides it.
+    function source() {
+      var q = new URLSearchParams(location.search);
+      var u = q.get('utm_source');
+      if (u) return 'utm:' + u.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40);
+      if (q.get('ref') === '1') return 'referral link';
+      var h = '';
+      try { h = document.referrer ? new window.URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) {}
+      h = h.replace(/^(www|m|l|lm|mobile)\./, '');
+      if (!h || h === location.hostname) return 'direct';
+      var known = [[/android\.gm$/, 'gmail'], [/(^|\.)google\./, 'google'], [/(^|\.)bing\.com$/, 'bing'],
+        [/duckduckgo\./, 'duckduckgo'], [/(^|\.)yahoo\./, 'yahoo'], [/(^|\.)yelp\./, 'yelp'],
+        [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'facebook'], [/(^|\.)instagram\.com$/, 'instagram'],
+        [/(^|\.)nextdoor\./, 'nextdoor'], [/^(t\.co|twitter\.com|x\.com)$/, 'x'], [/(^|\.)linkedin\./, 'linkedin'],
+        [/(^|\.)tiktok\.com$/, 'tiktok'], [/(^|\.)(chatgpt\.com|openai\.com)$/, 'chatgpt'],
+        [/(^|\.)perplexity\.ai$/, 'perplexity'], [/(^|\.)github\.com$/, 'github']];
+      for (var i = 0; i < known.length; i++) if (known[i][0].test(h)) return known[i][1];
+      return h.slice(0, 60);
+    }
     // First page of the visit only (the game also loads inside the homepage).
     try {
-      if (!sessionStorage.getItem('sm_landed')) { sessionStorage.setItem('sm_landed', '1'); window.smTrack('landing', page); }
+      if (!sessionStorage.getItem('sm_landed')) { sessionStorage.setItem('sm_landed', '1'); window.smTrack('landing', page); window.smTrack('source', source()); }
     } catch (e) { window.smTrack('landing', page); }
   })();
 </script>

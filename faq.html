@@ -284,6 +284,71 @@
   .cta { display: inline-block; margin-top: 14px; background: var(--orange); color: #fff; text-decoration: none; font: 900 17px 'Nunito', sans-serif; padding: 15px 30px; border-radius: 50px; box-shadow: 0 4px 14px rgba(245,110,100,0.35); }
   footer { text-align: center; font-size: 12px; color: var(--mid); padding: 8px 16px 30px; }
 </style>
+<script>
+  // Funnel tracking (see FUNNEL.md). One row per step in Supabase
+  // funnel_events: an anonymous per-visit id (this tab's sessionStorage), the
+  // step, a short detail, and a timestamp. No personal info. Skipped on
+  // devices signed in to admin.html so testing doesn't skew the numbers.
+  (function () {
+    var URL = 'https://ykjkcegpwiqhpfcgkwro.supabase.co/rest/v1/funnel_events';
+    var KEY = 'sb_publishable_wVwjixnqqbFjjJqH7f9nhA_qHGpE4md';
+    var off = false, sid = null;
+    try { off = localStorage.getItem('suds_admin') === '1' || sessionStorage.getItem('suds_admin') === '1'; } catch (e) {}
+    function newId() {
+      return (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    }
+    try {
+      sid = sessionStorage.getItem('sm_sid');
+      if (!sid) { sid = newId(); sessionStorage.setItem('sm_sid', sid); }
+    } catch (e) { sid = newId(); }
+    var page = (location.pathname.split('/').pop() || 'index.html').slice(0, 40);
+    window.smTrack = function (event, detail, value) {
+      if (off) return;
+      try {
+        fetch(URL, {
+          method: 'POST', keepalive: true,
+          headers: { 'Content-Type': 'application/json', 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ session_id: sid, event: event, page: page,
+            detail: detail == null ? null : String(detail).slice(0, 80),
+            value: typeof value === 'number' && isFinite(value) ? value : null })
+        }).catch(function () {});
+      } catch (e) {}
+    };
+    // Once per visit (per event + detail).
+    window.smTrackOnce = function (event, detail, value) {
+      var k = 'sm_once_' + event + (detail == null ? '' : ':' + detail);
+      try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
+      window.smTrack(event, detail, value);
+    };
+    // Where the visit came from: ?utm_source=, the ?ref=1 referral link, or
+    // the referring site's name (search engine, Yelp, Facebook...). Only the
+    // site name is kept, never the full address. "direct" = no referrer: typed
+    // in, a bookmark, a text message, a QR code, or an app that hides it.
+    function source() {
+      var q = new URLSearchParams(location.search);
+      var u = q.get('utm_source');
+      if (u) return 'utm:' + u.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40);
+      if (q.get('ref') === '1') return 'referral link';
+      var h = '';
+      try { h = document.referrer ? new window.URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) {}
+      h = h.replace(/^(www|m|l|lm|mobile)\./, '');
+      if (!h || h === location.hostname) return 'direct';
+      var known = [[/android\.gm$/, 'gmail'], [/(^|\.)google\./, 'google'], [/(^|\.)bing\.com$/, 'bing'],
+        [/duckduckgo\./, 'duckduckgo'], [/(^|\.)yahoo\./, 'yahoo'], [/(^|\.)yelp\./, 'yelp'],
+        [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'facebook'], [/(^|\.)instagram\.com$/, 'instagram'],
+        [/(^|\.)nextdoor\./, 'nextdoor'], [/^(t\.co|twitter\.com|x\.com)$/, 'x'], [/(^|\.)linkedin\./, 'linkedin'],
+        [/(^|\.)tiktok\.com$/, 'tiktok'], [/(^|\.)(chatgpt\.com|openai\.com)$/, 'chatgpt'],
+        [/(^|\.)perplexity\.ai$/, 'perplexity'], [/(^|\.)github\.com$/, 'github']];
+      for (var i = 0; i < known.length; i++) if (known[i][0].test(h)) return known[i][1];
+      return h.slice(0, 60);
+    }
+    // First page of the visit only (the game also loads inside the homepage).
+    try {
+      if (!sessionStorage.getItem('sm_landed')) { sessionStorage.setItem('sm_landed', '1'); window.smTrack('landing', page); window.smTrack('source', source()); }
+    } catch (e) { window.smTrack('landing', page); }
+  })();
+</script>
 </head>
 <body>
 <header class="site-header">

@@ -45,7 +45,7 @@ and what's not built yet. Read it before touching bookings' `status` /
 
 `FUNNEL.md` documents the in-house funnel tracking (`supabase/funnel.sql`,
 the inline `smTrack` snippet before `</head>` on index, calculator, consult,
-calendar and game, and admin's Funnel tab). Read it before adding or renaming
+calendar, game and faq, and admin's Funnel tab; it also logs each visit's `source`). Read it before adding or renaming
 a tracked step; event names are checked by the table.
 
 `PRICING.md` documents editable pricing (`supabase/pricing.sql`, the
