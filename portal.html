@@ -573,7 +573,6 @@
       '<div class="addr"><span>' + esc(j.address || 'Address not given') + '</span>' +
         (j.address ? '<a href="' + mapsUrl(j.address) + '" target="_blank" rel="noopener">Map</a>' : '') + '</div>' +
       (j.notes ? '<div class="notes"><b>Notes:</b> ' + esc(j.notes) + '</div>' : '') +
-      answersHtml(j.wizard_answers) +
       '<div class="times-label">Customer\'s times: tap one</div>' +
       '<div class="times">' + opts.map((t, i) => {
         const open = allowed.includes(i);

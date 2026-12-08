@@ -42,7 +42,8 @@ Stripe come later.
    email when it's their turn.
 7. **Quote answers on job cards.** Run `supabase/wizard-answers.sql` (after
    this file). It adds `bookings.wizard_answers` and replaces `portal_jobs` so
-   the portal's offer and upcoming cards show the customer's quote answers. If
+   the portal's upcoming-job card shows the customer's quote answers (only once
+   the pro has accepted; offer cards don't show them). If
    you re-run `vendor-portal.sql` later, its `portal_jobs` already includes them.
 
 Until step 1 is done, `calendar.html` still saves bookings. The new columns

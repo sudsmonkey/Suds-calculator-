@@ -291,7 +291,6 @@ function offerProEmail(b: Record<string, unknown>, o: Record<string, unknown>, p
     ${row("Time on site", estimateText(b.total))}
     ${timeRows}
     ${row("Answer by", clockText(o.expires_at))}
-    ${answerRows(b)}
   </table>`;
   const link = `${SITE_URL}/portal.html?code=${encodeURIComponent(String(pro.access_code ?? ""))}`;
   return {
