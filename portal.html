@@ -212,25 +212,36 @@
 
     <form id="obForm" hidden novalidate>
       <h1 class="ob-title">Welcome to the Suds Monkey Network<span id="obFirst"></span></h1>
-      <p class="ob-p">Six quick steps. Once you send this, we'll review it and turn on your job offers.</p>
+      <p class="ob-p">A few quick steps. Once you send this, we'll review it and turn on your job offers.</p>
 
-      <div class="sec">1 · Your business</div>
+      <div class="sec">How you'll work</div>
       <div class="card">
+        <label class="ob-choice"><input type="radio" name="obWork" value="crew">
+          <span><b>Suds Monkey crew</b>You work under the Suds Monkey name. Customers see Suds Monkey.</span></label>
+        <label class="ob-choice"><input type="radio" name="obWork" value="sub">
+          <span><b>My own business</b>You run your own window cleaning business and take network jobs.</span></label>
+      </div>
+
+      <div class="sec">Your info</div>
+      <div class="card">
+        <div id="obCompanyWrap">
         <label class="ob-label" for="obCompany">Business name <span>(optional)</span></label>
         <input class="ob-input" id="obCompany" autocomplete="organization" placeholder="Clearview Window Co.">
+        </div>
         <label class="ob-label" for="obPhone">Phone</label>
         <input class="ob-input" id="obPhone" type="tel" autocomplete="tel" placeholder="(405) 555-0100">
         <label class="ob-label" for="obEmail">Email</label>
         <input class="ob-input" id="obEmail" type="email" autocomplete="email" placeholder="you@email.com">
       </div>
 
-      <div class="sec">2 · Where you'll work</div>
+      <div class="sec">Where you'll work</div>
       <div class="card">
         <label class="ob-label" for="obArea">ZIP codes or areas you cover</label>
         <textarea class="ob-input" id="obArea" rows="3" placeholder="73112, 73116, 73120, Edmond, Nichols Hills"></textarea>
       </div>
 
-      <div class="sec">3 · Insurance</div>
+      <div data-subonly>
+      <div class="sec">Insurance</div>
       <div class="card">
         <p class="ob-p">Your general liability insurance certificate. A photo or PDF is fine.</p>
         <label class="photo-pick ob-file">
@@ -240,7 +251,9 @@
         <div class="ob-have" id="obInsHave" hidden>✓ Already uploaded. Choose a file only to replace it.</div>
       </div>
 
-      <div class="sec">4 · W-9</div>
+      </div>
+
+      <div class="sec">W-9</div>
       <div class="card">
         <p class="ob-p">We need a W-9 so we can send you a 1099 at tax time. Don't have one filled out? <a href="https://www.irs.gov/pub/irs-pdf/fw9.pdf" target="_blank" rel="noopener">Get the blank form from the IRS</a>, fill it in, and upload a photo or PDF. It's stored privately.</p>
         <label class="photo-pick ob-file">
@@ -250,7 +263,8 @@
         <div class="ob-have" id="obW9Have" hidden>✓ Already uploaded. Choose a file only to replace it.</div>
       </div>
 
-      <div class="sec">5 · Workers' comp</div>
+      <div data-subonly>
+      <div class="sec">Workers' comp</div>
       <div class="card">
         <p class="ob-p">Upload one of these:</p>
         <label class="ob-choice"><input type="radio" name="obComp" value="policy">
@@ -263,8 +277,9 @@
         </label>
         <div class="ob-have" id="obCompHave" hidden>✓ Already uploaded. Choose a file only to replace it.</div>
       </div>
+      </div>
 
-      <div class="sec">6 · Network terms</div>
+      <div class="sec">Terms</div>
       <div class="card">
         <div class="ob-terms" id="obTerms" tabindex="0" aria-label="Suds Monkey Network terms"></div>
         <label class="ob-agree"><input type="checkbox" id="obAgree"> I've read and agree to the Suds Monkey Network terms.</label>
@@ -403,16 +418,18 @@
   // Draft wording -- review before inviting pros. Bump TERMS_VERSION here and
   // _sm_terms_version() in supabase/vendor-portal.sql together when it changes.
   const TERMS_VERSION = 'v1-draft';
-  function termsHtml(me) {
+  function termsHtml(me, crew) {
     const pct = n => Math.round(Number(n) * 100) + '%';
     return '<h3>Suds Monkey Network terms</h3><ol>' +
-      '<li><b>Independent contractor.</b> You run your own business. You choose which jobs to accept, use your own equipment and vehicle, and handle your own taxes. Nothing here makes you an employee of Suds Monkey.</li>' +
+      (crew
+        ? '<li><b>Suds Monkey crew.</b> You work under the Suds Monkey name, and customers see you as part of Suds Monkey. You choose which jobs to accept. How you\'re paid for tax purposes is set up with Suds Monkey separately.</li>'
+        : '<li><b>Independent contractor.</b> You run your own business. You choose which jobs to accept, use your own equipment and vehicle, and handle your own taxes. Nothing here makes you an employee of Suds Monkey.</li>') +
       '<li><b>Pay.</b> You earn ' + pct(me.payout_rate) + ' of the job price. Each offer shows your exact payout before you accept.</li>' +
       '<li><b>Responding to offers.</b> Offers stay open for 2 hours, counted only between 8 AM and 7 PM, Monday to Friday. Accept or decline before the timer runs out. Unanswered offers expire.</li>' +
       '<li><b>Showing up.</b> When you accept a job, you commit to that date and time. If something comes up, call Suds Monkey right away so the customer isn\'t left waiting.</li>' +
       '<li><b>Quality.</b> Work to Suds Monkey standards, treat the customer\'s home with care, and upload after photos when you mark a job complete.</li>' +
       '<li><b>Payment timing.</b> Pay for a job is held for 3 days after you mark it complete, so any customer issue can be resolved first. Then it is released to you.</li>' +
-      '<li><b>Insurance.</b> Keep general liability insurance in force while you take network jobs, and send an updated certificate when it renews. Keep workers\' comp coverage, or a current signed exemption if you have no employees. If you hire anyone, get coverage before they work a network job.</li>' +
+      (crew ? '' : '<li><b>Insurance.</b> Keep general liability insurance in force while you take network jobs, and send an updated certificate when it renews. Keep workers\' comp coverage, or a current signed exemption if you have no employees. If you hire anyone, get coverage before they work a network job.</li>') +
       '<li><b>Customers.</b> Customers you serve through the network are Suds Monkey customers. Don\'t solicit them for work outside the network.</li>' +
       '<li><b>Leaving or pausing.</b> Either side can pause or end this at any time. Jobs you\'ve already accepted should still be completed or handed back with notice.</li>' +
       '</ol>';
@@ -433,8 +450,18 @@
     $('obW9Have').hidden = !me.has_w9;
     $('obCompHave').hidden = !me.has_comp;
     document.querySelectorAll('input[name="obComp"]').forEach(r => { r.checked = r.value === me.comp_type; });
-    $('obTerms').innerHTML = termsHtml(me);
+    document.querySelectorAll('input[name="obWork"]').forEach(r => { r.checked = me.work_type === r.value && me.status !== 'invited'; });
+    syncWork();
   }
+  // Crew: no business name, no insurance / workers' comp steps, crew terms.
+  function workType() { const r = document.querySelector('input[name="obWork"]:checked'); return r ? r.value : null; }
+  function syncWork() {
+    const crew = workType() === 'crew';
+    $('obCompanyWrap').hidden = crew;
+    document.querySelectorAll('[data-subonly]').forEach(el => { el.hidden = crew; });
+    $('obTerms').innerHTML = termsHtml(obMe, crew);
+  }
+  document.querySelectorAll('input[name="obWork"]').forEach(r => r.addEventListener('change', syncWork));
   $('obEdit').addEventListener('click', () => { $('obSubmitted').hidden = true; $('obForm').hidden = false; window.scrollTo(0, 0); });
 
   ['obIns', 'obW9', 'obComp'].forEach(id => $(id).addEventListener('change', e => {
@@ -467,15 +494,17 @@
     e.preventDefault();
     const err = $('obErr'); err.classList.remove('show');
     const fail = msg => { err.textContent = msg; err.classList.add('show'); };
-    const ins = $('obIns').files[0], w9 = $('obW9').files[0];
+    const work = workType(), crew = work === 'crew';
+    if (!work) return fail('Choose how you\'ll work with Suds Monkey.');
+    const ins = crew ? null : $('obIns').files[0], w9 = $('obW9').files[0];
     if (!$('obPhone').value.trim() || !$('obEmail').value.trim()) return fail('Add your phone and email.');
     if (!$('obArea').value.trim()) return fail('Add the areas you cover.');
-    if (!ins && !obMe.has_insurance) return fail('Upload your insurance certificate.');
+    if (!crew && !ins && !obMe.has_insurance) return fail('Upload your insurance certificate.');
     if (!w9 && !obMe.has_w9) return fail('Upload your W-9.');
     const compPick = document.querySelector('input[name="obComp"]:checked');
-    const comp = $('obComp').files[0];
-    if (!compPick) return fail('Choose your workers\' comp option.');
-    if (!comp && (!obMe.has_comp || obMe.comp_type !== compPick.value))
+    const comp = crew ? null : $('obComp').files[0];
+    if (!crew && !compPick) return fail('Choose your workers\' comp option.');
+    if (!crew && !comp && (!obMe.has_comp || obMe.comp_type !== compPick.value))
       return fail(compPick.value === 'policy' ? 'Upload your workers\' comp certificate.' : 'Upload your signed workers\' comp exemption.');
     if (!$('obAgree').checked) return fail('Check the box to agree to the terms.');
     if ($('obSign').value.trim().length < 3) return fail('Type your full name to sign.');
@@ -488,12 +517,14 @@
       if (comp) btn.textContent = 'Uploading workers\' comp…';
       const compPath = comp ? await uploadDoc('comp-' + compPick.value, comp) : null;
       btn.textContent = 'Sending…';
-      await rpc('portal_submit_profile', {
-        p_company: $('obCompany').value, p_phone: $('obPhone').value, p_email: $('obEmail').value,
+      const args = {
+        p_company: crew ? '' : $('obCompany').value, p_phone: $('obPhone').value, p_email: $('obEmail').value,
         p_service_area: $('obArea').value, p_insurance_path: insPath, p_w9_path: w9Path,
-        p_comp_type: compPick.value, p_comp_path: compPath,
+        p_comp_type: crew ? null : compPick.value, p_comp_path: compPath,
         p_signature: $('obSign').value, p_terms_version: TERMS_VERSION
-      });
+      };
+      if (crew) args.p_work_type = 'crew';   // needs supabase/crew.sql; subs work without it
+      await rpc('portal_submit_profile', args);
       window.scrollTo(0, 0);
       await login(code);
     } catch (x) {

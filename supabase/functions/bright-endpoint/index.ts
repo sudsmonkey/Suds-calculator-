@@ -93,9 +93,8 @@ function pickRows(b: Record<string, unknown>) {
 // Customer-facing copy stays neutral about who does the job (in-house or a
 // network pro): "your Suds Monkey pro", never "our crew" or "contractor".
 // See "Network language" in the Vendor Portal Notes doc.
-//
-// Set true to name the pro (and their company) in the "you're set" email.
-const SHOW_PRO_NAME = false;
+// The "you're set" email names the pro by first name only ("Caleb will be
+// your service pro"), never their company.
 
 // "within 2 hours" when the deadline really is 2 hours away; otherwise the
 // time (the clock pauses nights and weekends): "by 9:30 AM Monday".
@@ -175,21 +174,26 @@ function pendingCustomerEmail(b: Record<string, unknown>) {
 
 function acceptedCustomerEmail(b: Record<string, unknown>, pro: { name?: string; company_name?: string }) {
   const when = `${longWeekday(b.date_iso)} ${String(b.time ?? "").replace(":00", "")}`.trim();
-  const headline = `Your Suds Monkey pro is set for ${when}`;
+  const headline = "Good news! We've confirmed your time";
+  const first = String(pro.name ?? "").trim().split(/\s+/)[0];
+  const arrive = arrivalWindow(b.time) || "within an hour of your time";
+  const who = first
+    ? `${escapeHtml(first)} will be your service pro and will be arriving ${escapeHtml(arrive)}.`
+    : `Your Suds Monkey pro will be arriving ${escapeHtml(arrive)}.`;
   const table = `<table style="border-collapse:collapse;width:100%;">
     ${row("Date", shortDay(b.date_iso))}
     ${row("Time", b.time)}
-    ${SHOW_PRO_NAME ? row("Your pro", pro.company_name ? `${pro.name} (${pro.company_name})` : pro.name) : ""}
+    ${first ? row("Your pro", first) : ""}
     ${row("Package", b.package)}
     ${row("Total", b.total)}
     ${row("Time on site", estimateText(b.total))}
     ${row("Address", b.address)}
   </table>`;
   return {
-    subject: headline,
+    subject: `Good news! Your Suds Monkey time is confirmed for ${when}`,
     html: wrapEmail(
       headline,
-      `<p style="font-size:14px;color:#3d3530;">You're booked. Here's the summary:</p>${table}${dayGuideHtml(b)}${goodToKnowHtml()}<p style="font-size:14px;color:#3d3530;margin-top:18px;">Questions before then? Call or text us at ${PHONE_DISPLAY}.</p>`,
+      `<p style="font-size:14px;color:#3d3530;">We were able to confirm your time for ${escapeHtml(when)}. ${who}</p><p style="font-size:14px;color:#3d3530;">Here's the summary:</p>${table}${dayGuideHtml(b)}${goodToKnowHtml()}<p style="font-size:14px;color:#3d3530;margin-top:18px;">Questions before then? Call or text us at ${PHONE_DISPLAY}.</p>`,
     ),
   };
 }
