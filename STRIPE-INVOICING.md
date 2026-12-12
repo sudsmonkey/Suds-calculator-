@@ -30,7 +30,7 @@ card), `paid_at`.
 - If Stripe fails before the invoice is final, the draft is deleted and the
   error shows on the card; tap Send Invoice to try again. If it fails after
   (the send step), the invoice is kept and Resend sends it.
-- Due in 7 days. The line reads "Package — date (add-ons: …)".
+- Due the day it's sent ("due upon completion", as the terms say). The line reads "Package — date (add-ons: …)".
 - The amount is whatever `total` says when the job is finished, so edit the
   price on the card before the pro finishes if it changed.
 

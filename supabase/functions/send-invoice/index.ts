@@ -26,7 +26,9 @@ const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const STRIPE_API = Deno.env.get("STRIPE_API_BASE") ?? "https://api.stripe.com/v1";
-const DAYS_UNTIL_DUE = 7;
+// The terms say payment is due upon completion, so the invoice is due the
+// day it's sent. (Stripe needs a due date in the future, hence an hour out.)
+const DUE_IN_SECONDS = 60 * 60;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -145,9 +147,9 @@ Deno.serve(async (req) => {
     draft = await stripe("POST", "/invoices", {
       customer,
       collection_method: "send_invoice",
-      days_until_due: String(DAYS_UNTIL_DUE),
+      due_date: String(Math.floor(Date.now() / 1000) + DUE_IN_SECONDS),
       auto_advance: "false",
-      description: "Thanks for choosing Suds Monkey! Questions? Call or text (405) 882-2277.",
+      description: "Due upon completion of service. Thanks for choosing Suds Monkey! Questions? Call or text (405) 882-2277.",
       "metadata[booking_id]": id,
     });
 
