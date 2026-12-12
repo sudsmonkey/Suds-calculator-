@@ -6,9 +6,10 @@ plan to pick it up. Details live in the linked notes files.
 ## Next up
 
 1. **Stripe invoicing: built, Levi's setup left** (see `STRIPE-INVOICING.md`)
-   - Code is done: auto-invoice on Mark complete, admin Send/Resend, Paid ✓,
-     key sign-in. Left: Levi's Stripe and Supabase setup steps, in test
-     mode first, then live.
+   - Code is done and tested in Stripe test mode (Dec 12): invoice sent,
+     due today, paid, Paid ✓ on admin. Left: "Going live" in
+     STRIPE-INVOICING.md (live key, live webhook + secret, payment methods
+     and branding in live mode, clear the test invoice ids).
    - Still to decide: Stripe's invoice email vs a Suds Monkey one ("Book again").
 2. **sudsmonkey.io on Vercel** (Levi has bought the domain and signed up)
    - Vercel: import the repo, preset "Other", no build; add the domain and
