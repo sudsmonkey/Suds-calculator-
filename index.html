@@ -747,6 +747,12 @@ body.game-open .barrel-pin { position: static; }
 .start-title { font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 900; color: var(--dark); line-height: 1.2; }
 .start-sub { font-size: 14px; color: var(--mid); margin: 4px 0 14px; }
 .start-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* 6 property types: 2 rows of 3. Equal columns; "Restaurant" needs the
+   tighter padding to fit on a small phone. */
+.plan-pin .start-btns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.plan-pin .start-btn { padding-left: 4px; padding-right: 4px; }
+@media (max-width: 374px) { .plan-pin .start-btn { font-size: 14px; } }
+@media (max-width: 339px) { .plan-pin .start-btn { font-size: 12px; padding-left: 2px; padding-right: 2px; } }
 .start-btn {
   font-family: 'Nunito', sans-serif; font-size: 15px; font-weight: 800; color: var(--dark);
   background: var(--white); border: 1.5px solid #F0A9A5; border-radius: 50px; padding: 12px 8px; cursor: pointer;
