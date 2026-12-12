@@ -427,7 +427,7 @@
       '<li><b>Pay.</b> You earn ' + pct(me.payout_rate) + ' of the job price. Each offer shows your exact payout before you accept.</li>' +
       '<li><b>Responding to offers.</b> Offers stay open for 2 hours, counted only between 8 AM and 7 PM, Monday to Friday. Accept or decline before the timer runs out. Unanswered offers expire.</li>' +
       '<li><b>Showing up.</b> When you accept a job, you commit to that date and time. If something comes up, call Suds Monkey right away so the customer isn\'t left waiting.</li>' +
-      '<li><b>Quality.</b> Work to Suds Monkey standards, treat the customer\'s home with care, and upload after photos when you mark a job complete.</li>' +
+      '<li><b>Quality.</b> Work to Suds Monkey standards, treat the customer\'s home with care, and upload after photos when you can.</li>' +
       '<li><b>Payment timing.</b> Pay for a job is held for 3 days after you mark it complete, so any customer issue can be resolved first. Then it is released to you.</li>' +
       (crew ? '' : '<li><b>Insurance.</b> Keep general liability insurance in force while you take network jobs, and send an updated certificate when it renews. Keep workers\' comp coverage, or a current signed exemption if you have no employees. If you hire anyone, get coverage before they work a network job.</li>') +
       '<li><b>Customers.</b> Customers you serve through the network are Suds Monkey customers. Don\'t solicit them for work outside the network.</li>' +
@@ -764,12 +764,12 @@
         : '<button type="button" class="start-btn" data-start>Start job</button>') +
       '<div class="err" data-err></div>' +
       '<div class="photo-step' + (ph.length ? ' show' : '') + '" data-photostep>' +
-        '<p>Add your after photos. Pay is held 3 days from when you finish.</p>' +
+        '<p>Add after photos if you have them (optional). Pay is held 3 days from when you finish.</p>' +
         '<label class="photo-pick">' + (ph.length ? 'Add more photos' : 'Take or choose photos') +
           '<input type="file" accept="image/*" multiple data-photos></label>' +
         '<div class="thumbs" data-thumbs></div>' +
-        '<button type="button" class="done-btn" data-done' + (ph.length ? '' : ' disabled') + '>' +
-          (ph.length ? 'Upload ' + ph.length + ' photo' + (ph.length > 1 ? 's' : '') + ' & finish' : 'Add at least one photo') + '</button>' +
+        '<button type="button" class="done-btn" data-done>' +
+          (ph.length ? 'Upload ' + ph.length + ' photo' + (ph.length > 1 ? 's' : '') + ' & finish' : 'Finish job') + '</button>' +
         '<div class="err" data-err></div>' +
       '</div>' +
     '</div>';
@@ -917,7 +917,6 @@
     if (e.target.closest('[data-done]')) {
       const btn = e.target.closest('[data-done]');
       const files = photos[id] || [];
-      if (!files.length) return;
       btn.disabled = true;
       try {
         const paths = [];
