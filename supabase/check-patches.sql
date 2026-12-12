@@ -7,7 +7,8 @@ from (values
                           and exists (select 1 from public.contractors where status = 'approved')),
   ('short-admin-key.sql', exists (select 1 from pg_proc where proname = '_sm_admin'
                                   and pg_get_functiondef(oid) like '%_sm_norm_code%')),
-  ('funnel.sql',          to_regclass('public.funnel_events') is not null),
+  ('funnel.sql',          exists (select 1 from pg_constraint where conname = 'funnel_events_event_check'
+                                  and pg_get_constraintdef(oid) like '%source%')),
   ('no-rush-save.sql',    exists (select 1 from pg_proc where proname = '_sm_advance'
                                   and pg_get_functiondef(oid) not like '%_sm_save_pct%')),
   ('pricing.sql',         to_regclass('public.site_pricing') is not null
@@ -18,5 +19,7 @@ from (values
   ('job-timer.sql',       exists (select 1 from information_schema.columns
                                   where table_name = 'bookings' and column_name = 'job_finished_at')),
   ('wizard-answers.sql',  exists (select 1 from information_schema.columns
-                                  where table_name = 'bookings' and column_name = 'wizard_answers'))
+                                  where table_name = 'bookings' and column_name = 'wizard_answers')),
+  ('crew.sql',            exists (select 1 from information_schema.columns
+                                  where table_name = 'contractors' and column_name = 'work_type'))
 ) as t(patch, done);
