@@ -5,17 +5,11 @@ plan to pick it up. Details live in the linked notes files.
 
 ## Next up
 
-1. **Stripe invoicing goes live** (see `STRIPE-INVOICING.md`, `SECURITY-NOTES.md`)
-   - Lock `send-invoice` to the network admin key (today anyone with the
-     public site key could send an invoice as Suds Monkey).
-   - Change the admin password (it's visible in the public repo).
-   - In Stripe: turn on card, Apple Pay, Google Pay and Cash App Pay; add the
-     logo and coral color; set the reply-to email (the rain guarantee says
-     "reply to your invoice email").
-   - Show **Paid ✓** on admin's booking cards (Stripe webhook on `invoice.paid`).
-   - Decide: send automatically when the pro taps Mark complete, or only from
-     admin; and Stripe's invoice email vs a Suds Monkey one ("Book again").
-   - Test end to end in Stripe test mode before switching to live.
+1. **Stripe invoicing: built, Levi's setup left** (see `STRIPE-INVOICING.md`)
+   - Code is done: auto-invoice on Mark complete, admin Send/Resend, Paid ✓,
+     key sign-in. Left: Levi's Stripe and Supabase setup steps, in test
+     mode first, then live.
+   - Still to decide: Stripe's invoice email vs a Suds Monkey one ("Book again").
 2. **sudsmonkey.io on Vercel** (Levi has bought the domain and signed up)
    - Vercel: import the repo, preset "Other", no build; add the domain and
      `www` → apex; put Vercel's DNS records in Namecheap.

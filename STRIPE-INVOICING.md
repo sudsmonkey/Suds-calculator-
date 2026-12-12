@@ -1,189 +1,85 @@
 # Stripe invoicing
 
-Lets you send a real, live Stripe invoice straight from a booking card in
-`admin.html` — tap **Send Invoice**, confirm the amount/email, and Stripe
-emails the customer a payment link. It's manual and per-booking (not
-automatic on Mark Complete), so you decide when it fires.
+When a pro taps **Mark complete** in the portal, the customer gets a Stripe
+invoice by email with a payment link (card, Apple Pay, Google Pay, Cash App
+Pay). When they pay, admin's booking card shows **Paid ✓**. Admin can also
+send an invoice by hand (**Send Invoice**) or send it again (**Resend**).
 
-## Why this needs a separate piece
+## The pieces
 
-`admin.html` is a static page with no backend — anything in its JS is
-visible to anyone who looks. Stripe's secret key can never live there; it
-has to stay server-side. The fix is a **Supabase Edge Function**
-(`send-invoice`) that holds the key and talks to Stripe on the site's
-behalf. The browser only ever calls that function, never Stripe directly.
+| Piece | Where | What it does |
+|---|---|---|
+| `send-invoice` | `supabase/functions/send-invoice/index.ts` | Holds the Stripe secret key. Bills `bookings.total` for one booking, saves the invoice on the booking. |
+| `stripe-webhook` | `supabase/functions/stripe-webhook/index.ts` | Stripe calls it on `invoice.paid`; it checks Stripe's signature and sets `bookings.paid_at`. |
+| `supabase/stripe.sql` | SQL Editor | Invoice columns, the trigger that calls send-invoice when `job_finished_at` is first set (portal_complete), and `admin_check` for admin sign-in. |
+| `admin.html` | `invoiceStateHtml()`, `sendInvoice()` | Shows Send Invoice / Invoicing… / View Invoice + Resend / Paid ✓. Never writes invoice columns itself. |
 
-This mirrors the confirmation-email setup already in place
-(`bright-endpoint`, used by `calendar.html`/`consult.html`) — same idea,
-new function.
+Booking columns: `stripe_invoice_id` (`'pending'` while one is being made),
+`invoice_url`, `invoice_sent_at`, `invoice_error` (last failure, shown on the
+card), `paid_at`.
 
-## One-time setup
+## Rules (in send-invoice)
 
-1. **Get your Stripe secret key** — Stripe Dashboard → Developers → API
-   keys → copy the **Secret key** (`sk_live_...`). Not the publishable one.
+- With the network admin key (admin.html): any booking, and Resend.
+- Without a key (the trigger): only a booking whose job is finished and has no
+  invoice yet. So a stranger calling it can only cause an invoice that was
+  due anyway.
+- One invoice per booking: the booking is claimed before Stripe is called, so
+  a double tap or the trigger plus admin at once makes one invoice.
+- No amount (commercial consults) or no email: skipped, nothing sent.
+- If Stripe fails before the invoice is final, the draft is deleted and the
+  error shows on the card; tap Send Invoice to try again. If it fails after
+  (the send step), the invoice is kept and Resend sends it.
+- Due in 7 days. The line reads "Package — date (add-ons: …)".
+- The amount is whatever `total` says when the job is finished, so edit the
+  price on the card before the pro finishes if it changed.
 
-2. **Create the Edge Function** — Supabase Dashboard → your project → Edge
-   Functions → Deploy a new function → name it exactly `send-invoice` →
-   paste in the code below → Deploy.
+## Setup (test mode first)
 
-3. **Add the key as a secret** — same Edge Functions area → Secrets → add
-   `STRIPE_SECRET_KEY` set to your `sk_live_...` value. This is the whole
-   reason to do it this way: the key lives here, never in the repo.
+Stripe has a test mode with its own keys. Do everything below with test keys,
+run one job through, then repeat steps 1, 4 and 5 with live keys.
 
-4. **Run this SQL once** (Supabase → SQL Editor) so the app remembers which
-   bookings are already invoiced:
-   ```sql
-   alter table public.bookings add column if not exists invoice_url text;
-   alter table public.bookings add column if not exists stripe_invoice_id text;
-   ```
+1. **Stripe key.** Stripe Dashboard → turn on **Test mode** → Developers →
+   API keys → copy the **Secret key** (`sk_test_...`).
+2. **SQL.** Supabase → SQL Editor → paste `supabase/stripe.sql` → Run.
+3. **send-invoice.** Supabase → Edge Functions → open `send-invoice` (or
+   Deploy a new function with that exact name) → replace the code with
+   `supabase/functions/send-invoice/index.ts` → Deploy. In the function's
+   settings turn **Verify JWT off**.
+4. **stripe-webhook.** Same thing, named `stripe-webhook`, code from
+   `supabase/functions/stripe-webhook/index.ts`, **Verify JWT off**.
+   Then in Stripe → Developers → Webhooks → Add endpoint:
+   URL `https://ykjkcegpwiqhpfcgkwro.supabase.co/functions/v1/stripe-webhook`,
+   event `invoice.paid`. Open the endpoint and copy its **Signing secret**
+   (`whsec_...`).
+5. **Secrets.** Supabase → Edge Functions → Secrets: set
+   `STRIPE_SECRET_KEY` (step 1) and `STRIPE_WEBHOOK_SECRET` (step 4).
+6. **Stripe settings** (once, they carry over to live):
+   - Settings → Payment methods: card, Apple Pay, Google Pay, Cash App Pay.
+   - Settings → Branding: logo, coral `#F56E64`.
+   - Settings → Public details: support email and phone (customers reply to
+     the invoice email to reach you).
+   - Settings → Billing → Invoices: reminders if you want them.
+7. **Admin sign-in.** admin.html now asks for the network admin key instead
+   of the old password (Supabase → SQL Editor:
+   `select admin_key from network_settings;`).
 
-That's it — "Send Invoice" on any booking card in admin.html will work
-after this.
+**Test run:** make a booking with your own email (in test mode Stripe only
+emails addresses on your Stripe team), have a pro mark it complete, check the
+email, pay with card `4242 4242 4242 4242` (any future date, any CVC), and
+check admin shows Paid ✓.
 
-## How it behaves
+**Going live:** Stripe → turn off Test mode → copy the live secret key
+(`sk_live_...`) into `STRIPE_SECRET_KEY`; add the same webhook endpoint in
+live mode and put its signing secret into `STRIPE_WEBHOOK_SECRET`. Test-mode
+invoice ids on old bookings won't exist in live mode; that only matters for
+Resend on those.
 
-- Tapping **Send Invoice** shows a `confirm()` dialog with the dollar
-  amount and customer email before anything happens — a real Stripe
-  invoice goes out immediately after you confirm.
-- Once sent, the card remembers `invoice_url` / `stripe_invoice_id` and
-  swaps the button for a **View Invoice** link, so the same job can't be
-  double-invoiced by an accidental second tap.
-- The amount comes from the booking's `total` field; the description is
-  the package name + date.
-- Manual/blocked-work cards don't get this button — there's no customer
-  email attached to those.
+## Checking
 
-## The Edge Function code
-
-```typescript
-// Supabase Edge Function: send-invoice
-// Creates (or reuses) a Stripe customer, then creates, finalizes, and sends
-// a live Stripe invoice -- Stripe emails the customer a payment link
-// directly. The Stripe secret key lives only here, as an Edge Function
-// secret, and never reaches the browser.
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-
-  try {
-    const { email, name, amount, description } = await req.json();
-    if (!email || !amount) {
-      return new Response(JSON.stringify({ error: 'email and amount are required' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY');
-    if (!STRIPE_SECRET_KEY) {
-      return new Response(JSON.stringify({ error: 'Stripe is not configured on the server' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const stripeHeaders = {
-      Authorization: 'Bearer ' + STRIPE_SECRET_KEY,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    };
-
-    // 1. Find an existing customer by email, or create one.
-    let customerId;
-    const searchRes = await fetch(
-      'https://api.stripe.com/v1/customers?email=' + encodeURIComponent(email) + '&limit=1',
-      { headers: { Authorization: 'Bearer ' + STRIPE_SECRET_KEY } }
-    );
-    const searchData = await searchRes.json();
-    if (!searchRes.ok) throw new Error(searchData.error?.message || 'Could not look up Stripe customer');
-
-    if (searchData.data && searchData.data.length) {
-      customerId = searchData.data[0].id;
-    } else {
-      const custRes = await fetch('https://api.stripe.com/v1/customers', {
-        method: 'POST',
-        headers: stripeHeaders,
-        body: new URLSearchParams({ email, name: name || '' }),
-      });
-      const custData = await custRes.json();
-      if (!custRes.ok) throw new Error(custData.error?.message || 'Could not create Stripe customer');
-      customerId = custData.id;
-    }
-
-    // 2. Create the invoice line item.
-    const amountCents = Math.round(Number(amount) * 100);
-    const itemRes = await fetch('https://api.stripe.com/v1/invoiceitems', {
-      method: 'POST',
-      headers: stripeHeaders,
-      body: new URLSearchParams({
-        customer: customerId,
-        amount: String(amountCents),
-        currency: 'usd',
-        description: description || 'Window cleaning service',
-      }),
-    });
-    const itemData = await itemRes.json();
-    if (!itemRes.ok) throw new Error(itemData.error?.message || 'Could not create invoice item');
-
-    // 3. Create the invoice (send_invoice = customer pays via a link, not
-    //    an auto-charge -- days_until_due gives them a week).
-    const invRes = await fetch('https://api.stripe.com/v1/invoices', {
-      method: 'POST',
-      headers: stripeHeaders,
-      body: new URLSearchParams({
-        customer: customerId,
-        collection_method: 'send_invoice',
-        days_until_due: '7',
-      }),
-    });
-    const invData = await invRes.json();
-    if (!invRes.ok) throw new Error(invData.error?.message || 'Could not create invoice');
-
-    // 4. Finalize it -- locks in the line items and generates the PDF/link.
-    const finRes = await fetch('https://api.stripe.com/v1/invoices/' + invData.id + '/finalize', {
-      method: 'POST',
-      headers: stripeHeaders,
-    });
-    const finData = await finRes.json();
-    if (!finRes.ok) throw new Error(finData.error?.message || 'Could not finalize invoice');
-
-    // 5. Send it -- Stripe emails the customer directly from here.
-    const sendRes = await fetch('https://api.stripe.com/v1/invoices/' + invData.id + '/send', {
-      method: 'POST',
-      headers: stripeHeaders,
-    });
-    const sendData = await sendRes.json();
-    if (!sendRes.ok) throw new Error(sendData.error?.message || 'Could not send invoice');
-
-    return new Response(
-      JSON.stringify({ invoice_id: sendData.id, invoice_url: sendData.hosted_invoice_url }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-  } catch (e) {
-    return new Response(JSON.stringify({ error: e.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-});
-```
-
-## Client side (already done, live on `main`)
-
-`admin.html` already has the "Send Invoice" button, the `confirm()` guard,
-and the call to `/functions/v1/send-invoice`. Nothing else to change there
-unless the invoicing behavior itself needs to evolve (e.g. auto-invoice on
-Mark Complete instead of manual — deliberately *not* built that way per an
-explicit decision to keep it opt-in per job).
+- A card says **Invoicing…** for more than a minute: the function didn't
+  answer. Supabase → Edge Functions → send-invoice → Logs. To free it:
+  `update bookings set stripe_invoice_id = null where stripe_invoice_id = 'pending' and id = '…';`
+- Nothing happens on Mark complete: check `select * from net._http_response order by created desc limit 5;`
+  (pg_net's log) and the send-invoice logs.
+- Paid ✓ never shows: Stripe → Webhooks → the endpoint → recent deliveries.

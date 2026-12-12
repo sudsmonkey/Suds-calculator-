@@ -1,0 +1,195 @@
+// Supabase Edge Function: send-invoice
+//
+// Creates, finalizes and sends a Stripe invoice for one booking. Stripe then
+// emails the customer a payment link. The Stripe secret key lives only here,
+// as an Edge Function secret, and never reaches the browser.
+//
+// Body: { booking_id, key?, resend? }
+//
+//   * From admin.html: `key` is the network admin key. Any booking can be
+//     invoiced, and `resend: true` re-sends an invoice already out.
+//   * From the database (supabase/stripe.sql's trigger, when a pro taps
+//     Mark complete): no key. Then the booking must have job_finished_at set
+//     and no invoice yet, so a stranger calling this can only cause the
+//     invoice that was about to go out anyway.
+//
+// The amount comes from bookings.total. Everything is read and saved with
+// the service role key, so the browser never writes invoice columns itself.
+// A booking is "claimed" (stripe_invoice_id = 'pending') before Stripe is
+// called, so a double tap or a retry can't send two invoices.
+//
+// Deploy with "Verify JWT" OFF (the publishable key isn't a JWT).
+// Secrets: STRIPE_SECRET_KEY. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are
+// provided by Supabase.
+
+const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const STRIPE_API = Deno.env.get("STRIPE_API_BASE") ?? "https://api.stripe.com/v1";
+const DAYS_UNTIL_DUE = 7;
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+}
+
+const normKey = (s: unknown) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+// ── Supabase REST (service role) ─────────────────────────────
+async function db(path: string, init: RequestInit = {}) {
+  const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    ...init,
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: "Bearer " + SERVICE_KEY,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+      ...(init.headers ?? {}),
+    },
+  });
+  const text = await res.text();
+  const body = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error((body && body.message) || "Database error " + res.status);
+  return body;
+}
+const patchBooking = (id: string, filter: string, fields: Record<string, unknown>) =>
+  db("bookings?id=eq." + encodeURIComponent(id) + filter, { method: "PATCH", body: JSON.stringify(fields) });
+
+// ── Stripe REST ──────────────────────────────────────────────
+async function stripe(method: string, path: string, params?: Record<string, string>) {
+  const headers: Record<string, string> = { Authorization: "Bearer " + STRIPE_SECRET_KEY };
+  if (params) headers["Content-Type"] = "application/x-www-form-urlencoded";
+  const res = await fetch(STRIPE_API + path, {
+    method,
+    headers,
+    body: params ? new URLSearchParams(params) : undefined,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.error?.message || "Stripe error " + res.status);
+  return body;
+}
+
+function amountCents(total: unknown) {
+  const n = parseFloat(String(total ?? "").replace(/[^0-9.]/g, ""));
+  return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!STRIPE_SECRET_KEY) return json({ error: "Stripe isn't set up yet (add the STRIPE_SECRET_KEY secret)." }, 500);
+
+  let input: { booking_id?: string; key?: string; resend?: boolean };
+  try { input = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
+  const id = String(input.booking_id ?? "");
+  if (!id) return json({ error: "booking_id is required" }, 400);
+
+  // Admin key check, compared like the SQL side (_sm_norm_code).
+  let isAdmin = false;
+  if (input.key) {
+    const s = await db("network_settings?id=eq.1&select=admin_key");
+    const real = normKey(s?.[0]?.admin_key);
+    if (!real || real.length < 12 || normKey(input.key) !== real) return json({ error: "invalid admin key" }, 401);
+    isAdmin = true;
+  }
+
+  const rows = await db("bookings?id=eq." + encodeURIComponent(id) + "&select=*");
+  const b = rows?.[0];
+  if (!b) return json({ error: "Booking not found" }, 404);
+
+  // Resend: Stripe emails the same invoice again.
+  if (input.resend) {
+    if (!isAdmin) return json({ error: "invalid admin key" }, 401);
+    if (!b.stripe_invoice_id || b.stripe_invoice_id === "pending") return json({ error: "No invoice to resend yet." }, 400);
+    if (b.paid_at) return json({ error: "This invoice is already paid." }, 400);
+    try {
+      const inv = await stripe("POST", "/invoices/" + encodeURIComponent(b.stripe_invoice_id) + "/send");
+      await patchBooking(id, "", { invoice_sent_at: new Date().toISOString(), invoice_error: null });
+      return json({ ok: true, resent: true, invoice_url: inv.hosted_invoice_url, invoice_id: inv.id });
+    } catch (e) {
+      return json({ error: (e as Error).message }, 502);
+    }
+  }
+
+  if (!isAdmin && !b.job_finished_at) return json({ error: "Job isn't finished yet." }, 400);
+  if (b.stripe_invoice_id) {
+    return json({ ok: true, already: true, invoice_url: b.invoice_url, invoice_id: b.stripe_invoice_id });
+  }
+  const cents = amountCents(b.total);
+  if (!cents) return json({ ok: false, skipped: "No amount on this booking to invoice." }, isAdmin ? 400 : 200);
+  if (!b.email) return json({ ok: false, skipped: "No email on this booking." }, isAdmin ? 400 : 200);
+
+  // Claim it. Only one caller gets the row back.
+  const claimed = await patchBooking(id, "&stripe_invoice_id=is.null", { stripe_invoice_id: "pending", invoice_error: null });
+  if (!claimed?.length) return json({ ok: true, already: true });
+
+  let draft: { id: string } | null = null;
+  let finalized = false;
+  try {
+    const name = [b.first_name, b.last_name].filter(Boolean).join(" ");
+    const when = b.date || b.date_iso || "";
+    const pkg = b.package || "Window cleaning";
+
+    // 1. Customer: reuse one with this email, or create one.
+    const found = await stripe("GET", "/customers?limit=1&email=" + encodeURIComponent(b.email));
+    const customer = found?.data?.[0]?.id ??
+      (await stripe("POST", "/customers", { email: b.email, name, phone: b.phone || "", "metadata[booking_id]": id })).id;
+
+    // 2. Draft invoice. The line item is attached to it by id (step 3), so
+    //    Stripe's "exclude pending items" default can't leave it at $0.
+    draft = await stripe("POST", "/invoices", {
+      customer,
+      collection_method: "send_invoice",
+      days_until_due: String(DAYS_UNTIL_DUE),
+      auto_advance: "false",
+      description: "Thanks for choosing Suds Monkey! Questions? Call or text (405) 882-2277.",
+      "metadata[booking_id]": id,
+    });
+
+    // 3. The line: package, date and add-ons.
+    const addOns = String(b.add_ons || "").trim();
+    await stripe("POST", "/invoiceitems", {
+      customer,
+      invoice: draft.id,
+      amount: String(cents),
+      currency: "usd",
+      description: pkg + (when ? " — " + when : "") + (addOns && addOns !== "None" ? " (add-ons: " + addOns + ")" : ""),
+      "metadata[booking_id]": id,
+    });
+
+    // 4. Finalize, 5. send.
+    await stripe("POST", "/invoices/" + draft.id + "/finalize", {});
+    finalized = true;
+    const sent = await stripe("POST", "/invoices/" + draft.id + "/send");
+
+    await patchBooking(id, "", {
+      stripe_invoice_id: sent.id,
+      invoice_url: sent.hosted_invoice_url,
+      invoice_sent_at: new Date().toISOString(),
+      invoice_error: null,
+    });
+    return json({ ok: true, invoice_url: sent.hosted_invoice_url, invoice_id: sent.id });
+  } catch (e) {
+    const msg = (e as Error).message;
+    // A draft that never got finalized is thrown away so it can't be sent by
+    // mistake from the Stripe dashboard. A finalized one is kept: it's real.
+    if (draft && !finalized) await stripe("DELETE", "/invoices/" + draft.id).catch(() => {});
+    if (draft && finalized) {
+      // Finalized but the send failed: keep the invoice on the booking so
+      // admin's Resend can send it, rather than making a second one.
+      const inv = await stripe("GET", "/invoices/" + draft.id).catch(() => null);
+      await patchBooking(id, "", {
+        stripe_invoice_id: draft.id, invoice_url: inv?.hosted_invoice_url ?? null, invoice_error: msg,
+      }).catch(() => {});
+      return json({ error: msg + " (the invoice was made; tap Resend to send it)" }, 502);
+    }
+    // Free the claim so it can be tried again from admin.
+    await patchBooking(id, "&stripe_invoice_id=eq.pending", { stripe_invoice_id: null, invoice_error: msg }).catch(() => {});
+    return json({ error: msg }, 502);
+  }
+});

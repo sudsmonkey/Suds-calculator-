@@ -26,16 +26,17 @@ meta) parked until the design passes are done. Read it before touching `<head>`
 on any page, or before re-adding the city-name list that used to sit above the
 footer on `index.html`.
 
-`STRIPE-INVOICING.md` documents the "Send Invoice" feature on `admin.html`'s
-booking cards: the Supabase Edge Function it depends on (`send-invoice`,
-holds the live Stripe secret key server-side, deployed separately from this
-repo), the one-time setup steps, and the full function code. Read it before
-touching invoicing-related code in `admin.html` (the `sendInvoice()`
-function, `.invoice-actions`, `invoice_url`/`stripe_invoice_id` columns).
+`STRIPE-INVOICING.md` documents Stripe invoicing: when a pro taps Mark complete,
+`supabase/stripe.sql`'s trigger calls the `send-invoice` Edge Function, which bills
+`bookings.total` and saves the invoice on the booking; `stripe-webhook` sets `paid_at`
+(admin shows Paid ✓). Both functions' code is in `supabase/functions/`. Admin's
+Send/Resend go through the same function with the admin key; admin.html never
+writes invoice columns. Read it before touching `sendInvoice()`,
+`invoiceStateHtml()` or the invoice columns.
 
-`SECURITY-NOTES.md` holds a parked security audit (client-side keys, the
-hardcoded admin password) to revisit before Stripe invoicing goes live.
-Read it before changing `ADMIN_PASSWORD` or the Google Maps API key.
+`SECURITY-NOTES.md` holds a security audit (client-side keys, admin sign-in,
+open booking reads). Read it before changing admin sign-in or the Google Maps
+API key.
 
 `VENDOR-PORTAL.md` documents the Suds Monkey Network vendor portal
 (`portal.html`, `respond.html`, the pick-three flow in `calendar.html`,
@@ -135,7 +136,10 @@ Residential booking starts `LEAD_DAYS = 2` days out (calendar.html's pick list; 
 
 ### Admin auth
 
-Client-side only: `sessionStorage.getItem('suds_admin') === '1'`. Password constant is `ADMIN_PASSWORD` at the top of the `admin.html` script block.
+admin.html signs in with the network admin key (`network_settings.admin_key`), checked
+by `admin_check` (`supabase/stripe.sql`, falls back to `admin_pros`) and kept in
+`localStorage 'suds_network_admin_key'`. It also sets `suds_admin='1'`, which the public
+pages read only to skip funnel tracking.
 
 ## Critical constraint
 

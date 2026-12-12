@@ -21,5 +21,7 @@ from (values
   ('wizard-answers.sql',  exists (select 1 from information_schema.columns
                                   where table_name = 'bookings' and column_name = 'wizard_answers')),
   ('crew.sql',            exists (select 1 from information_schema.columns
-                                  where table_name = 'contractors' and column_name = 'work_type'))
+                                  where table_name = 'contractors' and column_name = 'work_type')),
+  ('stripe.sql',          exists (select 1 from pg_trigger where tgname = 'sm_auto_invoice')
+                          and exists (select 1 from pg_proc where proname = 'admin_check'))
 ) as t(patch, done);

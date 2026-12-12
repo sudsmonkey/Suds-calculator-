@@ -125,8 +125,7 @@ If #1 is the only approved pro, they can take any of the three times directly.
   in a folder named after the pro's id. Nothing on the website can read them.
   View them in Supabase → Storage → contractor-docs. Uploads are only accepted
   into the folder of a pro who is still onboarding.
-- The admin actions (`admin_*`) check the admin key, not `ADMIN_PASSWORD`,
-  because that password is visible in `admin.html`'s source.
+- The admin actions (`admin_*`) check the admin key, the same key admin.html signs in with.
 
 ## Not built yet
 

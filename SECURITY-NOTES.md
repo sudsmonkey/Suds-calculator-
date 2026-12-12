@@ -26,7 +26,20 @@ source could use it elsewhere and run up the Google Cloud bill on this
 account. **Action:** confirm both restrictions are set in Google Cloud
 Console — two-minute check.
 
-## 3. Admin password — real risk, revisit before invoicing goes live
+## 3. Admin password — fixed Dec 2026
+
+admin.html now signs in with the network admin key, checked by the database
+(`admin_check` in `supabase/stripe.sql`). `ADMIN_PASSWORD` is gone, and
+send-invoice only takes the admin key (or a job a pro just finished).
+What's still open:
+
+- **anon can read every booking** (names, phones, emails, addresses) with
+  the public site key, and admin.html still edits bookings with it, so anon
+  can likely update them too (that includes `paid_at` and the invoice
+  columns). The fix is moving admin's booking reads and edits into
+  `admin_*` functions that take the key, then tightening RLS.
+
+The old notes, for history:
 
 `ADMIN_PASSWORD = 'Lux13lux31'` in `admin.html`, hardcoded in plaintext,
 visible to anyone who views source on the live site or browses this public
