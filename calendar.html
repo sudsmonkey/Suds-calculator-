@@ -870,6 +870,7 @@
   // offered to the pros, who accept one of the three (portal.html). Consult
   // links keep the month grid + single time above.
   const pickMode = !isConsult;
+  const LEAD_DAYS = 2;   // earliest residential booking: today + 2 days (keep in sync with calculator.html's pill)
   const PICK_LABELS = ['Preferred', 'Alt 1', 'Alt 2'];
   // Platform hours (Oklahoma time, Monday-Friday). The pro's 2-hour confirm
   // window only counts down inside them -- must match _sm_hours_open/_sm_hours_close and
@@ -935,9 +936,11 @@
   async function initPickMode() {
     document.body.classList.add('pick-mode');
     const list = document.getElementById('dayList');
-    // Starts tomorrow: no same-day jobs in this flow (the pro still needs
-    // up to 2 hours to confirm, plus drive time).
-    const start = new Date(today); start.setDate(start.getDate() + 1);
+    // Customers can book from LEAD_DAYS out (2 = the day after tomorrow; the
+    // package cards' "next available" pill in calculator.html uses the same
+    // number). Never same-day: the pro still needs up to 2 hours to confirm,
+    // plus drive time. Admin can still book from tomorrow.
+    const start = new Date(today); start.setDate(start.getDate() + (isAdmin ? 1 : LEAD_DAYS));
     const end = isAdmin ? new Date(today.getFullYear(), today.getMonth(), today.getDate() + 60) : maxDate;
     const taken = new Set();
     try {

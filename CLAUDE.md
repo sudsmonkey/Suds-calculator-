@@ -125,7 +125,9 @@ column is missing, the pages put the answers in `notes` instead.
 
 `SLOTS = ['8:00 AM', '1:00 PM']` — defined as a constant in both `calendar.html` and `admin.html`. Saturdays are 8 AM only and Sundays are closed: `slotsFor(dateStr)` in calendar.html and admin.html, mirrored in calculator.html's availability pill, portal.html's suggest-times picker and `portal_decline` (`supabase/saturday-slots.sql`). A date is "full" when taken slot count ≥ `slotsFor(date).length`. Commercial consults stay weekdays only.
 
-Both `bookings.date_iso` and `blocked_slots.date` are queried and merged to determine availability. The `slotHour()` helper in `index.html`'s availability IIFE converts slot strings to 24h integers; today's slots require 1-hour notice (current hour + 1 > slot hour → hidden).
+Both `bookings.date_iso` and `blocked_slots.date` are queried and merged to determine availability.
+
+Residential booking starts `LEAD_DAYS = 2` days out (calendar.html's pick list; admin can still book from tomorrow), and a slot also has to start after the pros' 2-business-hour confirm deadline (`confirmDeadline` / `slotTooSoon`). calculator.html's "next available" pill on the package cards uses the same two rules (its own copies, keep them in sync). The `slotHour()` helper in `index.html`'s availability IIFE converts slot strings to 24h integers; today's slots require 1-hour notice (current hour + 1 > slot hour → hidden).
 
 ### Calendar rendering pattern
 

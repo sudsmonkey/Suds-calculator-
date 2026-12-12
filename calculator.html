@@ -2200,6 +2200,29 @@ let currentPkg = null;
     const SB_KEY = 'sb_publishable_wVwjixnqqbFjjJqH7f9nhA_qHGpE4md';
     const SLOTS  = ['8:00 AM', '1:00 PM'];
     const PILL_IDS = ['avail-lemur', 'avail-gorilla', 'avail-silver', 'avail-storm'];
+    // Same rules as calendar.html's booking list, so the pill never shows a
+    // time the booking page won't offer: customers book from LEAD_DAYS out,
+    // and a slot also needs the pros' 2 business hours (8 AM-7 PM Oklahoma
+    // time, Mon-Fri) to end before it starts (confirmDeadline / slotTooSoon).
+    const LEAD_DAYS = 2;
+    const PLATFORM_TZ = 'America/Chicago', PLATFORM_OPEN = 8 * 60, PLATFORM_CLOSE = 19 * 60, CONFIRM_MINS = 120;
+    function platformNow() {
+      const parts = new Intl.DateTimeFormat('en-US', { timeZone: PLATFORM_TZ, hour: 'numeric', minute: 'numeric', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date());
+      const get = t => (parts.find(p => p.type === t) || {}).value;
+      return { mins: Number(get('hour')) * 60 + Number(get('minute')), dow: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday')) };
+    }
+    function confirmDeadline() {
+      const now = platformNow();
+      let day = 0, t = now.mins, left = CONFIRM_MINS;
+      const dow = () => (now.dow + day) % 7;
+      for (;;) {
+        if (dow() === 0 || dow() === 6) { day++; t = PLATFORM_OPEN; continue; }
+        if (t < PLATFORM_OPEN) t = PLATFORM_OPEN;
+        if (t >= PLATFORM_CLOSE) { day++; t = PLATFORM_OPEN; continue; }
+        if (t + left <= PLATFORM_CLOSE) return { day: day, mins: t + left };
+        left -= PLATFORM_CLOSE - t; day++; t = PLATFORM_OPEN;
+      }
+    }
 
     function pad(n) { return String(n).padStart(2,'0'); }
     function isoDate(d) { return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
@@ -2234,9 +2257,10 @@ let currentPkg = null;
     async function loadAvailability() {
       try {
         const today = new Date(); today.setHours(0,0,0,0);
-        // Look across the next 45 open days (Monday-Saturday; Saturday is 8 AM only)
+        // Look across the next 45 open days (Monday-Saturday; Saturday is 8 AM only),
+        // starting LEAD_DAYS out.
         const dates = [];
-        const d = new Date(today);
+        const d = new Date(today); d.setDate(d.getDate() + LEAD_DAYS);
         while (dates.length < 45) {
           const dow = d.getDay();
           if (dow !== 0) dates.push(isoDate(d));
@@ -2260,16 +2284,15 @@ let currentPkg = null;
         booked.forEach(r  => { if (r.date_iso) { taken[r.date_iso] = taken[r.date_iso] || new Set(); taken[r.date_iso].add(r.time); } });
         blocked.forEach(r => { if (r.date)     { taken[r.date]     = taken[r.date]     || new Set(); taken[r.date].add(r.time);     } });
 
-        const now = new Date();
-        const currentHour = now.getHours() + now.getMinutes() / 60;
-        const todayStr = isoDate(new Date());
+        const dl = confirmDeadline();
 
         for (const dateStr of dates) {
           const takenToday = taken[dateStr] || new Set();
           const daySlots   = new Date(dateStr + 'T12:00:00').getDay() === 6 ? ['8:00 AM'] : SLOTS;
           const openSlots  = daySlots.filter(s => {
             if (takenToday.has(s)) return false;
-            if (dateStr === todayStr && currentHour + 1 > slotHour(s)) return false;
+            const daysOut = Math.round((new Date(dateStr + 'T00:00:00') - today) / 86400000);
+            if (daysOut < dl.day || (daysOut === dl.day && slotHour(s) * 60 <= dl.mins)) return false;
             return true;
           });
           if (openSlots.length > 0) {
