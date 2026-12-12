@@ -741,6 +741,8 @@ body.game-open .barrel-pin { position: static; }
 }
 .testi-name { font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 900; color: var(--dark); }
 /* Start-your-quote card: sits in the reviews stack in place of a third review. */
+.start-zone { padding: 10px 0 36px; }
+@media (min-width: 900px) { .start-zone { padding-top: 14px; } }
 .start-card { border: 1.5px solid #F0A9A5; box-shadow: 0 2px 14px rgba(245,110,100,0.10); }
 .start-title { font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 900; color: var(--dark); line-height: 1.2; }
 .start-sub { font-size: 14px; color: var(--mid); margin: 4px 0 14px; }
@@ -1197,7 +1199,7 @@ body.game-open .barrel-pin { position: static; }
     </div>
 
     <!-- Residential review snap-ins -->
-    <div style="padding: 28px 0 36px;">
+    <div style="padding: 28px 0 0;">
       <div class="section-tag" style="margin-bottom:14px;">What homeowners say</div>
       <div class="testi-grid">
         <div class="testi-card">
@@ -1210,6 +1212,14 @@ body.game-open .barrel-pin { position: static; }
           <div class="testi-quote">"Levi just left our house, and our windows look better than new! We’ve been here three years and never had them professionally cleaned, but we won’t be waiting another 3 years to bring Levi back. Thanks for the great job completed!!"</div>
           <div class="testi-name">Eric</div>
         </div>
+      </div>
+    </div>
+    </div><!-- /.pkg-zone -->
+
+    <!-- Outside .pkg-zone so the package pin ends here: this card pushes the
+         mini cards up and off instead of sliding underneath them. -->
+    <div class="start-zone">
+      <div class="testi-grid">
         <!-- Start-your-quote card (Dec 2026): the calculator's first question,
              answered here. Taps open calculator.html?stories=N, which picks
              that answer and moves on to Screens (1.5 lands on the bonus-room
@@ -1226,7 +1236,6 @@ body.game-open .barrel-pin { position: static; }
         </div>
       </div>
     </div>
-    </div><!-- /.pkg-zone -->
 
     <!-- Wrapping div, desktop-only layout hook: pairs the pitch with its own
          CTA+gallery side by side at >=1024px (.glass-pair-photo). Doesn't
