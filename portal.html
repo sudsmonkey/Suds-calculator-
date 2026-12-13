@@ -400,13 +400,17 @@
       return true;
     } catch (e) {
       code = null;
-      store(CODE_KEY, null);
+      // Only forget the saved code when the server says it's wrong. A weak
+      // signal or a slow start used to wipe it too, so pros had to type it
+      // again next time; now it stays saved and filled in.
+      if (/invalid access code/i.test(e.message)) store(CODE_KEY, null);
+      else $('codeInput').value = c;
       $('appView').style.display = 'none';
       $('loginView').style.display = 'block';
       const err = $('loginErr');
       err.textContent = /invalid access code/i.test(e.message) ? 'That code didn\'t work. Check it and try again.' :
         /portal_me|function/i.test(e.message) ? 'The portal isn\'t switched on yet. Ask Suds Monkey to finish setup.' :
-        'Couldn\'t connect. Check your signal and try again.';
+        'Couldn\'t connect. Check your signal and tap Log in.';
       err.classList.add('show');
       return false;
     }
