@@ -17,6 +17,10 @@
 <meta name="twitter:description" content="Get an instant window cleaning quote for your Oklahoma City home. Adjust square footage and add-ons to see your price in seconds.">
 <meta name="twitter:image" content="https://sudsmonkey.github.io/Suds-calculator-/web/img-truck.jpg">
 <style>
+  /* Soft crossfade between pages, in browsers that support it; others just load as usual */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; }
+  @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
   @import url('https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&family=Barlow+Condensed:ital,wght@1,800&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -470,6 +474,9 @@
   }
   .checkout-card.visible { display: block; }
   .checkout-btn.btn-animate { animation: selectFlip 1.0s ease; }
+  /* Book Now: a quick press, then off to the calendar */
+  .checkout-btn.btn-press { animation: btnPress 0.3s ease; }
+  @keyframes btnPress { 0% { transform: scale(1); } 40% { transform: scale(0.95); } 100% { transform: scale(1); } }
   @keyframes slideUp {
     from { opacity: 0; transform: translateY(30px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -2076,8 +2083,11 @@
   function goToCalendar() {
     if (!currentPkg) return;
     const bookBtn = document.getElementById('bookNowBtn');
-    bounceBtn(bookBtn);
+    bookBtn.classList.remove('btn-press');
+    void bookBtn.offsetWidth;
+    bookBtn.classList.add('btn-press');
     bookBtn.addEventListener('animationend', () => {
+      bookBtn.classList.remove('btn-press');
       proceedToCalendar(false, false);
     }, { once: true });
   }

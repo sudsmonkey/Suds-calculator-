@@ -18,6 +18,10 @@
 <meta name="twitter:image" content="https://sudsmonkey.github.io/Suds-calculator-/web/img-truck.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
+  /* Soft crossfade between pages, in browsers that support it; others just load as usual */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; }
+  @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
   :root {
     --orange: #F56E64;
     --orangeborder: #F0A9A5;
