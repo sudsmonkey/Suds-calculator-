@@ -4,7 +4,10 @@
 // emails the customer a payment link. The Stripe secret key lives only here,
 // as an Edge Function secret, and never reaches the browser.
 //
-// Body: { booking_id, key?, resend? }
+// Body: { booking_id, key?, resend? }  or  { work_id, key, resend? }
+//
+//   * work_id: a manual job Levi does himself (admin's blocked_work list).
+//     Admin key only. Amount from blocked_work.amount, invoice saved there.
 //
 //   * From admin.html: `key` is the network admin key. Any booking can be
 //     invoiced, and `resend: true` re-sends an invoice already out.
@@ -59,8 +62,24 @@ async function db(path: string, init: RequestInit = {}) {
   if (!res.ok) throw new Error((body && body.message) || "Database error " + res.status);
   return body;
 }
+// bookings, or blocked_work for a manual job (set per request below).
+let TABLE = "bookings";
 const patchBooking = (id: string, filter: string, fields: Record<string, unknown>) =>
-  db("bookings?id=eq." + encodeURIComponent(id) + filter, { method: "PATCH", body: JSON.stringify(fields) });
+  db(TABLE + "?id=eq." + encodeURIComponent(id) + filter, { method: "PATCH", body: JSON.stringify(fields) });
+
+// The invoice line. With an invoice line item Levi typed (manual jobs), that
+// is the line, like "Lemur" is on a website booking. Otherwise: package,
+// date and add-ons. Never the pro's notes.
+function lineText(pkg: string, when: string, addOns: string, desc: string) {
+  const own = String(desc || "").trim().replace(/\s+/g, " ").slice(0, 300);
+  if (own) return own;
+  return pkg + (when ? " — " + when : "") +
+    (addOns && addOns !== "None" ? " (add-ons: " + addOns + ")" : "");
+}
+const prettyDate = (iso: string) => {
+  const d = new Date(iso + "T12:00:00Z");
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+};
 
 // ── Stripe REST ──────────────────────────────────────────────
 async function stripe(method: string, path: string, params?: Record<string, string>) {
@@ -86,10 +105,13 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!STRIPE_SECRET_KEY) return json({ error: "Stripe isn't set up yet (add the STRIPE_SECRET_KEY secret)." }, 500);
 
-  let input: { booking_id?: string; key?: string; resend?: boolean };
+  let input: { booking_id?: string; work_id?: string; key?: string; resend?: boolean };
   try { input = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
-  const id = String(input.booking_id ?? "");
+  const isWork = !!input.work_id;
+  TABLE = isWork ? "blocked_work" : "bookings";
+  const id = String((isWork ? input.work_id : input.booking_id) ?? "");
   if (!id) return json({ error: "booking_id is required" }, 400);
+  if (isWork && !input.key) return json({ error: "invalid admin key" }, 401);
 
   // Admin key check, compared like the SQL side (_sm_norm_code).
   let isAdmin = false;
@@ -100,9 +122,17 @@ Deno.serve(async (req) => {
     isAdmin = true;
   }
 
-  const rows = await db("bookings?id=eq." + encodeURIComponent(id) + "&select=*");
-  const b = rows?.[0];
-  if (!b) return json({ error: "Booking not found" }, 404);
+  const rows = await db(TABLE + "?id=eq." + encodeURIComponent(id) + "&select=*");
+  const raw = rows?.[0];
+  if (!raw) return json({ error: "Booking not found" }, 404);
+  // A manual job, put in the same shape as a booking.
+  const b = isWork ? {
+    ...raw,
+    first_name: raw.name, last_name: "", total: String(raw.amount ?? ""),
+    date: raw.date ? prettyDate(String(raw.date)) : "",
+    package: raw.job_type === "commercial" ? "Commercial window cleaning" : "Residential window cleaning",
+    add_ons: "", job_finished_at: null,
+  } : raw;
 
   // Resend: Stripe emails the same invoice again.
   if (input.resend) {
@@ -140,7 +170,7 @@ Deno.serve(async (req) => {
     // 1. Customer: reuse one with this email, or create one.
     const found = await stripe("GET", "/customers?limit=1&email=" + encodeURIComponent(b.email));
     const customer = found?.data?.[0]?.id ??
-      (await stripe("POST", "/customers", { email: b.email, name, phone: b.phone || "", "metadata[booking_id]": id })).id;
+      (await stripe("POST", "/customers", { email: b.email, name, phone: b.phone || "", [isWork ? "metadata[work_id]" : "metadata[booking_id]"]: id })).id;
 
     // 2. Draft invoice. The line item is attached to it by id (step 3), so
     //    Stripe's "exclude pending items" default can't leave it at $0.
@@ -150,7 +180,7 @@ Deno.serve(async (req) => {
       due_date: String(Math.floor(Date.now() / 1000) + DUE_IN_SECONDS),
       auto_advance: "false",
       description: "Due upon completion of service. Thanks for choosing Suds Monkey! Questions? Call or text (405) 882-2277.",
-      "metadata[booking_id]": id,
+      [isWork ? "metadata[work_id]" : "metadata[booking_id]"]: id,
     });
 
     // 3. The line: package, date and add-ons.
@@ -160,8 +190,8 @@ Deno.serve(async (req) => {
       invoice: draft.id,
       amount: String(cents),
       currency: "usd",
-      description: pkg + (when ? " — " + when : "") + (addOns && addOns !== "None" ? " (add-ons: " + addOns + ")" : ""),
-      "metadata[booking_id]": id,
+      description: lineText(pkg, when, addOns, b.invoice_desc),
+      [isWork ? "metadata[work_id]" : "metadata[booking_id]"]: id,
     });
 
     // 4. Finalize, 5. send.

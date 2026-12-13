@@ -4,7 +4,9 @@
 -- Paste into Supabase -> SQL Editor -> Run. Safe to run more than once.
 -- Run after supabase/vendor-portal.sql and supabase/pro-pay.sql.
 --
---  * Phone, email, address, Residential/Commercial and a description on manual jobs
+--  * Phone, email, address, Residential/Commercial, notes for the pro and an
+--    invoice description on manual jobs, plus Stripe invoice columns so a job
+--    Levi does himself can be invoiced from admin (send-invoice, work_id).
 --    (blocked_work).
 --  * Send to a pro: admin_send_job makes a real booking for the job and
 --    offers it to the pro you pick, with the pay you typed in (bookings.
@@ -22,10 +24,18 @@ alter table public.blocked_work add column if not exists phone text;
 alter table public.blocked_work add column if not exists email text;
 alter table public.blocked_work add column if not exists address text;
 alter table public.blocked_work add column if not exists job_type text;
-alter table public.blocked_work add column if not exists notes text;
+alter table public.blocked_work add column if not exists notes text;           -- private: for the pro / Levi
+alter table public.blocked_work add column if not exists invoice_desc text;    -- printed on the customer's invoice
+-- Stripe invoices for jobs Levi does himself (send-invoice with work_id).
+alter table public.blocked_work add column if not exists invoice_url       text;
+alter table public.blocked_work add column if not exists stripe_invoice_id text;
+alter table public.blocked_work add column if not exists invoice_sent_at   timestamptz;
+alter table public.blocked_work add column if not exists invoice_error     text;
+alter table public.blocked_work add column if not exists paid_at           timestamptz;
 
 alter table public.bookings add column if not exists price_adjusted boolean not null default false;
 alter table public.bookings add column if not exists pro_payout numeric;
+alter table public.bookings add column if not exists invoice_desc text;     -- extra words on the invoice line
 
 create or replace function public._sm_set_total(p_booking_id text, p_total numeric) returns json
   language plpgsql security definer set search_path = public as $$
@@ -184,6 +194,7 @@ begin
 end $$;
 
 drop function if exists public.admin_send_job(text, uuid, text, text, text, text, text, date, text, numeric, numeric);
+drop function if exists public.admin_send_job(text, uuid, text, text, text, text, text, date, text, numeric, numeric, text);
 
 -- Send a manual job to a pro. The booking is made as 'sending' (so the
 -- new-booking trigger doesn't offer it to the top-ranked pro), the picked
@@ -191,7 +202,7 @@ drop function if exists public.admin_send_job(text, uuid, text, text, text, text
 create or replace function public.admin_send_job(
   p_key text, p_pro uuid, p_name text, p_phone text, p_email text, p_address text,
   p_job_type text, p_date date, p_time text, p_price numeric, p_payout numeric,
-  p_notes text default null
+  p_notes text default null, p_invoice_desc text default null
 ) returns json
   language plpgsql security definer set search_path = public as $$
 declare
@@ -224,13 +235,14 @@ begin
   dlabel := to_char(p_date, 'FMDay, FMMonth FMDD, YYYY');
 
   insert into bookings (first_name, last_name, email, phone, address, package, total, date, date_iso, time,
-                        status, pick_options, base_total, price_adjusted, pro_payout, notes)
+                        status, pick_options, base_total, price_adjusted, pro_payout, notes, invoice_desc)
   values (first, last, nullif(trim(p_email), ''), nullif(trim(p_phone), ''), nullif(trim(p_address), ''),
-          case when p_job_type = 'commercial' then 'Commercial job' else 'Residential job' end,
+          case when p_job_type = 'commercial' then 'Commercial window cleaning' else 'Residential window cleaning' end,
           label, dlabel, p_date, ttime, 'sending',
           jsonb_build_array(jsonb_build_object('date_iso', p_date::text, 'time', ttime, 'date', dlabel,
                                                'price', p_price, 'rush', 0)),
-          p_price, true, p_payout, nullif(trim(coalesce(p_notes, '')), ''))
+          p_price, true, p_payout, nullif(trim(coalesce(p_notes, '')), ''),
+          nullif(trim(coalesce(p_invoice_desc, '')), ''))
   returning * into b;
 
   -- The booking holds the slot now; a block on the same slot would stop the
@@ -244,4 +256,4 @@ begin
 
   return json_build_object('ok', true, 'booking_id', b.id, 'pro', pro.name);
 end $$;
-grant execute on function public.admin_send_job(text, uuid, text, text, text, text, text, date, text, numeric, numeric, text) to anon;
+grant execute on function public.admin_send_job(text, uuid, text, text, text, text, text, date, text, numeric, numeric, text, text) to anon;

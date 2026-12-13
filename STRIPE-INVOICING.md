@@ -83,3 +83,13 @@ Resend on those.
 - Nothing happens on Mark complete: check `select * from net._http_response order by created desc limit 5;`
   (pg_net's log) and the send-invoice logs.
 - Paid ✓ never shows: Stripe → Webhooks → the endpoint → recent deliveries.
+
+## Manual jobs
+
+Jobs Levi enters himself (admin's "What's the time for?" list, `blocked_work`)
+get a Send Invoice button too: `send-invoice` with `{ work_id, key }` (admin key
+only, never automatic). The invoice line is the job's "Invoice line item"
+(`invoice_desc`) when one was typed, else "Residential/Commercial window
+cleaning — date". The same `invoice_desc` is used on jobs sent to a pro
+(`bookings.invoice_desc`). Pro notes never go on an invoice. Recurring copies
+(Mark Complete → + Monthly etc.) don't carry the old invoice over.

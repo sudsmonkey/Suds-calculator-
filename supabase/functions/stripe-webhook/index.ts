@@ -59,21 +59,28 @@ Deno.serve(async (req) => {
     const paidAt = inv.status_transitions?.paid_at
       ? new Date(inv.status_transitions.paid_at * 1000).toISOString()
       : new Date().toISOString();
-    const res = await fetch(
-      SUPABASE_URL + "/rest/v1/bookings?stripe_invoice_id=eq." + encodeURIComponent(String(inv.id ?? "")) + "&paid_at=is.null",
-      {
-        method: "PATCH",
-        headers: {
-          apikey: SERVICE_KEY,
-          Authorization: "Bearer " + SERVICE_KEY,
-          "Content-Type": "application/json",
+    // A website booking, or a manual job Levi invoiced from admin
+    // (blocked_work). Only the one holding this invoice id matches.
+    for (const table of ["bookings", "blocked_work"]) {
+      const res = await fetch(
+        SUPABASE_URL + "/rest/v1/" + table + "?stripe_invoice_id=eq." + encodeURIComponent(String(inv.id ?? "")) + "&paid_at=is.null",
+        {
+          method: "PATCH",
+          headers: {
+            apikey: SERVICE_KEY,
+            Authorization: "Bearer " + SERVICE_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ paid_at: paidAt }),
         },
-        body: JSON.stringify({ paid_at: paidAt }),
-      },
-    );
-    // A non-2xx makes Stripe retry later, which is what we want if the
-    // database hiccuped.
-    if (!res.ok) return new Response("Database error " + res.status, { status: 500 });
+      );
+      // A non-2xx makes Stripe retry later, which is what we want if the
+      // database hiccuped. (blocked_work without the invoice columns yet
+      // answers 400: nothing there to mark.)
+      if (!res.ok && !(table === "blocked_work" && res.status === 400)) {
+        return new Response("Database error " + res.status, { status: 500 });
+      }
+    }
   }
 
   return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
