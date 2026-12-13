@@ -4,7 +4,7 @@
 -- Paste into Supabase -> SQL Editor -> Run. Safe to run more than once.
 -- Run after supabase/vendor-portal.sql and supabase/pro-pay.sql.
 --
---  * Phone, email, address and Residential/Commercial on manual jobs
+--  * Phone, email, address, Residential/Commercial and a description on manual jobs
 --    (blocked_work).
 --  * Send to a pro: admin_send_job makes a real booking for the job and
 --    offers it to the pro you pick, with the pay you typed in (bookings.
@@ -22,6 +22,7 @@ alter table public.blocked_work add column if not exists phone text;
 alter table public.blocked_work add column if not exists email text;
 alter table public.blocked_work add column if not exists address text;
 alter table public.blocked_work add column if not exists job_type text;
+alter table public.blocked_work add column if not exists notes text;
 
 alter table public.bookings add column if not exists price_adjusted boolean not null default false;
 alter table public.bookings add column if not exists pro_payout numeric;
@@ -182,12 +183,15 @@ begin
   return result;
 end $$;
 
+drop function if exists public.admin_send_job(text, uuid, text, text, text, text, text, date, text, numeric, numeric);
+
 -- Send a manual job to a pro. The booking is made as 'sending' (so the
 -- new-booking trigger doesn't offer it to the top-ranked pro), the picked
 -- pro gets the offer, then it's opened as a normal 'pending' booking.
 create or replace function public.admin_send_job(
   p_key text, p_pro uuid, p_name text, p_phone text, p_email text, p_address text,
-  p_job_type text, p_date date, p_time text, p_price numeric, p_payout numeric
+  p_job_type text, p_date date, p_time text, p_price numeric, p_payout numeric,
+  p_notes text default null
 ) returns json
   language plpgsql security definer set search_path = public as $$
 declare
@@ -220,13 +224,13 @@ begin
   dlabel := to_char(p_date, 'FMDay, FMMonth FMDD, YYYY');
 
   insert into bookings (first_name, last_name, email, phone, address, package, total, date, date_iso, time,
-                        status, pick_options, base_total, price_adjusted, pro_payout)
+                        status, pick_options, base_total, price_adjusted, pro_payout, notes)
   values (first, last, nullif(trim(p_email), ''), nullif(trim(p_phone), ''), nullif(trim(p_address), ''),
           case when p_job_type = 'commercial' then 'Commercial job' else 'Residential job' end,
           label, dlabel, p_date, ttime, 'sending',
           jsonb_build_array(jsonb_build_object('date_iso', p_date::text, 'time', ttime, 'date', dlabel,
                                                'price', p_price, 'rush', 0)),
-          p_price, true, p_payout)
+          p_price, true, p_payout, nullif(trim(coalesce(p_notes, '')), ''))
   returning * into b;
 
   -- The booking holds the slot now; a block on the same slot would stop the
@@ -240,4 +244,4 @@ begin
 
   return json_build_object('ok', true, 'booking_id', b.id, 'pro', pro.name);
 end $$;
-grant execute on function public.admin_send_job(text, uuid, text, text, text, text, text, date, text, numeric, numeric) to anon;
+grant execute on function public.admin_send_job(text, uuid, text, text, text, text, text, date, text, numeric, numeric, text) to anon;

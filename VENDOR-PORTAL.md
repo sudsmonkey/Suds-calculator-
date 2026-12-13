@@ -169,7 +169,7 @@ complete, and not once an invoice has gone out.
 ## Manual jobs and Send to a pro
 
 Admin's Block Slots tab → "What's the time for?" → Job takes the customer's
-name, phone, email, address, Residential/Commercial, date, time and price
+name, phone, email, address, Residential/Commercial, an optional description (`notes`; the pro sees it on a sent job), date, time and price
 (`supabase/manual-jobs.sql` adds the columns to `blocked_work`). The manual
 card on Bookings shows them with tap-to-call, text, email and map links.
 

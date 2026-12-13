@@ -688,6 +688,10 @@
           <label for="workAddress">Address</label>
           <input type="text" id="workAddress" placeholder="123 Main St, Edmond" autocomplete="off">
         </div>
+        <div class="field-row">
+          <label for="workNotes">Description (optional)</label>
+          <textarea id="workNotes" placeholder="Outside only, 2 stories, gate code 1234…"></textarea>
+        </div>
       </div>
       <div class="field-inline">
         <div class="field-row" style="flex:1;">
@@ -2013,7 +2017,7 @@
     return { id: String(r.id), type: r.kind === 'none' ? 'none' : 'job',
              name: r.name || '', date: r.date || '', time: r.time || '',
              amount: Number(r.amount) || 0, endDate: r.end_date || '',
-             phone: r.phone || '', email: r.email || '', address: r.address || '', jobType: r.job_type || '' };
+             phone: r.phone || '', email: r.email || '', address: r.address || '', jobType: r.job_type || '', notes: r.notes || '' };
   }
   // end_date is only included when a range was actually entered, so a plain
   // single-day entry never touches that column -- keeps this working on
@@ -2028,6 +2032,7 @@
       if (e.email)   row.email = e.email;
       if (e.address) row.address = e.address;
       if (e.jobType) row.job_type = e.jobType;
+      if (e.notes)   row.notes = e.notes;
     }
     return row;
   }
@@ -2193,9 +2198,10 @@
     try {
       const r = await prosRpc('admin_send_job', {
         p_pro: document.getElementById('workSendTo').value, p_name: f.name, p_phone: f.phone, p_email: f.email,
-        p_address: f.address, p_job_type: f.jobType, p_date: f.date, p_time: f.time, p_price: f.amount, p_payout: payout
+        p_address: f.address, p_job_type: f.jobType, p_date: f.date, p_time: f.time, p_price: f.amount, p_payout: payout,
+        p_notes: f.notes || null
       });
-      ['workName','workTime','workAmount','workPhone','workEmail','workAddress','workPayout'].forEach(id => document.getElementById(id).value = '');
+      ['workName','workTime','workAmount','workPhone','workEmail','workAddress','workNotes','workPayout'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('workJobRes').checked = true;
       document.getElementById('workSendTo').value = '';
       syncWorkForm();
@@ -2224,12 +2230,13 @@
     const email   = document.getElementById('workEmail').value.trim();
     const address = document.getElementById('workAddress').value.trim();
     const jobType = document.getElementById('workJobCom').checked ? 'commercial' : 'residential';
+    const notes   = document.getElementById('workNotes').value.trim();
 
     if (!name) { status.className = 'status-msg err'; status.textContent = isJob ? 'Add a name first.' : 'Say what the time is for.'; return; }
     if (!date) { status.className = 'status-msg err'; status.textContent = 'Pick a date first.'; return; }
     if (endDate && endDate < date) { status.className = 'status-msg err'; status.textContent = 'The "through" date is before the start date.'; return; }
     if (isJob && document.getElementById('workSendTo').value) {
-      return sendWorkToPro({ name, date, time, amount, phone, email, address, jobType }, status);
+      return sendWorkToPro({ name, date, time, amount, phone, email, address, jobType, notes }, status);
     }
 
     // Backdating a job (the calendar allows picking a past date for exactly
@@ -2239,7 +2246,7 @@
     const isBackdatedJob = isJob && date < todayIso;
 
     const entry = { type: isJob ? 'job' : 'none', name, date, endDate: endDate || '', time, amount: isJob ? amount : 0 };
-    if (isJob) Object.assign(entry, { phone, email, address, jobType });
+    if (isJob) Object.assign(entry, { phone, email, address, jobType, notes });
     if (isBackdatedJob) entry.completed = true;
     let savedRow = null;
 
@@ -2259,9 +2266,9 @@
               '<div style="font-size:11px; color:var(--mid); margin-top:6px;">Run it in Supabase → SQL Editor, then try again.</div>';
             return;
           }
-          if (isJob && res.status === 400 && /phone|email|address|job_type/i.test(bodyText)) {
+          if (isJob && res.status === 400 && /phone|email|address|job_type|notes/i.test(bodyText)) {
             status.className = 'status-msg err';
-            status.innerHTML = 'Phone, email, address and Residential/Commercial need a quick database update first. ' +
+            status.innerHTML = 'Phone, email, address, Residential/Commercial and the description need a quick database update first. ' +
               'Run <code>supabase/manual-jobs.sql</code> in Supabase → SQL Editor, then tap Add to List again.';
             return;
           }
@@ -2296,6 +2303,7 @@
     document.getElementById('workPhone').value = '';
     document.getElementById('workEmail').value = '';
     document.getElementById('workAddress').value = '';
+    document.getElementById('workNotes').value = '';
     document.getElementById('workJobRes').checked = true;
     workRangeAnchor = null;
     updateWorkDateHint();
@@ -2362,7 +2370,7 @@
 
     const nextRow = { date: nextDate, time: row.time || null, name: row.name, kind: row.kind,
                        amount: row.amount || 0, completed: false, tentative: true };
-    ['phone', 'email', 'address', 'job_type'].forEach(k => { if (row[k]) nextRow[k] = row[k]; });
+    ['phone', 'email', 'address', 'job_type', 'notes'].forEach(k => { if (row[k]) nextRow[k] = row[k]; });
     if (nextEndDate) nextRow.end_date = nextEndDate;
 
     try {
@@ -2693,7 +2701,8 @@
       id: r.id, _manual: true, completed: !!r.completed, priceAdjusted: !!r.price_adjusted, tentative: !!r.tentative,
       first_name: r.name, date_iso: r.date, endDate: r.end_date || '', date: prettyDateRange(r.date, r.end_date),
       time: r.time || '', rawAmount: Number(r.amount) || 0, total: r.amount ? money(Number(r.amount)) : '',
-      phone: r.phone || '', email: r.email || '', address: r.address || '', jobType: r.job_type || ''
+      phone: r.phone || '', email: r.email || '', address: r.address || '', jobType: r.job_type || '',
+      notes: r.notes || ''
     };
   }
 
@@ -2974,6 +2983,7 @@
           ${b.phone ? `<div class="booking-row">📞 ${telLink(b.phone)}${smsLink(b.phone)}</div>` : ''}
           ${b.email ? `<div class="booking-row">✉️ ${mailLink(b.email)}</div>` : ''}
           ${b.address ? `<div class="booking-row">📍 ${mapLink(b.address)}</div>` : ''}
+          ${b.notes ? `<div class="booking-row">💬 ${esc(b.notes)}</div>` : ''}
           ${b.jobType ? `<div class="booking-package">${b.jobType === 'commercial' ? 'Commercial' : 'Residential'}</div>` : ''}
           <span class="total-actions" data-id="${esc(b.id)}" data-amount="${esc(String(b.rawAmount || 0))}">
             <div class="booking-total" style="cursor:pointer;" onclick="startEditTotalManual(this)">${esc(b.total || money(0))}${b.priceAdjusted ? ' *' : ''}</div>

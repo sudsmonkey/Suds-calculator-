@@ -28,6 +28,6 @@ from (values
   ('photos-optional.sql', exists (select 1 from pg_proc where proname = 'portal_complete'
                                   and pg_get_functiondef(oid) not like '%at least one after photo%')),
   ('manual-jobs.sql',     exists (select 1 from information_schema.columns
-                                  where table_name = 'blocked_work' and column_name = 'job_type')
+                                  where table_name = 'blocked_work' and column_name = 'notes')
                           and exists (select 1 from pg_proc where proname = 'admin_send_job'))
 ) as t(patch, done);
