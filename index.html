@@ -2138,10 +2138,13 @@ function startConsult(type, btn) {
   var DEMO_JOBS = ['Texas Tech Football Stadium', 'Downtown OKC High-Rise'];
   var DEMO_SPORTS = ['Thunder vs Spurs 112-98 (W)', 'OU 24, Texas 17 - 3rd Qtr'];
 
+  // Sports is hidden until a real scores feed is wired up (mock scores
+  // would look fake). Flip to true to bring it back.
+  var SHOW_SPORTS = false;
   var CATEGORIES = [
-    { label: 'Jobs In Progress', items: DEMO_JOBS },
-    { label: 'Sports', items: DEMO_SPORTS }
+    { label: 'Jobs In Progress', items: DEMO_JOBS }
   ];
+  if (SHOW_SPORTS) CATEGORIES.push({ label: 'Sports', items: DEMO_SPORTS });
 
   function startTicker(){
     var bar = document.getElementById('jobsTicker');
@@ -2171,7 +2174,7 @@ function startConsult(type, btn) {
         catIndex = (catIndex + 1) % CATEGORIES.length;
         itemIndex = 0;
         var nextCat = CATEGORIES[catIndex];
-        slide(labelEl, nextCat.label);
+        if (CATEGORIES.length > 1) slide(labelEl, nextCat.label);
         slide(textEl, nextCat.items[0]);
       } else {
         shownCount++;
