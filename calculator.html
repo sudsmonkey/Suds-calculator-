@@ -347,7 +347,6 @@
      them. border-box, so the padding narrows the cards without moving the row. */
   .packages { display: flex; flex-direction: column; gap: 36px; width: 100%; max-width: 500px; padding: 0 14px; }
   .pkg { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: transform 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; }
-  .pkg:hover { transform: translateY(-2px); }
   .pkg.selected { }
 
   /* Storm Package — coral hero, everything else identical */
@@ -545,7 +544,6 @@
   .game-btn { display: none; margin-top: 16px; }
   @media (min-width: 900px) {
     body { padding: 56px 32px 90px; zoom: 0.9; }
-    .pkg:hover { transform: none; }
     .packages-wrap { position: relative; width: 100%; max-width: 100%; display: flex; align-items: stretch; gap: 20px; }
     .pkg-arrow-left { left: 300px; }
     .packages {
