@@ -113,6 +113,7 @@ alter table public.bookings add column if not exists status text;            -- 
 alter table public.bookings add column if not exists pick_options jsonb;
 alter table public.bookings add column if not exists price_adjusted boolean not null default false;  -- Levi changed the price in admin     -- [{date_iso, time, date, price, rush}, x3], preferred first
 alter table public.bookings add column if not exists base_total numeric;     -- package + add-ons
+alter table public.bookings add column if not exists pro_payout numeric;     -- set pay for the pro (admin's Send to a pro); null = their rate
 alter table public.bookings add column if not exists accepted_notified boolean not null default false;
 -- Ranked offers / counters (section 7)
 alter table public.bookings add column if not exists pro_deadline timestamptz;           -- the pros' shared 2 hours end here
@@ -399,7 +400,9 @@ begin
   if coalesce(b.price_adjusted, false) then
     adj  := nullif(regexp_replace(coalesce(b.total, ''), '[^0-9.]', '', 'g'), '')::numeric;
   end if;
-  if adj is not null then
+  if b.pro_payout is not null then
+    pay  := b.pro_payout;                     -- a set pay from admin's Send to a pro
+  elsif adj is not null then
     rush := least(coalesce((p_opt->>'rush')::numeric, 0), adj);
     pay  := round((adj - rush) * coalesce(rate, 0.70) + rush * _sm_rush_pro_share(), 2);
   else
@@ -701,7 +704,7 @@ begin
       -- Contact details only once the pro has the job.
       case when o.status = 'accepted' then b.last_name end as last_name,
       case when o.status = 'accepted' then b.phone end     as phone,
-      (select json_agg(opt || jsonb_build_object('payout', _sm_payout(opt, c.payout_rate)) order by ord)
+      (select json_agg(opt || jsonb_build_object('payout', coalesce(b.pro_payout, _sm_payout(opt, c.payout_rate))) order by ord)
          from jsonb_array_elements(b.pick_options) with ordinality as e(opt, ord)) as options,
       (select json_agg(opt || jsonb_build_object('payout', _sm_payout(opt, c.payout_rate)) order by ord)
          from jsonb_array_elements(case when b.status = 'countered' then b.counter_options end) with ordinality as e(opt, ord)) as counter_priced,

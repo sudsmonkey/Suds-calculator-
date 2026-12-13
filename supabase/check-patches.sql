@@ -26,5 +26,8 @@ from (values
                           and exists (select 1 from pg_proc where proname = 'admin_check')),
   ('pro-pay.sql',         exists (select 1 from pg_proc where proname = 'portal_remove_screen_charge')),
   ('photos-optional.sql', exists (select 1 from pg_proc where proname = 'portal_complete'
-                                  and pg_get_functiondef(oid) not like '%at least one after photo%'))
+                                  and pg_get_functiondef(oid) not like '%at least one after photo%')),
+  ('manual-jobs.sql',     exists (select 1 from information_schema.columns
+                                  where table_name = 'blocked_work' and column_name = 'job_type')
+                          and exists (select 1 from pg_proc where proname = 'admin_send_job'))
 ) as t(patch, done);

@@ -17,6 +17,7 @@
 -- ============================================================================
 
 alter table public.bookings add column if not exists price_adjusted boolean not null default false;
+alter table public.bookings add column if not exists pro_payout numeric;
 
 -- Save a new price on a booking and work the accepted pro's pay out again
 -- from it. Shared by admin_set_total and portal_remove_screen_charge.
@@ -53,9 +54,13 @@ begin
        where e->>'date_iso' = b.date_iso::text and e->>'time' = b.time
        limit 1;
     end if;
-    rush := least(coalesce((opt->>'rush')::numeric, 0), p_total);
-    select payout_rate into rate from contractors where id = o.contractor_id;
-    pay := round((p_total - rush) * coalesce(rate, 0.70) + rush * _sm_rush_pro_share(), 2);
+    if b.pro_payout is not null then
+      pay := b.pro_payout;                    -- a set pay stays put when the price changes
+    else
+      rush := least(coalesce((opt->>'rush')::numeric, 0), p_total);
+      select payout_rate into rate from contractors where id = o.contractor_id;
+      pay := round((p_total - rush) * coalesce(rate, 0.70) + rush * _sm_rush_pro_share(), 2);
+    end if;
     update job_offers set payout = pay where id = o.id;
   end if;
 
@@ -91,7 +96,9 @@ begin
   if coalesce(b.price_adjusted, false) then
     adj  := nullif(regexp_replace(coalesce(b.total, ''), '[^0-9.]', '', 'g'), '')::numeric;
   end if;
-  if adj is not null then
+  if b.pro_payout is not null then
+    pay  := b.pro_payout;                     -- a set pay from admin's Send to a pro
+  elsif adj is not null then
     rush := least(coalesce((p_opt->>'rush')::numeric, 0), adj);
     pay  := round((adj - rush) * coalesce(rate, 0.70) + rush * _sm_rush_pro_share(), 2);
   else

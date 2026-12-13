@@ -165,3 +165,21 @@ Remove charge"; after an "Are you sure?" it calls
 "Screen charge: removed" to the quote answers. Only once, before Mark
 complete, and not once an invoice has gone out.
 
+
+## Manual jobs and Send to a pro
+
+Admin's Block Slots tab → "What's the time for?" → Job takes the customer's
+name, phone, email, address, Residential/Commercial, date, time and price
+(`supabase/manual-jobs.sql` adds the columns to `blocked_work`). The manual
+card on Bookings shows them with tap-to-call, text, email and map links.
+
+"Send to a pro" picks an approved pro and a set **Pro's pay** (a dollar
+amount, not their percentage). Instead of a `blocked_work` row it calls
+`admin_send_job`, which makes a real `bookings` row (package "Residential
+job" / "Commercial job", one pick option, `price_adjusted`, `pro_payout`) and
+offers it to that pro only, then opens it as `pending`. It's a normal job from
+there: offer email, accept in the portal, customer emails if there's an email,
+Stripe invoice for the price on Mark complete. If the pro passes or runs out
+of time, it goes down the pro list like any booking, then "no pro".
+`bookings.pro_payout` wins in `_sm_assign`, `_sm_set_total` (a price change
+keeps the set pay) and the portal's offer card. Multi-day jobs can't be sent.
