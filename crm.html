@@ -60,9 +60,7 @@
   .tile { position: relative; background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius);
     padding: 22px 10px 18px; text-align: center; cursor: pointer; }
   .tile:active { background: var(--light); }
-  .tile-icon { font-size: 30px; line-height: 1; position: relative; display: inline-block; }
-  .tile-icon::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--mint);
-    opacity: .45; left: -6px; top: 6px; z-index: -1; }
+  .tile-icon { width: 56px; height: 56px; display: block; margin: 0 auto; }
   .tile-label { font-size: 15px; font-weight: 900; margin-top: 10px; }
   .tile-sub { font-size: 12px; color: var(--mid); margin-top: 2px; }
   .tile-badge { position: absolute; top: 10px; right: 12px; color: var(--orange); font-weight: 900; font-size: 14px; }
@@ -459,13 +457,13 @@
     const due = jobs.filter(INV.due).length;
     const upcoming = jobs.filter(j => !j.completed && j.date >= todayIso()).length;
     const tiles = [
-      ['invoices', '🧾', 'Invoices', money(jobs.filter(INV.due).reduce((s, j) => s + j.amount, 0)) + ' due', due],
-      ['customers', '👤', 'Customers', customers.length + ' total', 0],
-      ['schedule', '📅', 'Schedule', upcoming + ' upcoming', 0]
+      ['invoices', 'invoices', 'Invoices', money(jobs.filter(INV.due).reduce((s, j) => s + j.amount, 0)) + ' due', due],
+      ['customers', 'customers', 'Customers', customers.length + ' total', 0],
+      ['schedule', 'schedule', 'Schedule', upcoming + ' upcoming', 0]
     ];
     document.getElementById('tiles').innerHTML = tiles.map(([v, icon, label, sub, n]) =>
       `<div class="tile" onclick="go('${v}')">${n ? `<span class="tile-badge">${n}</span>` : ''}
-        <div class="tile-icon">${icon}</div><div class="tile-label">${label}</div><div class="tile-sub">${esc(sub)}</div></div>`).join('');
+        <img class="tile-icon" src="icons/${icon}.svg" alt=""><div class="tile-label">${label}</div><div class="tile-sub">${esc(sub)}</div></div>`).join('');
   }
 
   // ── Invoices ──
