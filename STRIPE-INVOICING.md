@@ -16,7 +16,10 @@ send an invoice by hand (**Send Invoice**) or send it again (**Resend**).
 
 Booking columns: `stripe_invoice_id` (`'pending'` while one is being made),
 `invoice_url`, `invoice_sent_at`, `invoice_error` (last failure, shown on the
-card), `paid_at`.
+card), `paid_at`. `invoice_number` and `invoice_pdf` (`supabase/invoice-number.sql`,
+on bookings and blocked_work) are saved by send-invoice in a separate step that
+can't fail an invoice; crm.html shows them and calls `{ backfill: true, key }`
+once per load to fill them in on older invoices.
 
 ## Rules (in send-invoice)
 

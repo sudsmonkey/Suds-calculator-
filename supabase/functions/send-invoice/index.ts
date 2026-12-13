@@ -5,6 +5,11 @@
 // as an Edge Function secret, and never reaches the browser.
 //
 // Body: { booking_id, key?, resend? }  or  { work_id, key, resend? }
+//        or { backfill: true, key }
+//
+//   * backfill: admin key only. Fills invoice_number / invoice_pdf (from
+//     Stripe) on up to 50 invoiced rows that don't have them yet. crm.html
+//     calls it when it sees invoices without a number.
 //
 //   * work_id: a manual job Levi does himself (admin's blocked_work list).
 //     Admin key only. Amount from blocked_work.amount, invoice saved there.
@@ -66,6 +71,14 @@ async function db(path: string, init: RequestInit = {}) {
 let TABLE = "bookings";
 const patchBooking = (id: string, filter: string, fields: Record<string, unknown>) =>
   db(TABLE + "?id=eq." + encodeURIComponent(id) + filter, { method: "PATCH", body: JSON.stringify(fields) });
+// Invoice number and PDF link, saved on their own so a database that hasn't
+// run supabase/invoice-number.sql yet still invoices normally.
+const saveExtras = (id: string, inv: { number?: string; invoice_pdf?: string } | null, table = TABLE) =>
+  inv && (inv.number || inv.invoice_pdf)
+    ? db(table + "?id=eq." + encodeURIComponent(id), {
+        method: "PATCH", body: JSON.stringify({ invoice_number: inv.number ?? null, invoice_pdf: inv.invoice_pdf ?? null }),
+      }).catch(() => null)
+    : Promise.resolve(null);
 
 // The invoice line. With an invoice line item Levi typed (manual jobs), that
 // is the line, like "Lemur" is on a website booking. Otherwise: package,
@@ -105,8 +118,25 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!STRIPE_SECRET_KEY) return json({ error: "Stripe isn't set up yet (add the STRIPE_SECRET_KEY secret)." }, 500);
 
-  let input: { booking_id?: string; work_id?: string; key?: string; resend?: boolean };
+  let input: { booking_id?: string; work_id?: string; key?: string; resend?: boolean; backfill?: boolean };
   try { input = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
+
+  if (input.backfill) {
+    const s = await db("network_settings?id=eq.1&select=admin_key");
+    const real = normKey(s?.[0]?.admin_key);
+    if (!real || real.length < 12 || normKey(input.key) !== real) return json({ error: "invalid admin key" }, 401);
+    let filled = 0;
+    for (const table of ["bookings", "blocked_work"]) {
+      const rows = await db(table + "?select=id,stripe_invoice_id&stripe_invoice_id=not.is.null" +
+        "&stripe_invoice_id=neq.pending&invoice_number=is.null&limit=50").catch(() => null);
+      for (const r of rows ?? []) {
+        const inv = await stripe("GET", "/invoices/" + encodeURIComponent(r.stripe_invoice_id)).catch(() => null);
+        if (await saveExtras(String(r.id), inv, table)) filled++;
+      }
+    }
+    return json({ ok: true, filled });
+  }
+
   const isWork = !!input.work_id;
   TABLE = isWork ? "blocked_work" : "bookings";
   const id = String((isWork ? input.work_id : input.booking_id) ?? "");
@@ -142,6 +172,7 @@ Deno.serve(async (req) => {
     try {
       const inv = await stripe("POST", "/invoices/" + encodeURIComponent(b.stripe_invoice_id) + "/send");
       await patchBooking(id, "", { invoice_sent_at: new Date().toISOString(), invoice_error: null });
+      await saveExtras(id, inv);
       return json({ ok: true, resent: true, invoice_url: inv.hosted_invoice_url, invoice_id: inv.id });
     } catch (e) {
       return json({ error: (e as Error).message }, 502);
@@ -205,6 +236,7 @@ Deno.serve(async (req) => {
       invoice_sent_at: new Date().toISOString(),
       invoice_error: null,
     });
+    await saveExtras(id, sent);
     return json({ ok: true, invoice_url: sent.hosted_invoice_url, invoice_id: sent.id });
   } catch (e) {
     const msg = (e as Error).message;
@@ -218,6 +250,7 @@ Deno.serve(async (req) => {
       await patchBooking(id, "", {
         stripe_invoice_id: draft.id, invoice_url: inv?.hosted_invoice_url ?? null, invoice_error: msg,
       }).catch(() => {});
+      await saveExtras(id, inv);
       return json({ error: msg + " (the invoice was made; tap Resend to send it)" }, 502);
     }
     // Free the claim so it can be tried again from admin.

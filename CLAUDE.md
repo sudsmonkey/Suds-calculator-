@@ -88,7 +88,8 @@ admin.html on purpose: new CRM features go there, not into admin. Same admin-key
 (`suds_network_admin_key`). It reads `bookings` and `blocked_work` jobs, groups customers by
 email, then phone, then name, and sends/resends invoices through `send-invoice` exactly like
 admin (never writes invoice columns). Invoices: ALL / DUE / PAID totals, list grouped by job date;
-DUE includes finished jobs not invoiced yet. Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
+DUE includes finished jobs not invoiced yet. Each invoice shows Stripe's number with View and PDF links
+(`invoice_number` / `invoice_pdf`, `supabase/invoice-number.sql`). Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
 Not linked from any public page; `noindex`.
 
 ## Architecture
