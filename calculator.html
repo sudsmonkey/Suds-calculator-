@@ -1492,7 +1492,7 @@
   // Lands a section under the fixed chrome. How much chrome is in the way
   // depends on where we land: while the hero is still stuck it covers the band
   // under the header; past .hero-zone only the header is left.
-  function advanceTo(id) {
+  function advanceTo(id, slowMs) {
     const el = document.getElementById(id);
     if (!el) return;
     setTimeout(() => {
@@ -1507,8 +1507,25 @@
         const zoneBottom = zone.getBoundingClientRect().bottom + window.scrollY;
         if (y <= zoneBottom - heroH - navH) y = elTop - navH - heroH - 16;
       }
-      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      if (slowMs) softScrollTo(Math.max(0, y), slowMs);
+      else window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
     }, 60);
+  }
+  // Slow, eased scroll (the browser's 'smooth' is quick and fixed). Stops if the
+  // person scrolls or touches the page themselves.
+  function softScrollTo(target, ms) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { window.scrollTo(0, target); return; }
+    const start = window.scrollY, dist = target - start, t0 = performance.now();
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    ['wheel', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, stop, { once: true, passive: true }));
+    const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    (function step(now) {
+      if (stopped) return;
+      const t = Math.min(1, (now - t0) / ms);
+      window.scrollTo(0, start + dist * ease(t));
+      if (t < 1) requestAnimationFrame(step);
+    })(t0);
   }
   function calibrateGoBack() {
     const PREV = {'1b':'1','2':'1','2b':'2','3':'2','3b':'3','3c':'3','4':'3c','5':'4','6':'5','6b':'6','Storm':'5','Quote':'3c'};
@@ -1799,7 +1816,7 @@
     closeCalibrateOverlay();
     // The packages appear at the bottom of the flow, so go to them rather than
     // jumping back to the top of the page.
-    requestAnimationFrame(() => advanceTo('pkgSection'));
+    requestAnimationFrame(() => advanceTo('pkgSection', 1600));
     try {
       sessionStorage.setItem('suds_cal', JSON.stringify({
         stories: selectedStories,
