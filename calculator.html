@@ -2247,7 +2247,7 @@ let currentPkg = null;
         const el = document.getElementById(id);
         if (!el) return;
         const state = isToday ? 'soon' : 'open';
-        el.className = 'avail-pill ' + state + (id === 'avail-silver' ? ' coral' : '');
+        el.className = 'avail-pill ' + state;
         el.innerHTML = '<div class="avail-dot"></div><div class="avail-text">' + text + '</div>';
       });
     }
