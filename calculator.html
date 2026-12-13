@@ -20,6 +20,7 @@
   @import url('https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&family=Barlow+Condensed:ital,wght@1,800&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
+    --card-cream: #FBF4E6; /* door hanger cream */
     --orange: #F56E64; --orangelight: #F6ECDE; --orangeborder: #F56E64;
     --mint: #9ED9C0; --cream: #FDF9F5;
     /* Cap gradient on the package cards. Neutral grey rather than mint, which
@@ -345,14 +346,14 @@
   /* Inset a touch so the cards sit slightly narrower than the coral band above
      them. border-box, so the padding narrows the cards without moving the row. */
   .packages { display: flex; flex-direction: column; gap: 36px; width: 100%; max-width: 500px; padding: 0 14px; }
-  .pkg { background: var(--cream); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 6px 22px rgba(100,30,22,0.22); transition: transform 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; }
-  .pkg:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(100,30,22,0.30); }
+  .pkg { background: var(--card-cream); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: transform 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; }
+  .pkg:hover { transform: translateY(-2px); }
   .pkg.selected { }
 
   /* Storm Package — coral hero, everything else identical */
-  .pkg.pkg-storm .pkg-hero { background: var(--cream); }
+  .pkg.pkg-storm .pkg-hero { background: var(--card-cream); }
 
-  .pkg-hero { background: var(--cream); padding: 8px 24px 10px; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .pkg-hero { background: var(--card-cream); padding: 8px 24px 10px; display: flex; flex-direction: column; align-items: center; position: relative; }
   .pkg-badge { position: absolute; top: 12px; right: 14px; font-size: 12px; font-weight: 700; color: var(--orange); }
 
   /* Animal circle */
