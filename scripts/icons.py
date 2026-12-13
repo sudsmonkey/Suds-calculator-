@@ -78,12 +78,11 @@ ICONS['reports'] = f'''
 <path d="M6 25c9-1.5 18-6.5 28-16M28.5 8.5h5.5V14" {ml(W + .4)}/>'''
 
 ICONS['routes'] = f'''
-<path d="M5 28l9-3 10 3 10-3 9 3v13l-9-3-10 3-10-3-9 3z" fill="{K}" {SO}/>
-<path d="M24 28.5v12.5l10-3V25.5z" fill="{M}" opacity=".7"/>
-<path d="M14 25v13M24 28v13M34 25v13" {S}/>
-<path d="M5 28l9-3 10 3 10-3 9 3v13l-9-3-10 3-10-3-9 3z" {S}/>
-<path d="M24 4a8 8 0 0 1 8 8c0 6-8 14-8 14s-8-8-8-14a8 8 0 0 1 8-8z" {fs(F)}/>
-<circle cx="24" cy="12" r="3" fill="{K}"/>'''
+<path d="M5 12l12-4 14 4 12-4v28l-12 4-14-4-12 4z" fill="{K}" {SO}/>
+<path d="M31 12v28l12-4V8z" fill="{M}" opacity=".7"/>
+<path d="M17 8v28M31 12v28" {S}/>
+<path d="M5 12l12-4 14 4 12-4v28l-12 4-14-4-12 4z" {S}/>
+<path d="M10 31c3-4 6-4 9-2s6 1 8-4 5-9 10-9" fill="none" stroke="{F}" stroke-width="{W + .4}" stroke-linecap="round" stroke-dasharray="0.1 4"/>'''
 
 ICONS['marketing'] = f'''
 <path d="M12 29l3 10.5a1.8 1.8 0 0 0 3.4-1L16.5 29" fill="{F}" fill-opacity=".35" {SO}/>
@@ -91,14 +90,19 @@ ICONS['marketing'] = f'''
 <path d="M12 18H8.5A3.5 3.5 0 0 0 5 21.5v4A3.5 3.5 0 0 0 8.5 29H12z" {S}/>
 <path d="M37 16l4-3.5M38.5 23.5h5M37 31l4 3.5" {ml(W + .3)}/>'''
 
+# Referrals is drawn small and scaled up 1.22, so its lines are thinned to match.
+Sr = S.replace(f'stroke-width="{W}"', f'stroke-width="{W/1.22:.2f}"')
+SOr = Sr[len('fill="none" '):]
 ICONS['referrals'] = f'''
-<path d="M1.5 25l7-8 6 5.5-7 8z" fill="{M}" {SO}/>
-<path d="M46.5 25l-7-8-6 5.5 7 8z" fill="{M}" {SO}/>
-<path d="M14.5 22.5l10.5 11c1.6 1.6 4 1.6 5.5 0l6.5-6.5" fill="{K}" {SO}/>
-<path d="M33.5 22.5l-5.5-5h-6.5l-7.5 6.8c-1.1 1-.9 2.8.5 3.4 1.8.8 3.6.3 5-1l3-2.7 9 8.5" fill="{K}" {SO}/>
-<path d="M14.5 22.5l4-4h3" {S}/>
-<circle cx="17.5" cy="30" r="2.6" fill="{K}" {SO}/><circle cx="21" cy="33.5" r="2.6" fill="{K}" {SO}/>
-<circle cx="24.8" cy="36.6" r="2.6" fill="{K}" {SO}/>'''
+<g transform="translate(24 27) scale(1.22) translate(-24 -27.5)">
+<path d="M4 25l6-7 5 4.5-6 7z" fill="{M}" {SOr}/>
+<path d="M44 25l-6-7-5 4.5 6 7z" fill="{M}" {SOr}/>
+<path d="M14.5 22.5l10.5 11c1.6 1.6 4 1.6 5.5 0l6.5-6.5" fill="{K}" {SOr}/>
+<path d="M33.5 22.5l-5.5-5h-6.5l-7.5 6.8c-1.1 1-.9 2.8.5 3.4 1.8.8 3.6.3 5-1l3-2.7 9 8.5" fill="{K}" {SOr}/>
+<path d="M14.5 22.5l4-4h3" {Sr}/>
+<circle cx="17.5" cy="30" r="2.6" fill="{K}" {SOr}/><circle cx="21" cy="33.5" r="2.6" fill="{K}" {SOr}/>
+<circle cx="24.8" cy="36.6" r="2.6" fill="{K}" {SOr}/>
+</g>'''
 
 ICONS['services'] = f'''
 <path d="M24 24l19 8.5-19 8.5-19-8.5z" fill="{M}" {SO}/>

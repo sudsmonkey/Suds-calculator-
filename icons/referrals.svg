@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><path d="M1.5 25l7-8 6 5.5-7 8z" fill="#9ED9C0" stroke="#A6382E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M46.5 25l-7-8-6 5.5 7 8z" fill="#9ED9C0" stroke="#A6382E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M14.5 22.5l10.5 11c1.6 1.6 4 1.6 5.5 0l6.5-6.5" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M33.5 22.5l-5.5-5h-6.5l-7.5 6.8c-1.1 1-.9 2.8.5 3.4 1.8.8 3.6.3 5-1l3-2.7 9 8.5" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M14.5 22.5l4-4h3" fill="none" stroke="#A6382E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="17.5" cy="30" r="2.6" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="33.5" r="2.6" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="24.8" cy="36.6" r="2.6" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><g transform="translate(24 27) scale(1.22) translate(-24 -27.5)">
+<path d="M4 25l6-7 5 4.5-6 7z" fill="#9ED9C0" stroke="#A6382E" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M44 25l-6-7-5 4.5 6 7z" fill="#9ED9C0" stroke="#A6382E" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M14.5 22.5l10.5 11c1.6 1.6 4 1.6 5.5 0l6.5-6.5" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M33.5 22.5l-5.5-5h-6.5l-7.5 6.8c-1.1 1-.9 2.8.5 3.4 1.8.8 3.6.3 5-1l3-2.7 9 8.5" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M14.5 22.5l4-4h3" fill="none" stroke="#A6382E" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="17.5" cy="30" r="2.6" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="33.5" r="2.6" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="24.8" cy="36.6" r="2.6" fill="#FFFFFF" stroke="#A6382E" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg>
