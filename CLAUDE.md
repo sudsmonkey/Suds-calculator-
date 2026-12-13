@@ -83,7 +83,8 @@ straight to the Storm Package skips the sq-ft slider) — what's verified so
 far and the open ambiguity in what's actually wrong. Read it before
 touching `selectStormQ`, `selectHistoric`, or `enterStormMode`.
 
-`crm.html` is the standalone CRM (a home tile grid, then Invoices, Customers and Schedule screens, laid out after Levi's old invoicing app), kept separate from
+`crm.html` is the standalone CRM (a home tile grid: Customers, Invoices, and Quotes / Reports / Team as "Coming soon"
+placeholders; a Schedule screen at `#schedule`, off the grid for now; laid out after Levi's old invoicing app), kept separate from
 admin.html on purpose: new CRM features go there, not into admin. Same admin-key sign-in
 (`suds_network_admin_key`). It reads `bookings` and `blocked_work` jobs, groups customers by
 email, then phone, then name, and sends/resends invoices through `send-invoice` exactly like

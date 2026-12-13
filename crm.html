@@ -63,6 +63,9 @@
   .tile-icon { width: 60px; height: 60px; display: block; margin: 0 auto; }
   .tile-label { font-size: 15px; font-weight: 900; margin-top: 10px; }
   .tile-sub { font-size: 12px; color: var(--mid); margin-top: 2px; }
+  .tile.soon { cursor: default; }
+  .tile.soon .tile-icon { opacity: .55; }
+  .tile.soon:active { background: var(--white); }
   .tile-badge { position: absolute; top: 10px; right: 12px; color: var(--orange); font-weight: 900; font-size: 14px; }
 
   /* Invoices: ALL / DUE / PAID */
@@ -456,13 +459,17 @@
     document.getElementById('todayLine').textContent = money(dayTotal) + ' (' + today.length + ' job' + (today.length === 1 ? '' : 's') + ' today)';
     const due = jobs.filter(INV.due).length;
     const upcoming = jobs.filter(j => !j.completed && j.date >= todayIso()).length;
+    // Home tiles. A tile with no screen yet (view null) shows "Coming soon".
+    // The Schedule screen still works at crm.html#schedule; it's just off the home grid for now.
     const tiles = [
-      ['invoices', 'invoices', 'Invoices', money(jobs.filter(INV.due).reduce((s, j) => s + j.amount, 0)) + ' due', due],
       ['customers', 'customers', 'Customers', customers.length + ' total', 0],
-      ['schedule', 'schedule', 'Schedule', upcoming + ' upcoming', 0]
+      ['invoices', 'invoices', 'Invoices', money(jobs.filter(INV.due).reduce((s, j) => s + j.amount, 0)) + ' due', due],
+      [null, 'quotes', 'Quotes', 'Coming soon', 0],
+      [null, 'reports', 'Reports', 'Coming soon', 0],
+      [null, 'team', 'Team', 'Coming soon', 0]
     ];
     document.getElementById('tiles').innerHTML = tiles.map(([v, icon, label, sub, n]) =>
-      `<div class="tile" onclick="go('${v}')">${n ? `<span class="tile-badge">${n}</span>` : ''}
+      `<div class="tile${v ? '' : ' soon'}"${v ? ` onclick="go('${v}')"` : ''}>${n ? `<span class="tile-badge">${n}</span>` : ''}
         <img class="tile-icon" src="icons/${icon}.svg" alt=""><div class="tile-label">${label}</div><div class="tile-sub">${esc(sub)}</div></div>`).join('');
   }
 
