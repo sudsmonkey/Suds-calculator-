@@ -60,7 +60,7 @@ then calls the `bright-endpoint` function with `{ type: 'lead', lead_id }`, whic
 emails the customer and Levi once per lead. Admin's Leads tab reads and updates them
 with the network admin key. Customer copy promises a reply "soon", never a set time.
 
-`faq.html` is the FAQ page (What to Expect, How You Can Help, 24 questions in
+`faq.html` is the FAQ page (What to Expect, How You Can Help, 25 questions in
 five groups). Its wording comes from the "FAQ / What to Expect and How to Help"
 Claude Doc; keep the `<details>` questions and the FAQPage JSON-LD in `<head>`
 in sync when editing. Linked from the menu on every page and index's footer.
@@ -170,4 +170,4 @@ Four packages in order: Lemur, Gorilla, Silverback Supreme, Silverback Storm.
 
 ## Availability pills (index.html)
 
-An IIFE at the bottom of the script fetches the next 45 weekdays from Supabase and finds the first open slot. It sets `.avail-pill.open` (mint) on lemur/gorilla/storm pill elements and `.avail-pill.open.coral` on the Silverback (`avail-silver`) pill. Pills are hidden on network error.
+An IIFE at the bottom of the script fetches the next 45 weekdays from Supabase and finds the first open slot. It sets `.avail-pill.open` (mint) on every package's pill, Silverback included (the `.coral` variant is no longer used). Pills are hidden on network error.

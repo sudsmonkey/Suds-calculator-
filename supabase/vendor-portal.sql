@@ -831,11 +831,9 @@ create or replace function public.portal_complete(p_code text, p_offer_id uuid, 
 declare
   c contractors := _sm_contractor(p_code);
 begin
-  if coalesce(array_length(p_photo_paths, 1), 0) = 0 then
-    raise exception 'Add at least one after photo.';
-  end if;
+  -- After photos are optional (Dec 2026).
   update job_offers
-     set completed_at = now(), photo_paths = p_photo_paths
+     set completed_at = now(), photo_paths = coalesce(p_photo_paths, '{}')
    where id = p_offer_id and contractor_id = c.id and status = 'accepted' and completed_at is null;
   if not found then raise exception 'This job can''t be marked complete.'; end if;
   update bookings set completed = true, job_finished_at = now()
