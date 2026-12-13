@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Suds Monkey — CRM</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #F56E64; --dark: #A6382E; --mint: #9ED9C0; --dark-mint: #3A8C6A;
+    --cream: #FDF9F5; --light: #F6ECDE; --ink: #3d3530; --mid: #7C7268;
+    --border: #E8DDD6; --white: #FFFFFF; --radius: 16px; --shadow: 0 2px 16px rgba(0,0,0,0.07);
+    --amber: #B7791F;
+  }
+  body.dark-mode {
+    --dark: #F0938A; --dark-mint: #7DCDA8; --cream: #1E1B18; --light: #33291F;
+    --ink: #F1EBE4; --mid: #B3A99E; --border: #3D362F; --white: #2A2521;
+    --shadow: 0 2px 16px rgba(0,0,0,0.35); --amber: #E0A84A; color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', sans-serif; background: var(--cream); min-height: 100vh; color: var(--ink); }
+  button { font-family: inherit; }
+  a { color: var(--orange); font-weight: 800; }
+
+  #loginGate { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+  #loginGate.hidden { display: none; }
+  #app { display: none; }
+  .login-card { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 32px 28px; max-width: 320px; width: 100%; text-align: center; }
+  .login-title { font-size: 18px; font-weight: 900; color: var(--dark); margin-bottom: 4px; }
+  .login-sub { font-size: 13px; color: var(--mid); margin-bottom: 20px; }
+  .login-card input { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    font: inherit; font-size: 15px; color: var(--ink); background: var(--white); text-align: center; margin-bottom: 12px; outline: none; }
+  .login-card input:focus { border-color: var(--orange); }
+  .btn { background: var(--orange); color: #fff; border: none; border-radius: 50px; padding: 12px 18px;
+    font-size: 15px; font-weight: 900; cursor: pointer; }
+  .btn:disabled { opacity: .6; }
+  .login-card .btn { width: 100%; }
+  .login-error { color: var(--orange); font-size: 13px; font-weight: 700; margin-top: 10px; display: none; }
+  .login-error.visible { display: block; }
+
+  .top-bar { background: var(--orange); padding: 14px 20px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .top-bar-title { color: #fff; font-size: 17px; font-weight: 900; }
+  .top-bar-sub { color: rgba(255,255,255,0.85); font-size: 12px; }
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+  .icon-btn { background: rgba(255,255,255,0.2); border: none; border-radius: 50%; width: 36px; height: 36px;
+    font-size: 16px; cursor: pointer; color: #fff; }
+
+  .tabs { display: flex; border-bottom: 1.5px solid var(--border); background: var(--white); position: sticky; top: 64px; z-index: 9; }
+  .tab { flex: 1; padding: 14px; text-align: center; font-size: 14px; font-weight: 900; color: var(--mid);
+    border-bottom: 3px solid transparent; cursor: pointer; }
+  .tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+
+  .panel { display: none; padding: 18px 16px 48px; max-width: 760px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px 14px; cursor: pointer; }
+  .stat.active { border-color: var(--orange); }
+  .stat-label { font-size: 11px; font-weight: 900; color: var(--mid); text-transform: uppercase; letter-spacing: .06em; }
+  .stat-value { font-size: 22px; font-weight: 900; color: var(--dark); margin-top: 2px; }
+  .stat-sub { font-size: 12px; color: var(--mid); }
+
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .search { flex: 1; min-width: 180px; border: 1.5px solid var(--border); border-radius: 50px; padding: 10px 16px;
+    font: inherit; font-size: 14px; color: var(--ink); background: var(--white); outline: none; }
+  .search:focus { border-color: var(--orange); }
+  select.search { flex: 0 0 auto; min-width: 0; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { border: 1.5px solid var(--border); background: var(--white); color: var(--mid); border-radius: 50px;
+    padding: 6px 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .chip.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+  .list { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); cursor: pointer; }
+  .row:first-child { border-top: none; }
+  .row:hover { background: var(--light); }
+  .row-main { flex: 1; min-width: 0; }
+  .row-title { font-weight: 900; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { font-size: 12px; color: var(--mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-right { text-align: right; flex-shrink: 0; }
+  .amount { font-weight: 900; font-size: 15px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--light); color: var(--dark);
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; flex-shrink: 0; }
+
+  .badge { display: inline-block; border-radius: 50px; padding: 2px 9px; font-size: 11px; font-weight: 900; margin-top: 3px; }
+  .b-paid { background: rgba(158,217,192,.35); color: var(--dark-mint); }
+  .b-unpaid { background: rgba(245,110,100,.15); color: var(--orange); }
+  .b-overdue { background: var(--orange); color: #fff; }
+  .b-pending { background: var(--light); color: var(--mid); }
+  .b-draft { background: rgba(183,121,31,.15); color: var(--amber); }
+  .b-none { background: var(--light); color: var(--mid); }
+
+  .empty { padding: 28px 16px; text-align: center; color: var(--mid); font-size: 14px; }
+  .notice { background: var(--light); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: var(--mid); margin-bottom: 12px; }
+
+  /* Detail sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 50; display: none; }
+  .sheet-bg.open { display: block; }
+  .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100%); background: var(--cream); z-index: 51;
+    transform: translateX(100%); transition: transform .2s ease; overflow-y: auto; }
+  .sheet.open { transform: none; }
+  .sheet-head { background: var(--white); border-bottom: 1.5px solid var(--border); padding: 16px 18px; display: flex;
+    gap: 12px; align-items: flex-start; position: sticky; top: 0; }
+  .sheet-head .row-title { white-space: normal; font-size: 18px; color: var(--dark); }
+  .close { margin-left: auto; background: var(--light); border: none; border-radius: 50%; width: 32px; height: 32px;
+    font-size: 16px; cursor: pointer; color: var(--ink); flex-shrink: 0; }
+  .sheet-body { padding: 16px 18px 40px; }
+  .section-label { font-size: 11px; font-weight: 900; color: var(--mid); letter-spacing: .08em; text-transform: uppercase; margin: 18px 0 8px; }
+  .section-label:first-child { margin-top: 0; }
+  .contact-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-btn { border: 1.5px solid var(--border); background: var(--white); color: var(--ink); border-radius: 50px;
+    padding: 8px 14px; font-size: 13px; font-weight: 900; cursor: pointer; text-decoration: none; }
+  .pill-btn.primary { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .pill-btn:disabled { opacity: .6; }
+  .kv { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 4px 14px; }
+  .kv div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .kv div:first-child { border-top: none; }
+  .kv span:first-child { color: var(--mid); }
+  .kv span:last-child { font-weight: 800; text-align: right; }
+  .job { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+  .job-top { display: flex; justify-content: space-between; gap: 10px; }
+  .job-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .err { color: var(--orange); font-size: 12px; font-weight: 700; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div id="loginGate">
+  <div class="login-card">
+    <div class="login-title">Suds Monkey CRM</div>
+    <div class="login-sub">Sign in with your network admin key</div>
+    <input type="password" id="loginKey" placeholder="Admin key" autocomplete="current-password">
+    <button class="btn" id="loginBtn" onclick="signIn()">Enter</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="top-bar">
+    <div>
+      <div class="top-bar-title">Suds Monkey CRM</div>
+      <div class="top-bar-sub" id="syncLabel">Loading…</div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="loadAll()" title="Refresh" aria-label="Refresh">↻</button>
+      <button class="icon-btn" id="darkToggle" onclick="toggleDark()" title="Dark mode" aria-label="Toggle dark mode">🌙</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="customers" onclick="switchTab('customers')">Customers</div>
+    <div class="tab" data-tab="invoices" onclick="switchTab('invoices')">Invoices</div>
+  </div>
+
+  <!-- Customers -->
+  <div class="panel active" id="panel-customers">
+    <div class="stats" id="custStats"></div>
+    <div class="toolbar">
+      <input class="search" id="custSearch" placeholder="Search name, email, phone, address" oninput="renderCustomers()">
+      <select class="search" id="custSort" onchange="renderCustomers()">
+        <option value="recent">Most recent job</option>
+        <option value="name">Name A–Z</option>
+        <option value="spent">Most spent</option>
+        <option value="owed">Owes the most</option>
+      </select>
+    </div>
+    <div class="list" id="custList"><div class="empty">Loading…</div></div>
+  </div>
+
+  <!-- Invoices -->
+  <div class="panel" id="panel-invoices">
+    <div class="stats" id="invStats"></div>
+    <div class="toolbar">
+      <input class="search" id="invSearch" placeholder="Search customer or package" oninput="renderInvoices()">
+    </div>
+    <div class="chips" id="invChips"></div>
+    <div class="list" id="invList"><div class="empty">Loading…</div></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+<script>
+  // Standalone CRM: customers and invoices, built from the same bookings and
+  // manual jobs (blocked_work) admin.html reads. Separate from admin on
+  // purpose. Never writes invoice columns: sending goes through the
+  // send-invoice Edge Function, same as admin (STRIPE-INVOICING.md).
+  const SUPABASE_URL = 'https://ykjkcegpwiqhpfcgkwro.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_wVwjixnqqbFjjJqH7f9nhA_qHGpE4md';
+  const KEY_STORE = 'suds_network_admin_key';   // shared with admin.html
+  const OVERDUE_DAYS = 14;                       // unpaid this long after sending = overdue
+
+  let jobs = [];        // every job, both sources, normalized
+  let customers = [];   // grouped from jobs
+  let invFilter = 'unpaid';
+
+  const sbHeaders = extra => Object.assign({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, extra || {});
+  const adminKey = () => { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const parseAmount = raw => { const n = parseFloat(String(raw || '').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
+  const money = n => '$' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const shortDate = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  const daysSince = d => d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400000) : null;
+  const digits = s => String(s || '').replace(/\D/g, '');
+
+  // ── Sign-in (same key and check as admin.html) ──
+  async function keyWorks(key) {
+    const call = fn => fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ p_key: key })
+    });
+    let res = await call('admin_check');
+    if (res.ok) return (await res.json()) === true;
+    if (res.status === 404) { res = await call('admin_pros'); return res.ok; }
+    throw new Error('HTTP ' + res.status);
+  }
+  async function signIn() {
+    const input = document.getElementById('loginKey'), err = document.getElementById('loginError'), btn = document.getElementById('loginBtn');
+    const key = input.value.trim(); if (!key) return;
+    err.classList.remove('visible'); btn.disabled = true; btn.textContent = 'Checking…';
+    let ok = false;
+    try { ok = await keyWorks(key); } catch (e) { err.textContent = 'Couldn\'t reach the server. Try again.'; err.classList.add('visible'); }
+    btn.disabled = false; btn.textContent = 'Enter';
+    if (ok) {
+      try { localStorage.setItem(KEY_STORE, key); localStorage.setItem('suds_admin', '1'); } catch (e) {}
+      showApp();
+    } else if (!err.classList.contains('visible')) {
+      err.textContent = 'That key didn\'t work. Try again.'; err.classList.add('visible'); input.value = ''; input.focus();
+    }
+  }
+  document.getElementById('loginKey').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+
+  function showApp() {
+    document.getElementById('loginGate').classList.add('hidden');
+    document.getElementById('app').style.display = 'block';
+    loadAll();
+  }
+
+  // ── Dark mode (same setting as admin) ──
+  function applyDark(on) { document.body.classList.toggle('dark-mode', on); document.getElementById('darkToggle').textContent = on ? '☀️' : '🌙'; }
+  function toggleDark() { const on = !document.body.classList.contains('dark-mode'); applyDark(on); try { localStorage.setItem('suds_dark_mode', on ? '1' : '0'); } catch (e) {} }
+  try { applyDark(localStorage.getItem('suds_dark_mode') === '1'); } catch (e) {}
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  }
+
+  // ── Data ──
+  function fromBooking(r) {
+    return {
+      kind: 'booking', id: r.id,
+      name: [r.first_name, r.last_name].filter(Boolean).join(' ').trim(),
+      email: r.email || '', phone: r.phone || '', address: r.address || '',
+      date: r.date_iso || '', time: r.time || '', what: r.package || 'Booking',
+      addOns: r.add_ons || '', amount: parseAmount(r.total), completed: !!r.completed || !!r.job_finished_at,
+      status: r.status || '', created: r.created_at || '',
+      invoiceId: r.stripe_invoice_id || '', invoiceUrl: r.invoice_url || '', sentAt: r.invoice_sent_at || '',
+      invoiceError: r.invoice_error || '', paidAt: r.paid_at || ''
+    };
+  }
+  function fromWork(r) {
+    return {
+      kind: 'work', id: r.id, name: r.name || '', email: r.email || '', phone: r.phone || '', address: r.address || '',
+      date: r.date || '', time: r.time || '',
+      what: r.invoice_desc || (r.job_type ? r.job_type + ' job' : 'Manual job'),
+      addOns: '', amount: Number(r.amount) || 0, completed: !!r.completed, status: '', created: r.created_at || '',
+      invoiceId: r.stripe_invoice_id || '', invoiceUrl: r.invoice_url || '', sentAt: r.invoice_sent_at || '',
+      invoiceError: r.invoice_error || '', paidAt: r.paid_at || ''
+    };
+  }
+
+  // paid / pending (being made) / overdue / unpaid (sent) / ready (done, not sent) / none
+  function invoiceState(j) {
+    if (j.paidAt) return 'paid';
+    if (j.invoiceId === 'pending') return 'pending';
+    if (j.invoiceId) return (daysSince(j.sentAt) || 0) >= OVERDUE_DAYS ? 'overdue' : 'unpaid';
+    if (j.completed && j.amount) return 'ready';
+    return 'none';
+  }
+  const STATE_BADGE = {
+    paid: ['b-paid', 'Paid'], pending: ['b-pending', 'Invoicing…'], overdue: ['b-overdue', 'Overdue'],
+    unpaid: ['b-unpaid', 'Sent · unpaid'], ready: ['b-draft', 'Not invoiced'], none: ['b-none', 'Upcoming']
+  };
+  const badge = s => `<span class="badge ${STATE_BADGE[s][0]}">${STATE_BADGE[s][1]}</span>`;
+
+  async function loadAll() {
+    document.getElementById('syncLabel').textContent = 'Loading…';
+    try {
+      const [bRes, wRes] = await Promise.all([
+        fetch(SUPABASE_URL + '/rest/v1/bookings?select=*', { headers: sbHeaders() }),
+        fetch(SUPABASE_URL + '/rest/v1/blocked_work?select=*&kind=eq.job', { headers: sbHeaders() }).catch(() => null)
+      ]);
+      if (!bRes.ok) throw new Error('bookings HTTP ' + bRes.status);
+      const bookings = await bRes.json();
+      const work = wRes && wRes.ok ? await wRes.json() : [];
+      jobs = bookings.map(fromBooking).concat(work.map(fromWork))
+        .filter(j => j.status !== 'cancelled' && j.status !== 'canceled');
+      jobs.forEach(j => { j.state = invoiceState(j); });
+      buildCustomers();
+      renderCustomers(); renderInvoices();
+      document.getElementById('syncLabel').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      document.getElementById('syncLabel').textContent = 'Couldn\'t load';
+      document.getElementById('custList').innerHTML = document.getElementById('invList').innerHTML =
+        '<div class="empty">Couldn\'t load your data. Check your connection and tap ↻.</div>';
+    }
+  }
+
+  // One customer per email, else phone, else name.
+  function custKey(j) {
+    if (j.email) return 'e:' + j.email.trim().toLowerCase();
+    if (digits(j.phone).length >= 7) return 'p:' + digits(j.phone).slice(-10);
+    return 'n:' + (j.name || 'unknown').trim().toLowerCase();
+  }
+  function buildCustomers() {
+    const map = new Map();
+    jobs.forEach(j => {
+      const k = custKey(j);
+      if (!map.has(k)) map.set(k, { key: k, jobs: [] });
+      map.get(k).jobs.push(j);
+    });
+    customers = [...map.values()].map(c => {
+      c.jobs.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const latest = c.jobs[0];
+      const pick = f => (c.jobs.find(j => j[f]) || {})[f] || '';
+      c.name = pick('name') || 'Unnamed'; c.email = pick('email'); c.phone = pick('phone'); c.address = pick('address');
+      c.lastDate = (c.jobs.find(j => j.completed) || {}).date || '';
+      c.nextDate = c.jobs.filter(j => !j.completed && j.date).map(j => j.date).sort()[0] || '';
+      c.latestDate = latest.date;
+      c.spent = c.jobs.filter(j => j.state === 'paid').reduce((s, j) => s + j.amount, 0);
+      c.owed = c.jobs.filter(j => ['unpaid', 'overdue', 'ready', 'pending'].includes(j.state)).reduce((s, j) => s + j.amount, 0);
+      c.overdue = c.jobs.some(j => j.state === 'overdue');
+      return c;
+    });
+  }
+
+  // ── Customers tab ──
+  function initials(n) { return n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?'; }
+  function renderCustomers() {
+    const q = document.getElementById('custSearch').value.trim().toLowerCase();
+    const sort = document.getElementById('custSort').value;
+    const repeat = customers.filter(c => c.jobs.length > 1).length;
+    const upcoming = customers.filter(c => c.nextDate).length;
+    document.getElementById('custStats').innerHTML = `
+      <div class="stat"><div class="stat-label">Customers</div><div class="stat-value">${customers.length}</div></div>
+      <div class="stat"><div class="stat-label">Repeat</div><div class="stat-value">${repeat}</div><div class="stat-sub">2+ jobs</div></div>
+      <div class="stat"><div class="stat-label">Booked ahead</div><div class="stat-value">${upcoming}</div></div>`;
+
+    let list = customers.filter(c => !q || [c.name, c.email, c.phone, c.address].join(' ').toLowerCase().includes(q)
+      || (digits(q).length >= 3 && digits(c.phone).includes(digits(q))));
+    const by = {
+      recent: (a, b) => (b.latestDate || '').localeCompare(a.latestDate || ''),
+      name: (a, b) => a.name.localeCompare(b.name),
+      spent: (a, b) => b.spent - a.spent,
+      owed: (a, b) => b.owed - a.owed
+    };
+    list.sort(by[sort]);
+    const el = document.getElementById('custList');
+    if (!list.length) { el.innerHTML = `<div class="empty">${q ? 'No customers match that.' : 'No customers yet.'}</div>`; return; }
+    el.innerHTML = list.map(c => {
+      const sub = c.nextDate ? 'Next: ' + shortDate(c.nextDate) : c.lastDate ? 'Last job: ' + shortDate(c.lastDate) : (c.phone || c.email);
+      const right = c.owed ? `<div class="amount" style="color:var(--orange)">${money(c.owed)}</div><div class="row-sub">${c.overdue ? 'overdue' : 'owed'}</div>`
+                           : `<div class="amount">${money(c.spent)}</div><div class="row-sub">${c.jobs.length} job${c.jobs.length === 1 ? '' : 's'}</div>`;
+      return `<div class="row" onclick="openCustomer('${esc(c.key)}')">
+          <div class="avatar">${esc(initials(c.name))}</div>
+          <div class="row-main"><div class="row-title">${esc(c.name)}</div><div class="row-sub">${esc(sub)}${c.address ? ' · ' + esc(c.address) : ''}</div></div>
+          <div class="row-right">${right}</div></div>`;
+    }).join('');
+  }
+
+  // ── Invoices tab ──
+  const INV_FILTERS = [
+    ['unpaid', 'Unpaid', j => j.state === 'unpaid' || j.state === 'overdue' || j.state === 'pending'],
+    ['overdue', 'Overdue', j => j.state === 'overdue'],
+    ['ready', 'Not invoiced', j => j.state === 'ready'],
+    ['paid', 'Paid', j => j.state === 'paid'],
+    ['all', 'All', j => j.state !== 'none']
+  ];
+  function setInvFilter(f) { invFilter = f; renderInvoices(); }
+  function renderInvoices() {
+    const sum = f => jobs.filter(f).reduce((s, j) => s + j.amount, 0);
+    const count = f => jobs.filter(f).length;
+    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+    const isUnpaid = INV_FILTERS[0][2], isOver = INV_FILTERS[1][2], isReady = INV_FILTERS[2][2];
+    const paidMonth = j => j.paidAt && new Date(j.paidAt) >= monthStart;
+    document.getElementById('invStats').innerHTML = `
+      <div class="stat ${invFilter === 'unpaid' ? 'active' : ''}" onclick="setInvFilter('unpaid')"><div class="stat-label">Outstanding</div><div class="stat-value">${money(sum(isUnpaid))}</div><div class="stat-sub">${count(isUnpaid)} sent, unpaid</div></div>
+      <div class="stat ${invFilter === 'overdue' ? 'active' : ''}" onclick="setInvFilter('overdue')"><div class="stat-label">Overdue</div><div class="stat-value" style="color:var(--orange)">${money(sum(isOver))}</div><div class="stat-sub">${count(isOver)} over ${OVERDUE_DAYS} days</div></div>
+      <div class="stat ${invFilter === 'ready' ? 'active' : ''}" onclick="setInvFilter('ready')"><div class="stat-label">Not invoiced</div><div class="stat-value">${money(sum(isReady))}</div><div class="stat-sub">${count(isReady)} done job${count(isReady) === 1 ? '' : 's'}</div></div>
+      <div class="stat ${invFilter === 'paid' ? 'active' : ''}" onclick="setInvFilter('paid')"><div class="stat-label">Paid this month</div><div class="stat-value" style="color:var(--dark-mint)">${money(sum(paidMonth))}</div><div class="stat-sub">${count(paidMonth)} invoice${count(paidMonth) === 1 ? '' : 's'}</div></div>`;
+    document.getElementById('invChips').innerHTML = INV_FILTERS.map(([k, label]) =>
+      `<button class="chip ${invFilter === k ? 'active' : ''}" onclick="setInvFilter('${k}')">${label}</button>`).join('');
+
+    const q = document.getElementById('invSearch').value.trim().toLowerCase();
+    const test = INV_FILTERS.find(f => f[0] === invFilter)[2];
+    const list = jobs.filter(test).filter(j => !q || [j.name, j.email, j.what].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => (b.sentAt || b.paidAt || b.date || '').localeCompare(a.sentAt || a.paidAt || a.date || ''));
+    const el = document.getElementById('invList');
+    if (!list.length) { el.innerHTML = '<div class="empty">Nothing here.</div>'; return; }
+    el.innerHTML = list.map(j => {
+      const when = j.paidAt ? 'Paid ' + shortDate(j.paidAt) : j.sentAt ? 'Sent ' + shortDate(j.sentAt) + ' · ' + daysSince(j.sentAt) + 'd ago' : 'Job ' + shortDate(j.date);
+      return `<div class="row" onclick="openCustomer('${esc(custKey(j))}')">
+          <div class="row-main"><div class="row-title">${esc(j.name || 'Unnamed')}</div><div class="row-sub">${esc(j.what)} · ${esc(when)}</div></div>
+          <div class="row-right"><div class="amount">${money(j.amount)}</div>${badge(j.state)}</div></div>`;
+    }).join('');
+  }
+
+  // ── Customer sheet ──
+  function openCustomer(key) {
+    const c = customers.find(x => x.key === key); if (!c) return;
+    const tel = digits(c.phone);
+    const first = c.name.split(' ')[0];
+    const contact = [
+      tel ? `<a class="pill-btn primary" href="tel:${tel}">Call</a>` : '',
+      tel ? `<a class="pill-btn" href="sms:${tel}">Text</a>` : '',
+      c.email ? `<a class="pill-btn" href="mailto:${esc(c.email)}">Email</a>` : '',
+      c.address ? `<a class="pill-btn" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(c.address)}">Map</a>` : ''
+    ].join('');
+    const jobHtml = c.jobs.map(j => {
+      let actions = '';
+      if (j.invoiceUrl) actions += `<a class="pill-btn" href="${esc(j.invoiceUrl)}" target="_blank" rel="noopener">View invoice</a>`;
+      if (j.state === 'unpaid' || j.state === 'overdue') actions += `<button class="pill-btn" onclick="sendInvoice(this,'${j.kind}','${esc(j.id)}',true)">Resend</button>`;
+      if (j.state === 'ready' || (j.state === 'none' && j.amount && j.completed)) actions += `<button class="pill-btn primary" onclick="sendInvoice(this,'${j.kind}','${esc(j.id)}',false)">Send invoice</button>`;
+      return `<div class="job">
+          <div class="job-top">
+            <div><div class="row-title" style="white-space:normal">${esc(j.what)}</div>
+              <div class="row-sub">${esc(shortDate(j.date))}${j.time ? ' · ' + esc(j.time) : ''}${j.kind === 'work' ? ' · manual job' : ''}</div>
+              ${j.addOns ? `<div class="row-sub" style="white-space:normal">Add-ons: ${esc(j.addOns)}</div>` : ''}</div>
+            <div class="row-right"><div class="amount">${j.amount ? money(j.amount) : '—'}</div>${badge(j.state)}</div>
+          </div>
+          ${j.sentAt && !j.paidAt ? `<div class="row-sub">Invoice sent ${esc(shortDate(j.sentAt))}</div>` : ''}
+          ${j.paidAt ? `<div class="row-sub">Paid ${esc(shortDate(j.paidAt))}</div>` : ''}
+          ${j.invoiceError ? `<div class="err">Last invoice try: ${esc(j.invoiceError)}</div>` : ''}
+          ${actions ? `<div class="job-actions">${actions}</div>` : ''}
+        </div>`;
+    }).join('');
+    document.getElementById('sheet').innerHTML = `
+      <div class="sheet-head">
+        <div class="avatar">${esc(initials(c.name))}</div>
+        <div><div class="row-title">${esc(c.name)}</div><div class="row-sub">Customer since ${esc(shortDate(c.jobs[c.jobs.length - 1].date))}</div></div>
+        <button class="close" onclick="closeSheet()" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body">
+        ${contact ? `<div class="contact-btns">${contact}</div>` : ''}
+        <div class="section-label">Details</div>
+        <div class="kv">
+          ${c.phone ? `<div><span>Phone</span><span>${esc(c.phone)}</span></div>` : ''}
+          ${c.email ? `<div><span>Email</span><span>${esc(c.email)}</span></div>` : ''}
+          ${c.address ? `<div><span>Address</span><span>${esc(c.address)}</span></div>` : ''}
+          <div><span>Jobs</span><span>${c.jobs.length}</span></div>
+          <div><span>Paid to date</span><span>${money(c.spent)}</span></div>
+          <div><span>Owed</span><span style="color:${c.owed ? 'var(--orange)' : 'inherit'}">${money(c.owed)}</span></div>
+          ${c.nextDate ? `<div><span>Next job</span><span>${esc(shortDate(c.nextDate))}</span></div>` : ''}
+          ${c.lastDate ? `<div><span>Last job</span><span>${esc(shortDate(c.lastDate))}</span></div>` : ''}
+        </div>
+        <div class="section-label">Jobs &amp; invoices</div>
+        ${jobHtml}
+      </div>`;
+    document.getElementById('sheet').classList.add('open');
+    document.getElementById('sheetBg').classList.add('open');
+    document.getElementById('sheet').dataset.key = key;
+  }
+  function closeSheet() {
+    document.getElementById('sheet').classList.remove('open');
+    document.getElementById('sheetBg').classList.remove('open');
+    delete document.getElementById('sheet').dataset.key;
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+  // Same call as admin.html's sendInvoice(): send-invoice with the admin key.
+  async function sendInvoice(btn, kind, id, resend) {
+    const j = jobs.find(x => x.kind === kind && String(x.id) === String(id)); if (!j) return;
+    if (!j.email) { alert('No email on file for this job, so it can\'t be invoiced.'); return; }
+    const ask = resend ? 'Send the invoice to ' + j.email + ' again?'
+      : 'Send a ' + money(j.amount) + ' invoice to ' + j.email + '?\n\nStripe will email them a payment link right away.';
+    if (!confirm(ask)) return;
+    const label = btn.textContent; btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const res = await fetch(SUPABASE_URL + '/functions/v1/send-invoice', {
+        method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(Object.assign(kind === 'work' ? { work_id: id } : { booking_id: id }, { key: adminKey(), resend }))
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) alert('Could not send the invoice: ' + (data.error || data.skipped || ('HTTP ' + res.status)));
+      else if (resend) alert('Sent again.');
+    } catch (e) { alert('Network error sending the invoice.'); }
+    btn.disabled = false; btn.textContent = label;
+    const key = document.getElementById('sheet').dataset.key;
+    await loadAll();
+    if (key) openCustomer(key);
+  }
+
+  // Already signed in (here or on admin): check the saved key still works.
+  (async () => {
+    const k = adminKey();
+    if (!k) return;
+    try { if (await keyWorks(k)) showApp(); } catch (e) { showApp(); }
+  })();
+</script>
+</body>
+</html>

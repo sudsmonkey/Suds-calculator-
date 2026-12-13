@@ -83,6 +83,13 @@ straight to the Storm Package skips the sq-ft slider) — what's verified so
 far and the open ambiguity in what's actually wrong. Read it before
 touching `selectStormQ`, `selectHistoric`, or `enterStormMode`.
 
+`crm.html` is the standalone CRM (Customers and Invoices tabs), kept separate from
+admin.html on purpose: new CRM features go there, not into admin. Same admin-key sign-in
+(`suds_network_admin_key`). It reads `bookings` and `blocked_work` jobs, groups customers by
+email, then phone, then name, and sends/resends invoices through `send-invoice` exactly like
+admin (never writes invoice columns). Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
+Not linked from any public page; `noindex`.
+
 ## Architecture
 
 Four standalone HTML files — all CSS and JS are inlined. No framework, no bundler, no shared modules.
