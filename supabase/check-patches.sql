@@ -23,5 +23,6 @@ from (values
   ('crew.sql',            exists (select 1 from information_schema.columns
                                   where table_name = 'contractors' and column_name = 'work_type')),
   ('stripe.sql',          exists (select 1 from pg_trigger where tgname = 'sm_auto_invoice')
-                          and exists (select 1 from pg_proc where proname = 'admin_check'))
+                          and exists (select 1 from pg_proc where proname = 'admin_check')),
+  ('pro-pay.sql',         exists (select 1 from pg_proc where proname = 'admin_set_total'))
 ) as t(patch, done);

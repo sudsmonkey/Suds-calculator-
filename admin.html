@@ -3315,6 +3315,27 @@
     if (!input.value.trim() || isNaN(amount) || amount < 0) { alert('Enter a valid dollar amount.'); return; }
     const newTotal = money(amount);
     wrap.querySelectorAll('button,input').forEach(el => el.disabled = true);
+    // admin_set_total (supabase/pro-pay.sql) saves the price and works the
+    // pro's pay out again from it. Falls back to a plain save (pay unchanged)
+    // until that file has been run.
+    try {
+      const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_set_total', {
+        method: 'POST',
+        headers: sbHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ p_key: prosKey(), p_booking_id: String(id), p_total: amount })
+      });
+      if (r.ok) { loadBookings(); return; }
+      if (r.status !== 404) {
+        const body = await r.json().catch(() => ({}));
+        alert('Could not update the price: ' + (body.message || ('HTTP ' + r.status)));
+        wrap.querySelectorAll('button,input').forEach(el => el.disabled = false);
+        return;
+      }
+    } catch (e) {
+      alert('Network error updating the price.');
+      wrap.querySelectorAll('button,input').forEach(el => el.disabled = false);
+      return;
+    }
     try {
       const res = await fetch(SUPABASE_URL + '/rest/v1/bookings?id=eq.' + encodeURIComponent(id), {
         method: 'PATCH',

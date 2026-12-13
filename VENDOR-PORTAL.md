@@ -144,3 +144,12 @@ If #1 is the only approved pro, they can take any of the three times directly.
 - Multi-pro availability (a slot is still "taken" by one booking site-wide).
 - Security note: anyone with the site key can upload to `job-photos` (they can't
   read or list it). Tighten this before the network grows.
+
+## Price edits and pro pay
+
+A pro's pay is set when they accept: (price − rush) × their rate + 90% of the
+rush fee. Changing the price on an admin booking card goes through
+`admin_set_total` (`supabase/pro-pay.sql`), which saves the new price (the
+customer's invoice bills it) and works the pro's pay out again the same way.
+Pros can't change prices; they call Levi, who edits it in admin.
+
