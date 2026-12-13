@@ -1271,7 +1271,6 @@
           </div>
         </div>
       </div>
-      <div class="avail-pill loading" id="avail-storm"><div class="avail-dot"></div><div class="avail-text">Checking availability…</div></div>
       <div class="pkg-btn-wrap" id="btn-wrap-storm">
         <button class="pkg-btn contact-locked" id="storm-contact-btn" onclick="expandStormContact()">Contact</button>
         <div id="storm-contact-options" style="display:none;flex-direction:column;gap:8px;margin-top:10px;">
@@ -2197,7 +2196,7 @@ let currentPkg = null;
     const SB_URL = 'https://ykjkcegpwiqhpfcgkwro.supabase.co';
     const SB_KEY = 'sb_publishable_wVwjixnqqbFjjJqH7f9nhA_qHGpE4md';
     const SLOTS  = ['8:00 AM', '1:00 PM'];
-    const PILL_IDS = ['avail-lemur', 'avail-gorilla', 'avail-silver', 'avail-storm'];
+    const PILL_IDS = ['avail-lemur', 'avail-gorilla', 'avail-silver'];
     // Same rules as calendar.html's booking list, so the pill never shows a
     // time the booking page won't offer: customers book from LEAD_DAYS out,
     // and a slot also needs the pros' 2 business hours (8 AM-7 PM Oklahoma
