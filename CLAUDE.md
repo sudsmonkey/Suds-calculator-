@@ -91,7 +91,7 @@ admin (never writes invoice columns). Invoices: ALL / DUE / PAID totals, list gr
 DUE includes finished jobs not invoiced yet. Each invoice shows Stripe's number with View and PDF links
 (`invoice_number` / `invoice_pdf`, `supabase/invoice-number.sql`). Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
 Not linked from any public page; `noindex`. Tile icons are `icons/*.svg`, drawn by `scripts/icons.py`
-(one style: 48px grid, #A6382E 2.5px outline, flat coral/mint fills); edit the script and re-run it,
+(after the ChatGPT set Levi picked: 48px grid, thin #A6382E outline `W`, small coral/mint accents); edit the script and re-run it,
 never the SVGs by hand. `icons/index.html` previews the whole set.
 
 ## Architecture
