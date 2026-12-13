@@ -41,21 +41,23 @@
   .login-error { color: var(--orange); font-size: 13px; font-weight: 700; margin-top: 10px; display: none; }
   .login-error.visible { display: block; }
 
-  .top-bar { background: var(--orange); padding: 14px 20px; display: flex; align-items: center;
+  /* Header: blush cream fading to white (H3). */
+  .top-bar { background: linear-gradient(90deg, #FBF1EA 0%, #FDF9F5 55%, #FFFFFF 100%); padding: 14px 20px; display: flex; align-items: center;
     justify-content: space-between; position: sticky; top: 0; z-index: 10; }
-  .top-bar-title { color: #fff; font-size: 17px; font-weight: 900; }
-  .top-bar-sub { color: rgba(255,255,255,0.85); font-size: 12px; }
+  body.dark-mode .top-bar { background: var(--white); border-bottom: 1px solid var(--border); }
+  .top-bar-title { color: var(--dark); font-size: 17px; font-weight: 900; }
+  .top-bar-sub { color: var(--mid); font-size: 12px; }
   .top-actions { display: flex; gap: 8px; align-items: center; }
-  .icon-btn { background: rgba(255,255,255,0.2); border: none; border-radius: 50%; width: 36px; height: 36px;
-    font-size: 16px; cursor: pointer; color: #fff; }
+  .icon-btn { background: rgba(166,56,46,0.08); border: none; border-radius: 50%; width: 36px; height: 36px;
+    font-size: 16px; cursor: pointer; color: var(--dark); }
 
-  .back-btn { background: none; border: none; color: #fff; font-size: 34px; font-weight: 900; cursor: pointer;
+  .back-btn { background: none; border: none; color: var(--dark); font-size: 34px; font-weight: 900; cursor: pointer;
     padding: 0 10px 0 0; line-height: 1; }
   .back-btn[hidden] { display: none; }
   .title-wrap { display: flex; align-items: center; min-width: 0; }
 
   /* Home: today line + tile grid */
-  .today { font-size: 15px; font-weight: 900; color: var(--dark); text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 4px; }
+  .today { font-size: 15px; font-weight: 900; color: var(--dark-mint); text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 4px; }
   .hello { font-size: 13px; color: var(--mid); margin: 0 2px 16px; }
   .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 10px; max-width: 480px; }
   .tile { position: relative; background: none; border: none; border-radius: 14px;
