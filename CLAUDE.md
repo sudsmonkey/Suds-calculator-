@@ -83,11 +83,12 @@ straight to the Storm Package skips the sq-ft slider) — what's verified so
 far and the open ambiguity in what's actually wrong. Read it before
 touching `selectStormQ`, `selectHistoric`, or `enterStormMode`.
 
-`crm.html` is the standalone CRM (Customers and Invoices tabs), kept separate from
+`crm.html` is the standalone CRM (a home tile grid, then Invoices, Customers and Schedule screens, laid out after Levi's old invoicing app), kept separate from
 admin.html on purpose: new CRM features go there, not into admin. Same admin-key sign-in
 (`suds_network_admin_key`). It reads `bookings` and `blocked_work` jobs, groups customers by
 email, then phone, then name, and sends/resends invoices through `send-invoice` exactly like
-admin (never writes invoice columns). Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
+admin (never writes invoice columns). Invoices: ALL / DUE / PAID totals, list grouped by job date;
+DUE includes finished jobs not invoiced yet. Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
 Not linked from any public page; `noindex`.
 
 ## Architecture

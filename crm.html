@@ -48,10 +48,42 @@
   .icon-btn { background: rgba(255,255,255,0.2); border: none; border-radius: 50%; width: 36px; height: 36px;
     font-size: 16px; cursor: pointer; color: #fff; }
 
-  .tabs { display: flex; border-bottom: 1.5px solid var(--border); background: var(--white); position: sticky; top: 64px; z-index: 9; }
-  .tab { flex: 1; padding: 14px; text-align: center; font-size: 14px; font-weight: 900; color: var(--mid);
-    border-bottom: 3px solid transparent; cursor: pointer; }
-  .tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+  .back-btn { background: none; border: none; color: #fff; font-size: 34px; font-weight: 900; cursor: pointer;
+    padding: 0 10px 0 0; line-height: 1; }
+  .back-btn[hidden] { display: none; }
+  .title-wrap { display: flex; align-items: center; min-width: 0; }
+
+  /* Home: today line + tile grid */
+  .today { font-size: 15px; font-weight: 900; color: var(--dark); text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 4px; }
+  .hello { font-size: 13px; color: var(--mid); margin: 0 2px 16px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { position: relative; background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 22px 10px 18px; text-align: center; cursor: pointer; }
+  .tile:active { background: var(--light); }
+  .tile-icon { font-size: 30px; line-height: 1; position: relative; display: inline-block; }
+  .tile-icon::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--mint);
+    opacity: .45; left: -6px; top: 6px; z-index: -1; }
+  .tile-label { font-size: 15px; font-weight: 900; margin-top: 10px; }
+  .tile-sub { font-size: 12px; color: var(--mid); margin-top: 2px; }
+  .tile-badge { position: absolute; top: 10px; right: 12px; color: var(--orange); font-weight: 900; font-size: 14px; }
+
+  /* Invoices: ALL / DUE / PAID */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .seg-btn { background: var(--light); border: 2px solid transparent; border-radius: 10px; padding: 10px 4px; text-align: center; cursor: pointer; color: var(--ink); }
+  .seg-btn.active { border-color: var(--mid); background: var(--white); }
+  .seg-name { font-weight: 900; font-size: 15px; letter-spacing: .04em; }
+  .seg-total { font-size: 13px; color: var(--mid); margin-top: 2px; }
+  .day-head { display: flex; justify-content: space-between; background: var(--light); padding: 8px 14px;
+    font-weight: 900; font-size: 13px; letter-spacing: .03em; color: var(--mid); }
+  .inv-row { display: flex; gap: 12px; padding: 14px; cursor: pointer; border-top: 1px solid var(--border); }
+  .day-head + .inv-row { border-top: none; }
+  .inv-row:hover { background: var(--cream); }
+  .inv-row .row-title { white-space: normal; }
+  .eye { text-decoration: none; font-size: 16px; margin-left: 8px; }
+  .obadge { display: inline-block; border: 1.5px solid currentColor; border-radius: 50px; padding: 2px 10px;
+    font-size: 11px; font-weight: 900; letter-spacing: .04em; margin-top: 6px; white-space: nowrap; }
+  .o-paid { color: var(--dark-mint); } .o-overdue { color: var(--orange); } .o-unpaid { color: var(--amber); }
+  .o-ready { color: var(--mid); } .o-pending { color: var(--mid); } .o-none { color: var(--mid); }
 
   .panel { display: none; padding: 18px 16px 48px; max-width: 760px; margin: 0 auto; }
   .panel.active { display: block; }
@@ -140,22 +172,37 @@
 
 <div id="app">
   <div class="top-bar">
-    <div>
-      <div class="top-bar-title">Suds Monkey CRM</div>
-      <div class="top-bar-sub" id="syncLabel">Loading…</div>
+    <div class="title-wrap">
+      <button class="back-btn" id="backBtn" onclick="go('home')" aria-label="Back" hidden>‹</button>
+      <div>
+        <div class="top-bar-title" id="viewTitle">Suds Monkey CRM</div>
+        <div class="top-bar-sub" id="syncLabel">Loading…</div>
+      </div>
     </div>
     <div class="top-actions">
       <button class="icon-btn" onclick="loadAll()" title="Refresh" aria-label="Refresh">↻</button>
       <button class="icon-btn" id="darkToggle" onclick="toggleDark()" title="Dark mode" aria-label="Toggle dark mode">🌙</button>
     </div>
   </div>
-  <div class="tabs">
-    <div class="tab active" data-tab="customers" onclick="switchTab('customers')">Customers</div>
-    <div class="tab" data-tab="invoices" onclick="switchTab('invoices')">Invoices</div>
+
+  <!-- Home -->
+  <div class="panel active" id="panel-home">
+    <div class="today" id="todayLine">…</div>
+    <div class="hello">Hi, Suds Monkey!</div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+
+  <!-- Invoices -->
+  <div class="panel" id="panel-invoices">
+    <div class="toolbar">
+      <input class="search" id="invSearch" placeholder="Search invoices" oninput="renderInvoices()">
+    </div>
+    <div class="seg" id="invSeg"></div>
+    <div class="list" id="invList"><div class="empty">Loading…</div></div>
   </div>
 
   <!-- Customers -->
-  <div class="panel active" id="panel-customers">
+  <div class="panel" id="panel-customers">
     <div class="stats" id="custStats"></div>
     <div class="toolbar">
       <input class="search" id="custSearch" placeholder="Search name, email, phone, address" oninput="renderCustomers()">
@@ -169,14 +216,9 @@
     <div class="list" id="custList"><div class="empty">Loading…</div></div>
   </div>
 
-  <!-- Invoices -->
-  <div class="panel" id="panel-invoices">
-    <div class="stats" id="invStats"></div>
-    <div class="toolbar">
-      <input class="search" id="invSearch" placeholder="Search customer or package" oninput="renderInvoices()">
-    </div>
-    <div class="chips" id="invChips"></div>
-    <div class="list" id="invList"><div class="empty">Loading…</div></div>
+  <!-- Schedule -->
+  <div class="panel" id="panel-schedule">
+    <div class="list" id="schedList"><div class="empty">Loading…</div></div>
   </div>
 </div>
 
@@ -195,7 +237,7 @@
 
   let jobs = [];        // every job, both sources, normalized
   let customers = [];   // grouped from jobs
-  let invFilter = 'unpaid';
+  let invFilter = 'due';
 
   const sbHeaders = extra => Object.assign({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, extra || {});
   const adminKey = () => { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } };
@@ -235,6 +277,7 @@
   function showApp() {
     document.getElementById('loginGate').classList.add('hidden');
     document.getElementById('app').style.display = 'block';
+    showView();
     loadAll();
   }
 
@@ -243,10 +286,18 @@
   function toggleDark() { const on = !document.body.classList.contains('dark-mode'); applyDark(on); try { localStorage.setItem('suds_dark_mode', on ? '1' : '0'); } catch (e) {} }
   try { applyDark(localStorage.getItem('suds_dark_mode') === '1'); } catch (e) {}
 
-  function switchTab(name) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  // Home tile grid, then one screen per tile. The hash keeps the phone's
+  // back button working (#invoices → back → home).
+  const VIEWS = { home: 'Suds Monkey CRM', invoices: 'My Invoices', customers: 'Customers', schedule: 'Schedule' };
+  function go(name) { if (name === 'home') { if (location.hash) history.back(); } else location.hash = name; }
+  function showView() {
+    const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    document.getElementById('viewTitle').textContent = VIEWS[name];
+    document.getElementById('backBtn').hidden = name === 'home';
+    closeSheet(); window.scrollTo(0, 0);
   }
+  window.addEventListener('hashchange', showView);
 
   // ── Data ──
   function fromBooking(r) {
@@ -266,7 +317,7 @@
       kind: 'work', id: r.id, name: r.name || '', email: r.email || '', phone: r.phone || '', address: r.address || '',
       date: r.date || '', time: r.time || '',
       what: r.invoice_desc || (r.job_type ? r.job_type + ' job' : 'Manual job'),
-      addOns: '', amount: Number(r.amount) || 0, completed: !!r.completed, status: '', created: r.created_at || '',
+      addOns: '', amount: Number(r.amount) || 0, completed: !!r.completed, status: r.tentative ? 'penciled' : '', created: r.created_at || '',
       invoiceId: r.stripe_invoice_id || '', invoiceUrl: r.invoice_url || '', sentAt: r.invoice_sent_at || '',
       invoiceError: r.invoice_error || '', paidAt: r.paid_at || ''
     };
@@ -281,10 +332,10 @@
     return 'none';
   }
   const STATE_BADGE = {
-    paid: ['b-paid', 'Paid'], pending: ['b-pending', 'Invoicing…'], overdue: ['b-overdue', 'Overdue'],
-    unpaid: ['b-unpaid', 'Sent · unpaid'], ready: ['b-draft', 'Not invoiced'], none: ['b-none', 'Upcoming']
+    paid: ['o-paid', '$ PAID'], pending: ['o-pending', 'INVOICING…'], overdue: ['o-overdue', '◷ OVERDUE'],
+    unpaid: ['o-unpaid', 'DUE'], ready: ['o-ready', 'NOT SENT'], none: ['o-none', 'UPCOMING']
   };
-  const badge = s => `<span class="badge ${STATE_BADGE[s][0]}">${STATE_BADGE[s][1]}</span>`;
+  const badge = s => `<span class="obadge ${STATE_BADGE[s][0]}">${STATE_BADGE[s][1]}</span>`;
 
   async function loadAll() {
     document.getElementById('syncLabel').textContent = 'Loading…';
@@ -300,11 +351,11 @@
         .filter(j => j.status !== 'cancelled' && j.status !== 'canceled');
       jobs.forEach(j => { j.state = invoiceState(j); });
       buildCustomers();
-      renderCustomers(); renderInvoices();
+      renderHome(); renderCustomers(); renderInvoices(); renderSchedule();
       document.getElementById('syncLabel').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     } catch (e) {
       document.getElementById('syncLabel').textContent = 'Couldn\'t load';
-      document.getElementById('custList').innerHTML = document.getElementById('invList').innerHTML =
+      document.getElementById('custList').innerHTML = document.getElementById('invList').innerHTML = document.getElementById('schedList').innerHTML =
         '<div class="empty">Couldn\'t load your data. Check your connection and tap ↻.</div>';
     }
   }
@@ -371,41 +422,74 @@
     }).join('');
   }
 
-  // ── Invoices tab ──
-  const INV_FILTERS = [
-    ['unpaid', 'Unpaid', j => j.state === 'unpaid' || j.state === 'overdue' || j.state === 'pending'],
-    ['overdue', 'Overdue', j => j.state === 'overdue'],
-    ['ready', 'Not invoiced', j => j.state === 'ready'],
-    ['paid', 'Paid', j => j.state === 'paid'],
-    ['all', 'All', j => j.state !== 'none']
-  ];
+  // ── Home ──
+  const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function renderHome() {
+    const today = jobs.filter(j => j.date === todayIso());
+    const dayTotal = today.reduce((s, j) => s + j.amount, 0);
+    document.getElementById('todayLine').textContent = money(dayTotal) + ' (' + today.length + ' job' + (today.length === 1 ? '' : 's') + ' today)';
+    const due = jobs.filter(INV.due).length;
+    const upcoming = jobs.filter(j => !j.completed && j.date >= todayIso()).length;
+    const tiles = [
+      ['invoices', '🧾', 'Invoices', money(jobs.filter(INV.due).reduce((s, j) => s + j.amount, 0)) + ' due', due],
+      ['customers', '👤', 'Customers', customers.length + ' total', 0],
+      ['schedule', '📅', 'Schedule', upcoming + ' upcoming', 0]
+    ];
+    document.getElementById('tiles').innerHTML = tiles.map(([v, icon, label, sub, n]) =>
+      `<div class="tile" onclick="go('${v}')">${n ? `<span class="tile-badge">${n}</span>` : ''}
+        <div class="tile-icon">${icon}</div><div class="tile-label">${label}</div><div class="tile-sub">${esc(sub)}</div></div>`).join('');
+  }
+
+  // ── Invoices ──
+  // DUE = anything owed: sent and unpaid, overdue, or a finished job not invoiced yet.
+  const INV = {
+    all: j => j.state !== 'none',
+    due: j => ['unpaid', 'overdue', 'ready', 'pending'].includes(j.state),
+    paid: j => j.state === 'paid'
+  };
   function setInvFilter(f) { invFilter = f; renderInvoices(); }
+  function longDate(d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: '2-digit', year: 'numeric' }) : 'No date'; }
   function renderInvoices() {
-    const sum = f => jobs.filter(f).reduce((s, j) => s + j.amount, 0);
-    const count = f => jobs.filter(f).length;
-    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-    const isUnpaid = INV_FILTERS[0][2], isOver = INV_FILTERS[1][2], isReady = INV_FILTERS[2][2];
-    const paidMonth = j => j.paidAt && new Date(j.paidAt) >= monthStart;
-    document.getElementById('invStats').innerHTML = `
-      <div class="stat ${invFilter === 'unpaid' ? 'active' : ''}" onclick="setInvFilter('unpaid')"><div class="stat-label">Outstanding</div><div class="stat-value">${money(sum(isUnpaid))}</div><div class="stat-sub">${count(isUnpaid)} sent, unpaid</div></div>
-      <div class="stat ${invFilter === 'overdue' ? 'active' : ''}" onclick="setInvFilter('overdue')"><div class="stat-label">Overdue</div><div class="stat-value" style="color:var(--orange)">${money(sum(isOver))}</div><div class="stat-sub">${count(isOver)} over ${OVERDUE_DAYS} days</div></div>
-      <div class="stat ${invFilter === 'ready' ? 'active' : ''}" onclick="setInvFilter('ready')"><div class="stat-label">Not invoiced</div><div class="stat-value">${money(sum(isReady))}</div><div class="stat-sub">${count(isReady)} done job${count(isReady) === 1 ? '' : 's'}</div></div>
-      <div class="stat ${invFilter === 'paid' ? 'active' : ''}" onclick="setInvFilter('paid')"><div class="stat-label">Paid this month</div><div class="stat-value" style="color:var(--dark-mint)">${money(sum(paidMonth))}</div><div class="stat-sub">${count(paidMonth)} invoice${count(paidMonth) === 1 ? '' : 's'}</div></div>`;
-    document.getElementById('invChips').innerHTML = INV_FILTERS.map(([k, label]) =>
-      `<button class="chip ${invFilter === k ? 'active' : ''}" onclick="setInvFilter('${k}')">${label}</button>`).join('');
+    if (!INV[invFilter]) invFilter = 'due';
+    const total = f => jobs.filter(f).reduce((s, j) => s + j.amount, 0);
+    document.getElementById('invSeg').innerHTML = [['all', 'ALL'], ['due', 'DUE'], ['paid', 'PAID']].map(([k, label]) =>
+      `<button class="seg-btn ${invFilter === k ? 'active' : ''}" onclick="setInvFilter('${k}')">
+        <div class="seg-name">${label}</div><div class="seg-total">${money(total(INV[k]))}</div></button>`).join('');
 
     const q = document.getElementById('invSearch').value.trim().toLowerCase();
-    const test = INV_FILTERS.find(f => f[0] === invFilter)[2];
-    const list = jobs.filter(test).filter(j => !q || [j.name, j.email, j.what].join(' ').toLowerCase().includes(q))
-      .sort((a, b) => (b.sentAt || b.paidAt || b.date || '').localeCompare(a.sentAt || a.paidAt || a.date || ''));
+    const list = jobs.filter(INV[invFilter]).filter(j => !q || [j.name, j.email, j.what, String(j.amount)].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const el = document.getElementById('invList');
     if (!list.length) { el.innerHTML = '<div class="empty">Nothing here.</div>'; return; }
-    el.innerHTML = list.map(j => {
-      const when = j.paidAt ? 'Paid ' + shortDate(j.paidAt) : j.sentAt ? 'Sent ' + shortDate(j.sentAt) + ' · ' + daysSince(j.sentAt) + 'd ago' : 'Job ' + shortDate(j.date);
-      return `<div class="row" onclick="openCustomer('${esc(custKey(j))}')">
-          <div class="row-main"><div class="row-title">${esc(j.name || 'Unnamed')}</div><div class="row-sub">${esc(j.what)} · ${esc(when)}</div></div>
+    // Grouped by job date, each day with its total, like the old app's list.
+    const days = [];
+    list.forEach(j => { const last = days[days.length - 1]; if (last && last.date === j.date) last.jobs.push(j); else days.push({ date: j.date, jobs: [j] }); });
+    el.innerHTML = days.map(d => `
+      <div class="day-head"><span>${esc(longDate(d.date))}</span><span>${money(d.jobs.reduce((s, j) => s + j.amount, 0))}</span></div>
+      ${d.jobs.map(j => {
+        const note = j.paidAt ? 'Paid ' + shortDate(j.paidAt) : j.sentAt ? 'Sent ' + shortDate(j.sentAt) + ' · ' + daysSince(j.sentAt) + 'd ago' : j.what;
+        return `<div class="inv-row" onclick="openCustomer('${esc(custKey(j))}')">
+          <div class="row-main"><div class="row-title">${esc(j.name || 'Unnamed')}${j.what && note !== j.what ? ` <span style="font-weight:700;color:var(--mid)">(${esc(j.what)})</span>` : ''}</div>
+            <div class="row-sub">${esc(note)}${j.invoiceUrl ? `<a class="eye" href="${esc(j.invoiceUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="View invoice">👁</a>` : ''}</div></div>
           <div class="row-right"><div class="amount">${money(j.amount)}</div>${badge(j.state)}</div></div>`;
-    }).join('');
+      }).join('')}`).join('');
+  }
+
+  // ── Schedule: every job from today on, by date ──
+  function renderSchedule() {
+    const list = jobs.filter(j => !j.completed && j.date >= todayIso())
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+    const el = document.getElementById('schedList');
+    if (!list.length) { el.innerHTML = '<div class="empty">Nothing on the schedule.</div>'; return; }
+    const days = [];
+    list.forEach(j => { const last = days[days.length - 1]; if (last && last.date === j.date) last.jobs.push(j); else days.push({ date: j.date, jobs: [j] }); });
+    const tag = j => j.status === 'penciled' ? 'PENCILED IN' : j.status === 'pending' || j.status === 'countered' ? 'AWAITING PRO' : '';
+    el.innerHTML = days.map(d => `
+      <div class="day-head"><span>${esc(longDate(d.date))}</span><span>${money(d.jobs.reduce((s, j) => s + j.amount, 0))}</span></div>
+      ${d.jobs.map(j => `<div class="inv-row" onclick="openCustomer('${esc(custKey(j))}')">
+          <div class="row-main"><div class="row-title">${esc(j.name || 'Unnamed')}</div>
+            <div class="row-sub">${esc(j.time || '')}${j.time ? ' · ' : ''}${esc(j.what)}${j.address ? ' · ' + esc(j.address) : ''}</div></div>
+          <div class="row-right"><div class="amount">${j.amount ? money(j.amount) : '—'}</div>${tag(j) ? `<span class="obadge o-unpaid">${tag(j)}</span>` : ''}</div></div>`).join('')}`).join('');
   }
 
   // ── Customer sheet ──
