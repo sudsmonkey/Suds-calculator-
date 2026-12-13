@@ -12,11 +12,12 @@
     --cream: #FFFFFF; --light: #F6ECDE; --ink: #3d3530; --mid: #7C7268;
     --border: #E8DDD6; --white: #FFFFFF; --radius: 16px; --shadow: 0 2px 16px rgba(0,0,0,0.07);
     --amber: #B7791F;
+    --tile: #FEF4F3; --tile-border: #F8DAD7;   /* super light coral home cards */
   }
   body.dark-mode {
     --dark: #F0938A; --dark-mint: #7DCDA8; --cream: #1E1B18; --light: #33291F;
     --ink: #F1EBE4; --mid: #B3A99E; --border: #3D362F; --white: #2A2521;
-    --shadow: 0 2px 16px rgba(0,0,0,0.35); --amber: #E0A84A; color-scheme: dark;
+    --shadow: 0 2px 16px rgba(0,0,0,0.35); --amber: #E0A84A; --tile: #2A2521; --tile-border: #3D362F; color-scheme: dark;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Nunito', sans-serif; background: var(--cream); min-height: 100vh; color: var(--ink); }
@@ -57,15 +58,15 @@
   .today { font-size: 15px; font-weight: 900; color: var(--dark); text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 4px; }
   .hello { font-size: 13px; color: var(--mid); margin: 0 2px 16px; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .tile { position: relative; background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius);
+  .tile { position: relative; background: var(--tile); border: 1.5px solid var(--tile-border); border-radius: var(--radius);
     padding: 22px 10px 18px; text-align: center; cursor: pointer; }
-  .tile:active { background: var(--light); }
+  .tile:active { background: #FCE6E4; }
   .tile-icon { width: 60px; height: 60px; display: block; margin: 0 auto; }
   .tile-label { font-size: 15px; font-weight: 900; margin-top: 10px; }
   .tile-sub { font-size: 12px; color: var(--mid); margin-top: 2px; }
   .tile.soon { cursor: default; }
   .tile.soon .tile-icon { opacity: .55; }
-  .tile.soon:active { background: var(--white); }
+  .tile.soon:active { background: var(--tile); }
   .tile-badge { position: absolute; top: 10px; right: 12px; color: var(--orange); font-weight: 900; font-size: 14px; }
 
   /* Invoices: ALL / DUE / PAID */
