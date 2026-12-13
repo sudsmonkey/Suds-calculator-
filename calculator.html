@@ -84,7 +84,7 @@
   .hd-menu a:last-child { border-bottom: none; }
   .hd-menu a:hover { background: #FDF0EF; color: var(--orange); }
   body {
-    background: var(--cream);
+    background: var(--white);
     font-family: 'DM Sans', sans-serif;
     color: var(--dark);
     min-height: 100vh;
@@ -142,7 +142,7 @@
      Same pin-and-release as the home and commercial pages: the hero sticks
      under the header while the first question scrolls beneath it, then lets go
      at "How many stories?" — the end of .hero-zone. */
-  .hero-zone { padding-top: var(--navH, 76px); }
+  .hero-zone { padding-top: var(--navH, 76px); background: var(--cream); }
   .hero {
     position: sticky;
     top: var(--navH, 76px);
@@ -198,6 +198,8 @@
     padding: 40px 20px 48px;
   }
   .q-section + .q-section { border-top: 1px solid var(--border); }
+  /* Everything below the size band sits on white. */
+  #calibrateStepSizeGo, #calibrateStepLoading, #calibrateStepStorm, #calibrateStepQuote { background: var(--white); }
   .q-section h2 {
     font-family: 'Nunito', sans-serif;
     font-size: 22px; font-weight: 900;
@@ -343,14 +345,14 @@
   /* Inset a touch so the cards sit slightly narrower than the coral band above
      them. border-box, so the padding narrows the cards without moving the row. */
   .packages { display: flex; flex-direction: column; gap: 36px; width: 100%; max-width: 500px; padding: 0 14px; }
-  .pkg { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 6px 22px rgba(100,30,22,0.22); transition: transform 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; }
+  .pkg { background: var(--cream); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 6px 22px rgba(100,30,22,0.22); transition: transform 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; }
   .pkg:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(100,30,22,0.30); }
   .pkg.selected { }
 
   /* Storm Package — coral hero, everything else identical */
-  .pkg.pkg-storm .pkg-hero { background: linear-gradient(to bottom, var(--card-cap) 0%, #FFFFFF 100%); }
+  .pkg.pkg-storm .pkg-hero { background: var(--cream); }
 
-  .pkg-hero { background: linear-gradient(to bottom, var(--card-cap) 0%, #FFFFFF 100%); padding: 8px 24px 10px; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .pkg-hero { background: var(--cream); padding: 8px 24px 10px; display: flex; flex-direction: column; align-items: center; position: relative; }
   .pkg-badge { position: absolute; top: 12px; right: 14px; font-size: 12px; font-weight: 700; color: var(--orange); }
 
   /* Animal circle */
@@ -1661,7 +1663,7 @@
     }
     rafId = requestAnimationFrame(frame);
 
-    const lockAt = [2520, 3465, 4410, 5355, 6300];
+    const lockAt = [1260, 1733, 2205, 2678, 3150];
     lockAt.forEach((t, i) => {
       setTimeout(() => {
         locked[i] = true;
@@ -1670,12 +1672,12 @@
         if (i === dots.length - 1) {
           setTimeout(() => {
             cancelAnimationFrame(rafId);
-            setTimeout(() => { document.getElementById('calibAllSet').style.display = 'block'; }, 1100);
+            setTimeout(() => { document.getElementById('calibAllSet').style.display = 'block'; }, 600);
           }, 320);
         }
       }, t);
     });
-    setTimeout(completeCalibration, 10020);
+    setTimeout(completeCalibration, 5500);
   }
 
   let q6bTimer = null;
