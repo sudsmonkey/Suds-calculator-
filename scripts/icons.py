@@ -72,8 +72,8 @@ ICONS['payments'] = f'''
 <path d="M34.5 26.5a3 3 0 0 1 0 4.5M37.3 25a5.5 5.5 0 0 1 0 7.5" {S}/>'''
 
 ICONS['reports'] = f'''
-<rect x="7" y="31" width="7" height="11" rx="1" {fs(F)}/>
-<rect x="19" y="25" width="7" height="17" rx="1" {fs(F)}/>
+<rect x="7" y="31" width="7" height="11" rx="1" fill="{K}" {SO}/>
+<rect x="19" y="25" width="7" height="17" rx="1" fill="{K}" {SO}/>
 <rect x="31" y="18" width="7" height="24" rx="1" {fs(F)}/>
 <path d="M6 25c9-1.5 18-6.5 28-16M28.5 8.5h5.5V14" {ml(W + .4)}/>'''
 
