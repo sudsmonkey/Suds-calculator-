@@ -12,7 +12,7 @@
     --cream: #FFFFFF; --light: #F6ECDE; --ink: #3d3530; --mid: #7C7268;
     --border: #E8DDD6; --white: #FFFFFF; --radius: 16px; --shadow: 0 2px 16px rgba(0,0,0,0.07);
     --amber: #B7791F;
-    --tile: #FDF6F2; --tile-border: #EDDFD6;   /* home cards: site cream with a hint of coral (D1) */
+    --tile: #FDF6F2; --tile-border: #EDDFD6;   /* home tiles have no box; this cream (D1) shows only while one is pressed */
   }
   body.dark-mode {
     --dark: #F0938A; --dark-mint: #7DCDA8; --cream: #1E1B18; --light: #33291F;
@@ -57,17 +57,18 @@
   /* Home: today line + tile grid */
   .today { font-size: 15px; font-weight: 900; color: var(--dark); text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 4px; }
   .hello { font-size: 13px; color: var(--mid); margin: 0 2px 16px; }
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 480px; }
-  .tile { position: relative; background: var(--tile); border: 1.5px solid var(--tile-border); border-radius: 14px;
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 10px; max-width: 480px; }
+  .tile { position: relative; background: none; border: none; border-radius: 14px;
     padding: 14px 6px 12px; text-align: center; cursor: pointer; }
-  .tile:active { background: #F9EBE4; }
+  .tile:active { background: var(--tile); }
   .tile-icon { width: 42px; height: 42px; display: block; margin: 0 auto; }
   .tile-label { font-size: 13px; font-weight: 900; margin-top: 6px; }
   .tile-sub { font-size: 11px; color: var(--mid); margin-top: 2px; }
   .tile.soon { cursor: default; }
   .tile.soon .tile-icon { opacity: .55; }
-  .tile.soon:active { background: var(--tile); }
-  .tile-badge { position: absolute; top: 6px; right: 9px; color: var(--orange); font-weight: 900; font-size: 12px; }
+  .tile.soon:active { background: none; }
+  .tile-badge { position: absolute; top: 8px; left: calc(50% + 12px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--orange); color: #fff; font-weight: 900; font-size: 11px; line-height: 18px; }
 
   /* Invoices: ALL / DUE / PAID */
   .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
