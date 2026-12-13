@@ -241,19 +241,35 @@ function companyEmail(b: Record<string, unknown>) {
   };
 }
 
+// Resend allows about 2 emails a second, and one booking sends three at once
+// (customer, Levi, the pro's offer), so a "slow down" (429) is retried after
+// a short wait instead of dropping the email. A daily-quota 429 isn't
+// retried: waiting a second won't help.
+const RESEND_TRIES = 4;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function sendEmail(to: string, subject: string, html: string) {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ from: FROM_EMAIL, to, subject, html }),
-  });
-  if (!res.ok) {
-    console.error("Resend send failed", res.status, await res.text());
+  for (let attempt = 1; attempt <= RESEND_TRIES; attempt++) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from: FROM_EMAIL, to, subject, html }),
+    });
+    if (res.ok) return true;
+    const text = await res.text();
+    const quota = /quota/i.test(text);
+    if (res.status !== 429 || quota || attempt === RESEND_TRIES) {
+      console.error("Resend send failed", res.status, text);
+      return false;
+    }
+    const after = Number(res.headers.get("retry-after"));
+    const wait = (isFinite(after) && after > 0 ? after * 1000 : 700 * attempt) + Math.floor(Math.random() * 400);
+    console.warn("Resend rate limited, retrying in", wait, "ms");
+    await sleep(wait);
   }
-  return res.ok;
+  return false;
 }
 
 
