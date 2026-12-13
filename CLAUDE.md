@@ -170,4 +170,4 @@ Four packages in order: Lemur, Gorilla, Silverback Supreme, Silverback Storm.
 
 ## Availability pills (index.html)
 
-An IIFE at the bottom of the script fetches the next 45 weekdays from Supabase and finds the first open slot. It sets `.avail-pill.open` (mint) on lemur/gorilla/storm pill elements and `.avail-pill.open.coral` on the Silverback (`avail-silver`) pill. Pills are hidden on network error.
+An IIFE at the bottom of the script fetches the next 45 weekdays from Supabase and finds the first open slot. It sets `.avail-pill.open` (mint) on every package's pill, Silverback included (the `.coral` variant is no longer used). Pills are hidden on network error.
