@@ -151,5 +151,8 @@ A pro's pay is set when they accept: (price − rush) × their rate + 90% of the
 rush fee. Changing the price on an admin booking card goes through
 `admin_set_total` (`supabase/pro-pay.sql`), which saves the new price (the
 customer's invoice bills it) and works the pro's pay out again the same way.
-Pros can't change prices; they call Levi, who edits it in admin.
+A price changed before a pro accepts also stays: `_sm_assign` keeps a
+`price_adjusted` total instead of the picked time's price and pays the pro
+from it. An invoice already sent keeps its old amount (admin warns before
+saving). Pros can't change prices; they call Levi, who edits it in admin.
 

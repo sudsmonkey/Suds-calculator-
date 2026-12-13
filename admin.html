@@ -890,11 +890,28 @@
     if (prosKey()) {
       document.getElementById('loginGate').classList.add('hidden');
       showDash();
+      // The saved key can go stale (a new key was made). Check it quietly; if
+      // the server says it's wrong, sign out here so the next tap doesn't
+      // fail with "invalid admin key". A network error leaves you signed in.
+      keyWorks(prosKey()).then(ok => {
+        if (ok) return;
+        try { localStorage.removeItem(PROS_KEY_STORE); } catch (e) {}
+        document.getElementById('adminDash').style.display = 'none';
+        document.getElementById('loginGate').classList.remove('hidden');
+        const err = document.getElementById('loginError');
+        err.textContent = 'Your saved admin key has changed. Enter the current one.';
+        err.classList.add('visible');
+        bindLoginEnter();
+      }).catch(() => {});
     } else {
-      document.getElementById('loginPassword').addEventListener('keydown', e => {
-        if (e.key === 'Enter') checkPassword();
-      });
+      bindLoginEnter();
     }
+  }
+  function bindLoginEnter() {
+    const el = document.getElementById('loginPassword');
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') checkPassword(); });
   }
 
   // True/false from admin_check (supabase/stripe.sql); if that hasn't been
@@ -3314,6 +3331,9 @@
     const amount = parseAmount(input.value);
     if (!input.value.trim() || isNaN(amount) || amount < 0) { alert('Enter a valid dollar amount.'); return; }
     const newTotal = money(amount);
+    // An invoice already sent keeps its old amount; Stripe can't change it.
+    const card = wrap.closest('.booking-card');
+    if (card && card.querySelector('.invoice-row') && !confirm('This job already has an invoice for the old price, and changing the price here won\'t change it.\n\nTo bill the new price, void that invoice in Stripe, then tell Claude to clear it so you can send a new one.\n\nSave the new price anyway?')) return;
     wrap.querySelectorAll('button,input').forEach(el => el.disabled = true);
     // admin_set_total (supabase/pro-pay.sql) saves the price and works the
     // pro's pay out again from it. Falls back to a plain save (pay unchanged)

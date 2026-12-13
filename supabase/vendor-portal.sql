@@ -110,7 +110,8 @@ alter table public.network_settings alter column admin_key set default public._s
 -- the customer's preferred pick and are switched to whichever pick the pro
 -- accepts, so admin.html and the availability checks keep working unchanged.
 alter table public.bookings add column if not exists status text;            -- null (old/consult rows), 'pending', 'countered', 'accepted', 'no_pro'
-alter table public.bookings add column if not exists pick_options jsonb;     -- [{date_iso, time, date, price, rush}, x3], preferred first
+alter table public.bookings add column if not exists pick_options jsonb;
+alter table public.bookings add column if not exists price_adjusted boolean not null default false;  -- Levi changed the price in admin     -- [{date_iso, time, date, price, rush}, x3], preferred first
 alter table public.bookings add column if not exists base_total numeric;     -- package + add-ons
 alter table public.bookings add column if not exists accepted_notified boolean not null default false;
 -- Ranked offers / counters (section 7)
@@ -382,11 +383,28 @@ $$;
 create or replace function public._sm_assign(p_offer_id uuid, p_opt jsonb, p_idx int) returns numeric
   language plpgsql security definer set search_path = public as $$
 declare
-  o   job_offers;
-  pay numeric;
+  o     job_offers;
+  b     bookings;
+  rate  numeric;
+  adj   numeric;
+  rush  numeric;
+  pay   numeric;
 begin
   select * into o from job_offers where id = p_offer_id;
-  pay := _sm_payout(p_opt, (select payout_rate from contractors where id = o.contractor_id));
+  select * into b from bookings where id = o.booking_id;
+  rate := (select payout_rate from contractors where id = o.contractor_id);
+  -- A price Levi set in admin (price_adjusted) stays: the pro's pay is
+  -- worked out from it, and the booking keeps it instead of the picked
+  -- time's price. Same formula as _sm_payout / admin_set_total.
+  if coalesce(b.price_adjusted, false) then
+    adj  := nullif(regexp_replace(coalesce(b.total, ''), '[^0-9.]', '', 'g'), '')::numeric;
+  end if;
+  if adj is not null then
+    rush := least(coalesce((p_opt->>'rush')::numeric, 0), adj);
+    pay  := round((adj - rush) * coalesce(rate, 0.70) + rush * _sm_rush_pro_share(), 2);
+  else
+    pay  := _sm_payout(p_opt, rate);
+  end if;
   update job_offers
      set status = 'accepted', responded_at = now(), accepted_option = p_idx, payout = pay
    where id = o.id;
@@ -398,7 +416,7 @@ begin
          date_iso = (p_opt->>'date_iso')::date,
          time     = p_opt->>'time',
          date     = coalesce(p_opt->>'date', date),
-         total    = '$' || (p_opt->>'price')
+         total    = case when adj is not null then total else '$' || (p_opt->>'price') end
    where id = o.booking_id;
   perform _sm_notify(jsonb_build_object('type', 'accepted', 'booking_id', o.booking_id));
   return pay;
