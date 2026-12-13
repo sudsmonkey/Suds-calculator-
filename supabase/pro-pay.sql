@@ -11,12 +11,16 @@
 -- plus their share of any rush fee (the rush fee itself doesn't change).
 -- A price changed in admin before a pro accepts also stays: _sm_assign keeps
 -- it (instead of the picked time's price) and works the pay out from it.
+-- Also: the pro portal's "Screens came off outside" button
+-- (portal_remove_screen_charge), at the bottom.
 -- Until this is run, admin saves the price the old way and the pay stays put.
 -- ============================================================================
 
 alter table public.bookings add column if not exists price_adjusted boolean not null default false;
 
-create or replace function public.admin_set_total(p_key text, p_booking_id text, p_total numeric) returns json
+-- Save a new price on a booking and work the accepted pro's pay out again
+-- from it. Shared by admin_set_total and portal_remove_screen_charge.
+create or replace function public._sm_set_total(p_booking_id text, p_total numeric) returns json
   language plpgsql security definer set search_path = public as $$
 declare
   b     bookings;
@@ -27,7 +31,6 @@ declare
   pay   numeric;
   label text;
 begin
-  perform _sm_admin(p_key);
   if p_total is null or p_total < 0 then raise exception 'Enter a valid dollar amount.'; end if;
   label := '$' || case when p_total = trunc(p_total) then trunc(p_total)::text
                        else to_char(p_total, 'FM999999990.00') end;
@@ -57,6 +60,14 @@ begin
   end if;
 
   return json_build_object('ok', true, 'total', label, 'payout', pay);
+end $$;
+revoke all on function public._sm_set_total(text, numeric) from public, anon, authenticated;
+
+create or replace function public.admin_set_total(p_key text, p_booking_id text, p_total numeric) returns json
+  language plpgsql security definer set search_path = public as $$
+begin
+  perform _sm_admin(p_key);
+  return _sm_set_total(p_booking_id, p_total);
 end $$;
 grant execute on function public.admin_set_total(text, text, numeric) to anon;
 
@@ -103,3 +114,47 @@ begin
   return pay;
 end $$;
 revoke all on function public._sm_assign(uuid, jsonb, int) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Screen charge: the pro takes it off when the customer said "I'm not sure"
+-- and the screens turned out to come off from outside (the FAQ promises
+-- this). Only on a job they have, before they finish it and before an
+-- invoice goes out, and only once: it's marked in the quote answers, which
+-- admin and the portal both show.
+-- ---------------------------------------------------------------------------
+create or replace function public.portal_remove_screen_charge(p_code text, p_offer_id uuid) returns json
+  language plpgsql security definer set search_path = public as $$
+declare
+  c    contractors := _sm_contractor(p_code);
+  o    job_offers;
+  b    bookings;
+  amt  numeric := 50;
+  cur  numeric;
+  res  json;
+begin
+  select * into o from job_offers
+   where id = p_offer_id and contractor_id = c.id and status = 'accepted' and completed_at is null;
+  if not found then raise exception 'This job can''t be changed now.'; end if;
+  select * into b from bookings where id = o.booking_id for update;
+  if coalesce(b.wizard_answers, '') not ilike '%Screens: Yes%mixed%'
+     or b.wizard_answers ilike '%Screen charge: removed%' then
+    raise exception 'This job has no screen charge to remove.';
+  end if;
+  if b.stripe_invoice_id is not null then
+    raise exception 'This job is already invoiced. Call Levi to change it.';
+  end if;
+  -- Today's screen removal price (admin's Pricing tab), else $50.
+  begin
+    select coalesce((prices->>'screen_removal')::numeric, 50) into amt from site_pricing where id = 1;
+  exception when others then amt := 50;
+  end;
+  amt := coalesce(amt, 50);
+  cur := nullif(regexp_replace(coalesce(b.total, ''), '[^0-9.]', '', 'g'), '')::numeric;
+  if cur is null then raise exception 'This job has no price to change.'; end if;
+  res := _sm_set_total(b.id::text, greatest(cur - amt, 0));
+  update bookings
+     set wizard_answers = wizard_answers || ' | Screen charge: removed ($' || trim_scale(amt)::text || ', screens came off outside)'
+   where id = b.id;
+  return res;
+end $$;
+grant execute on function public.portal_remove_screen_charge(text, uuid) to anon;

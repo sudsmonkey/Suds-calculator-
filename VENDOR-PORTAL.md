@@ -156,3 +156,12 @@ A price changed before a pro accepts also stays: `_sm_assign` keeps a
 from it. An invoice already sent keeps its old amount (admin warns before
 saving). Pros can't change prices; they call Levi, who edits it in admin.
 
+**Screen charge button.** When the customer answered "I'm not sure" about
+screens (wizard answer `Screens: Yes — mixed`), the quote includes the screen
+removal charge. The pro's upcoming-job card shows "Screens came off outside?
+Remove charge"; after an "Are you sure?" it calls
+`portal_remove_screen_charge` (`supabase/pro-pay.sql`), which takes today's
+`screen_removal` price off the total, recalculates the pro's pay and adds
+"Screen charge: removed" to the quote answers. Only once, before Mark
+complete, and not once an invoice has gone out.
+

@@ -24,5 +24,7 @@ from (values
                                   where table_name = 'contractors' and column_name = 'work_type')),
   ('stripe.sql',          exists (select 1 from pg_trigger where tgname = 'sm_auto_invoice')
                           and exists (select 1 from pg_proc where proname = 'admin_check')),
-  ('pro-pay.sql',         exists (select 1 from pg_proc where proname = 'admin_set_total'))
+  ('pro-pay.sql',         exists (select 1 from pg_proc where proname = 'portal_remove_screen_charge')),
+  ('photos-optional.sql', exists (select 1 from pg_proc where proname = 'portal_complete'
+                                  and pg_get_functiondef(oid) not like '%at least one after photo%'))
 ) as t(patch, done);
