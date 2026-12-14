@@ -255,6 +255,8 @@
   const shortDate = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   const daysSince = d => d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400000) : null;
   const digits = s => String(s || '').replace(/\D/g, '');
+  // (405) 555-1234 for any 10-digit US number, however it was saved.
+  const prettyPhone = p => { const d = digits(p).replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : p; };
 
   // ── Sign-in (same key and check as admin.html) ──
   async function keyWorks(key) {
@@ -573,7 +575,7 @@
         ${contact ? `<div class="contact-btns">${contact}</div>` : ''}
         <div class="section-label">Details</div>
         <div class="kv">
-          ${c.phone ? `<div><span>Phone</span><span>${esc(c.phone)}</span></div>` : ''}
+          ${c.phone ? `<div><span>Phone</span><span>${esc(prettyPhone(c.phone))}</span></div>` : ''}
           ${c.email ? `<div><span>Email</span><span>${esc(c.email)}</span></div>` : ''}
           ${c.address ? `<div><span>Address</span><span>${esc(c.address)}</span></div>` : ''}
           <div><span>Jobs</span><span>${c.jobs.length}</span></div>

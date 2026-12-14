@@ -95,6 +95,11 @@ Not linked from any public page; `noindex`. Tile icons are `icons/*.svg`, drawn 
 (after the ChatGPT set Levi picked: 48px grid, thin #A6382E outline `W`, small coral/mint accents); edit the script and re-run it,
 never the SVGs by hand. `icons/index.html` previews the whole set.
 
+Phone boxes: every `<input type="tel">` on admin, calculator, calendar, consult and portal is
+formatted as (405) 555-1234 by the same inline snippet just before `</body>` (`smFormatPhone`; a
+leading +1/1 is dropped). Use `type="tel"` for any new phone field and it's covered. calendar and
+consult won't book without all 10 digits.
+
 ## Architecture
 
 Four standalone HTML files — all CSS and JS are inlined. No framework, no bundler, no shared modules.
