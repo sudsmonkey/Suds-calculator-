@@ -95,6 +95,12 @@ Not linked from any public page; `noindex`. Tile icons are `icons/*.svg`, drawn 
 (after the ChatGPT set Levi picked: 48px grid, thin #A6382E outline `W`, small coral/mint accents); edit the script and re-run it,
 never the SVGs by hand. `icons/index.html` previews the whole set.
 
+Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
+(`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.
+Home is the white monkey face on coral; the others are one symbol on a brand colour (admin gear, portal
+squeegee, CRM scoreboard bars, game controller). Drawn by `scripts/app-icons.py`. iPhone keeps the old
+icon until the page is removed and added to the home screen again.
+
 Phone boxes: every `<input type="tel">` on admin, calculator, calendar, consult and portal is
 formatted as (405) 555-1234 by the same inline snippet just before `</body>` (`smFormatPhone`; a
 leading +1/1 is dropped). Use `type="tel"` for any new phone field and it's covered. calendar and
