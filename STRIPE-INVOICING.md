@@ -21,6 +21,14 @@ on bookings and blocked_work) are saved by send-invoice in a separate step that
 can't fail an invoice; crm.html shows them and calls `{ backfill: true, key }`
 once per load to fill them in on older invoices.
 
+## Paid outside Stripe
+
+Admin's booking cards and the CRM's customer cards have **Mark Paid** (Cash, Check, Venmo, Zelle,
+Other) on any job, past or future: `admin_mark_paid` (`supabase/mark-paid.sql`, admin key) sets
+`paid_at` and `paid_method`. Undo clears only hand-marked payments (`paid_method` set), never a
+Stripe one. The Mark-complete auto invoice skips a booking that's already paid. A Stripe invoice
+already out is not touched: mark it paid in Stripe too, or Stripe keeps sending reminders.
+
 ## Rules (in send-invoice)
 
 - With the network admin key (admin.html): any booking, and Resend.

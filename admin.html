@@ -2729,7 +2729,8 @@
       phone: r.phone || '', email: r.email || '', address: r.address || '', jobType: r.job_type || '',
       company: r.company || '', notes: r.notes || '', invoiceDesc: r.invoice_desc || '',
       invoice_url: r.invoice_url || '', stripe_invoice_id: r.stripe_invoice_id || '',
-      invoice_sent_at: r.invoice_sent_at || '', invoice_error: r.invoice_error || '', paid_at: r.paid_at || ''
+      invoice_sent_at: r.invoice_sent_at || '', invoice_error: r.invoice_error || '', paid_at: r.paid_at || '',
+      paid_method: r.paid_method || ''
     };
   }
 
@@ -3432,24 +3433,56 @@
   function invoiceStateHtml(b, amount) {
     const sentOn = b.invoice_sent_at ? new Date(b.invoice_sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
     const view = b.invoice_url ? ` <a href="${esc(b.invoice_url)}" target="_blank" rel="noopener">View Invoice</a>` : '';
+    const kind = b._manual ? 'work' : 'booking';
     if (b.paid_at) {
       const paidOn = new Date(b.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      return `<div class="booking-row invoice-row" style="margin-top:6px;"><span class="invoice-paid">Paid ✓</span> ${esc(paidOn)} ·${view}</div>`;
+      // Hand-marked payments (cash, check...) can be undone; Stripe ones can't.
+      const undo = b.paid_method
+        ? ` <button type="button" class="link-btn" onclick="markPaid(this, '${kind}', '${esc(String(b.id))}', null)" style="margin-left:8px;">Undo</button>` : '';
+      return `<div class="booking-row invoice-row" style="margin-top:6px;"><span class="invoice-paid">Paid ✓</span> ${esc(paidOn)}${b.paid_method ? ' · ' + esc(b.paid_method) : ''}${view ? ' ·' + view : ''}${undo}</div>`;
     }
+    const paidBtn = markPaidHtml(kind, b.id);
     if (b.stripe_invoice_id === 'pending') {
       return `<div class="booking-row invoice-row" style="margin-top:6px;">📄 Invoicing… <button type="button" class="link-btn" onclick="loadBookings()">Refresh</button></div>`;
     }
     if (b.stripe_invoice_id) {
       return `<div class="booking-row invoice-row" style="margin-top:6px;">📄${view}${sentOn ? ' · sent ' + esc(sentOn) : ''}
-        <span class="invoice-actions" data-id="${esc(b.id)}" data-kind="${b._manual ? 'work' : 'booking'}" data-email="${esc(b.email || '')}" data-mode="resend">
+        <span class="invoice-actions" data-id="${esc(b.id)}" data-kind="${kind}" data-email="${esc(b.email || '')}" data-mode="resend">
           <button type="button" class="link-btn" onclick="sendInvoice(this)" style="margin-left:10px;">Resend</button>
-        </span>${b.invoice_error ? `<div class="invoice-err">${esc(b.invoice_error)}</div>` : ''}</div>`;
+        </span>${paidBtn}${b.invoice_error ? `<div class="invoice-err">${esc(b.invoice_error)}</div>` : ''}</div>`;
     }
-    if (!amount) return '';
-    return `<div class="invoice-actions" style="margin-top:6px;" data-id="${esc(b.id)}" data-kind="${b._manual ? 'work' : 'booking'}" data-email="${esc(b.email || '')}" data-amount="${esc(String(amount))}">
-        <button type="button" class="link-btn" onclick="sendInvoice(this)">Send Invoice</button>
+    if (!amount) return `<div style="margin-top:6px;">${paidBtn}</div>`;
+    return `<div class="invoice-actions" style="margin-top:6px;" data-id="${esc(b.id)}" data-kind="${kind}" data-email="${esc(b.email || '')}" data-amount="${esc(String(amount))}">
+        <button type="button" class="link-btn" onclick="sendInvoice(this)">Send Invoice</button>${paidBtn}
         ${b.invoice_error ? `<div class="invoice-err">Last try didn't go: ${esc(b.invoice_error)}</div>` : ''}
       </div>`;
+  }
+
+  // Mark paid outside Stripe (cash, check, Venmo...), on any job, past or
+  // future. admin_mark_paid (supabase/mark-paid.sql) saves paid_at + paid_method.
+  const PAID_METHODS = ['Cash', 'Check', 'Venmo', 'Zelle', 'Other'];
+  function markPaidHtml(kind, id) {
+    return `<span class="mark-paid" style="margin-left:10px;"><button type="button" class="link-btn link-btn-mint" onclick="pickPaidMethod(this, '${kind}', '${esc(String(id))}')">Mark Paid</button></span>`;
+  }
+  function pickPaidMethod(btn, kind, id) {
+    const wrap = btn.closest('.mark-paid');
+    wrap.innerHTML = 'Paid by: ' + PAID_METHODS.map(m =>
+      `<button type="button" class="link-btn" style="margin-left:8px;" onclick="markPaid(this, '${kind}', '${esc(id)}', '${m}')">${m}</button>`).join('') +
+      ` <button type="button" class="link-btn" style="margin-left:8px; color:var(--mid);" onclick="loadBookings()">Cancel</button>`;
+  }
+  async function markPaid(btn, kind, id, method) {
+    if (!prosKey()) { alert('Sign in with your network admin key first.'); return; }
+    if (!method && !confirm('Mark this job as not paid?')) return;
+    btn.disabled = true;
+    try {
+      await prosRpc('admin_mark_paid', { p_kind: kind, p_id: String(id), p_method: method });
+      if (method && btn.closest('.booking-card, .manual-card') && btn.closest('.booking-card, .manual-card').querySelector('.invoice-row a[href*="invoice"]')) {
+        alert('Marked paid. This job also has a Stripe invoice out, so mark it paid in Stripe too (Invoices → the invoice → Mark as paid) to stop Stripe\'s reminders.');
+      }
+    } catch (e) {
+      alert(/admin_mark_paid|function/i.test(e.message) ? 'Run supabase/mark-paid.sql in Supabase first.' : 'Could not save: ' + e.message);
+    }
+    loadBookings();
   }
 
   async function sendInvoice(btn) {

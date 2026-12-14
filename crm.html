@@ -154,6 +154,8 @@
     padding: 8px 14px; font-size: 13px; font-weight: 900; cursor: pointer; text-decoration: none; }
   .pill-btn.primary { background: var(--orange); border-color: var(--orange); color: #fff; }
   .pill-btn:disabled { opacity: .6; }
+  .pill-btn.mint { border-color: var(--mint); color: var(--dark-mint); }
+  .paid-pick { display: contents; }
   .kv { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 4px 14px; }
   .kv div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; }
   .kv div:first-child { border-top: none; }
@@ -322,6 +324,7 @@
       status: r.status || '', created: r.created_at || '',
       invoiceId: r.stripe_invoice_id || '', invoiceUrl: r.invoice_url || '', sentAt: r.invoice_sent_at || '',
       invoiceNo: r.invoice_number || '', invoicePdf: r.invoice_pdf || '', hasNoCol: 'invoice_number' in r,
+      paidMethod: r.paid_method || '',
       invoiceError: r.invoice_error || '', paidAt: r.paid_at || ''
     };
   }
@@ -333,6 +336,7 @@
       addOns: '', amount: Number(r.amount) || 0, completed: !!r.completed, status: r.tentative ? 'penciled' : '', created: r.created_at || '',
       invoiceId: r.stripe_invoice_id || '', invoiceUrl: r.invoice_url || '', sentAt: r.invoice_sent_at || '',
       invoiceNo: r.invoice_number || '', invoicePdf: r.invoice_pdf || '', hasNoCol: 'invoice_number' in r,
+      paidMethod: r.paid_method || '',
       invoiceError: r.invoice_error || '', paidAt: r.paid_at || ''
     };
   }
@@ -551,6 +555,8 @@
       actions += invoiceLinks(j, 'pill-btn');
       if (j.state === 'unpaid' || j.state === 'overdue') actions += `<button class="pill-btn" onclick="sendInvoice(this,'${j.kind}','${esc(j.id)}',true)">Resend</button>`;
       if (j.state === 'ready' || (j.state === 'none' && j.amount && j.completed)) actions += `<button class="pill-btn primary" onclick="sendInvoice(this,'${j.kind}','${esc(j.id)}',false)">Send invoice</button>`;
+      if (!j.paidAt && j.state !== 'pending') actions += `<span class="paid-pick"><button class="pill-btn mint" onclick="pickPaid(this,'${j.kind}','${esc(j.id)}')">Mark paid</button></span>`;
+      if (j.paidAt && j.paidMethod) actions += `<button class="pill-btn" onclick="markPaid(this,'${j.kind}','${esc(j.id)}',null)">Undo paid</button>`;
       return `<div class="job">
           <div class="job-top">
             <div><div class="row-title" style="white-space:normal">${esc(j.what)}</div>
@@ -560,7 +566,7 @@
           </div>
           ${j.invoiceNo ? `<div class="row-sub">Invoice ${esc(j.invoiceNo)}</div>` : ''}
           ${j.sentAt && !j.paidAt ? `<div class="row-sub">Invoice sent ${esc(shortDate(j.sentAt))}</div>` : ''}
-          ${j.paidAt ? `<div class="row-sub">Paid ${esc(shortDate(j.paidAt))}</div>` : ''}
+          ${j.paidAt ? `<div class="row-sub">Paid ${esc(shortDate(j.paidAt))}${j.paidMethod ? ' · ' + esc(j.paidMethod) : ''}</div>` : ''}
           ${j.invoiceError ? `<div class="err">Last invoice try: ${esc(j.invoiceError)}</div>` : ''}
           ${actions ? `<div class="job-actions">${actions}</div>` : ''}
         </div>`;
@@ -597,6 +603,33 @@
     delete document.getElementById('sheet').dataset.key;
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+  // Mark paid outside Stripe, past or future (admin_mark_paid, supabase/mark-paid.sql).
+  const PAID_METHODS = ['Cash', 'Check', 'Venmo', 'Zelle', 'Other'];
+  function pickPaid(btn, kind, id) {
+    btn.closest('.paid-pick').innerHTML = PAID_METHODS.map(m =>
+      `<button class="pill-btn mint" onclick="markPaid(this,'${kind}','${esc(id)}','${m}')">${m}</button>`).join(' ');
+  }
+  async function markPaid(btn, kind, id, method) {
+    const j = jobs.find(x => x.kind === kind && String(x.id) === String(id));
+    if (!method && !confirm('Mark this job as not paid?')) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_mark_paid', {
+        method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ p_key: adminKey(), p_kind: kind, p_id: String(id), p_method: method })
+      });
+      if (!res.ok) {
+        const t = await res.text();
+        alert(res.status === 404 || /admin_mark_paid/.test(t) ? 'Run supabase/mark-paid.sql in Supabase first.' : 'Could not save: ' + t);
+      } else if (method && j && j.invoiceId && j.invoiceId !== 'pending') {
+        alert('Marked paid. This job also has a Stripe invoice out, so mark it paid in Stripe too (Invoices → the invoice → Mark as paid) to stop Stripe\'s reminders.');
+      }
+    } catch (e) { alert('Network error. Try again.'); }
+    const key = document.getElementById('sheet').dataset.key;
+    await loadAll();
+    if (key) openCustomer(key);
+  }
 
   // Same call as admin.html's sendInvoice(): send-invoice with the admin key.
   async function sendInvoice(btn, kind, id, resend) {

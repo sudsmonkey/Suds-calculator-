@@ -31,7 +31,7 @@ footer on `index.html`.
 `bookings.total` and saves the invoice on the booking; `stripe-webhook` sets `paid_at`
 (admin shows Paid ✓). Both functions' code is in `supabase/functions/`. Admin's
 Send/Resend go through the same function with the admin key; admin.html never
-writes invoice columns. Read it before touching `sendInvoice()`,
+writes invoice columns (except Mark Paid's `paid_at` / `paid_method`, through `admin_mark_paid`). Read it before touching `sendInvoice()`,
 `invoiceStateHtml()` or the invoice columns.
 
 `SECURITY-NOTES.md` holds a security audit (client-side keys, admin sign-in,

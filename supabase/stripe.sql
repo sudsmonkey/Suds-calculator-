@@ -27,7 +27,8 @@ create or replace function public._sm_invoice_fn_url() returns text
 create or replace function public._sm_auto_invoice() returns trigger
   language plpgsql security definer set search_path = public as $$
 begin
-  if new.job_finished_at is not null and old.job_finished_at is null and new.stripe_invoice_id is null then
+  if new.job_finished_at is not null and old.job_finished_at is null and new.stripe_invoice_id is null
+     and new.paid_at is null then
     if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                 where n.nspname = 'net' and p.proname = 'http_post') then
       execute 'select net.http_post(url := $1, body := $2, headers := $3)'
