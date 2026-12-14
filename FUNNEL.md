@@ -58,7 +58,9 @@ have one-line calls in place.
 - The biggest drop-off is the step that loses the largest share of the visits
   that reached the step before it.
 - Under "Answered a quote question": visits per question, which shows where
-  the wizard loses people.
+  the wizard loses people. Listed in wizard order by default (admin's
+  `WIZARD_Q_ORDER`; add new questions there), or "Most to least" from the
+  third filter.
 - Squeege Master 3000: games started, average play time (longest `game_end`
   per visit), the share that finished a window, went on to a quote (opened
   the residential or commercial flow after starting the game) and booked.
