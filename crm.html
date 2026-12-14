@@ -308,10 +308,12 @@
   window.addEventListener('hashchange', showView);
 
   // ── Data ──
+  // Commercial jobs: "Acme Dental (Jane Smith)".
+  const withCompany = (name, company) => company ? (name ? company + ' (' + name + ')' : company) : name;
   function fromBooking(r) {
     return {
       kind: 'booking', id: r.id,
-      name: [r.first_name, r.last_name].filter(Boolean).join(' ').trim(),
+      name: withCompany([r.first_name, r.last_name].filter(Boolean).join(' ').trim(), r.company),
       email: r.email || '', phone: r.phone || '', address: r.address || '',
       date: r.date_iso || '', time: r.time || '', what: r.package || 'Booking',
       addOns: r.add_ons || '', amount: parseAmount(r.total), completed: !!r.completed || !!r.job_finished_at,
@@ -323,7 +325,7 @@
   }
   function fromWork(r) {
     return {
-      kind: 'work', id: r.id, name: r.name || '', email: r.email || '', phone: r.phone || '', address: r.address || '',
+      kind: 'work', id: r.id, name: withCompany(r.name || '', r.company), email: r.email || '', phone: r.phone || '', address: r.address || '',
       date: r.date || '', time: r.time || '',
       what: r.invoice_desc || (r.job_type ? r.job_type + ' job' : 'Manual job'),
       addOns: '', amount: Number(r.amount) || 0, completed: !!r.completed, status: r.tentative ? 'penciled' : '', created: r.created_at || '',
