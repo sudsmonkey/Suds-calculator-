@@ -69,7 +69,9 @@ Grouped here; new CRM features go in crm.html, not admin.
 - **Suds Monkey merch shop** on sudsmonkey.io (like Pink's merch section):
   a shop page backed by print-on-demand (e.g. Printful: they print and ship
   each order, no stock). Also free hats/tees for top customers.
-- **First item: a light coral beanie with the white monkey face** (the same
+- **Starting line-up: one beanie + two styles of baseball hat** (styles to
+  pick, e.g. a trucker and a dad cap). The beanie is light coral with the
+  white monkey face (the same
   art as the home-screen icon, `app-icons/home-*.png` / `scripts/app-icons.py`).
   Print-on-demand beanies come in set colours; an exact brand coral
   (#F56E64) likely means a custom-knit run with a minimum order. Needs the
