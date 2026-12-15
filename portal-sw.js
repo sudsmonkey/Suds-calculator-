@@ -3,7 +3,7 @@
 // kept only so the app still opens with no signal. Supabase and other
 // sites are never touched (job data is always live). Push notifications for
 // job offers will hang off this file later (see PARKED.md).
-const CACHE = 'sm-portal-v1';
+const CACHE = 'sm-portal-v1';   // bump to clear old copies
 self.addEventListener('install', e => e.waitUntil((async () => {
   try { await (await caches.open(CACHE)).add('portal.html'); } catch (err) {}   // so the very first offline open works
   await self.skipWaiting();
@@ -25,5 +25,31 @@ self.addEventListener('fetch', e => {
       if (hit) return hit;
       throw err;
     }
+  })());
+});
+
+// Job alerts (see setupAlerts in portal.html and pushToPro in bright-endpoint).
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil((async () => {
+    await self.registration.showNotification(d.title || 'Suds Monkey', {
+      body: d.body || 'You have a new update in the pro portal.',
+      tag: d.tag || undefined,
+      icon: 'app-icons/portal-180.png',
+      data: { url: d.url || 'portal.html' },
+    });
+    // an open portal refreshes its job list right away
+    for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage('sm-refresh');
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || 'portal.html', self.registration.scope).href;
+  e.waitUntil((async () => {
+    for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.postMessage('sm-refresh'); return c.focus(); }
+    }
+    return self.clients.openWindow(url);
   })());
 });

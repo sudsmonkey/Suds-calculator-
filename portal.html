@@ -56,6 +56,7 @@
   .install-tip b { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 15px; display: block; margin-bottom: 4px; }
   .install-tip p { font-size: 13px; color: var(--mid); line-height: 1.45; }
   .install-tip .accept { margin-top: 10px; }
+  .linkish { background: none; border: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
   .install-x { position: absolute; top: 8px; right: 10px; background: none; border: none; font-size: 22px; color: var(--mid); cursor: pointer; line-height: 1; padding: 4px; }
   .card { background: var(--white); border: 1.5px solid var(--orangeborder); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
   .card.offer { border-color: var(--orange); }
@@ -324,6 +325,12 @@
       <p id="installHow"></p>
       <button type="button" class="accept" id="installBtn" hidden>Add to Home Screen</button>
     </div>
+    <div class="card install-tip" id="alertsCard" hidden>
+      <button type="button" class="install-x" id="alertsX" aria-label="Hide">×</button>
+      <b>Get job alerts on this phone</b>
+      <p id="alertsHow">New offers pop up on your phone the moment they come in, so you can answer before the time runs out.</p>
+      <button type="button" class="accept" id="alertsBtn">Turn on job alerts</button>
+    </div>
     <div id="jobsTab">
       <div class="sec">New offers</div>
       <div id="offersList"><div class="loading">Loading…</div></div>
@@ -333,6 +340,7 @@
       </div>
       <div class="sec">Upcoming jobs</div>
       <div id="upcomingList"></div>
+      <p class="fine" id="alertsOn" hidden>🔔 Job alerts are on for this phone. <button type="button" class="linkish" id="alertsOff">Turn off</button></p>
     </div>
     <div id="payoutsTab" hidden>
       <div class="totals">
@@ -415,6 +423,7 @@
       $('onboardView').style.display = 'none';
       $('whoName').textContent = who;
       $('appView').style.display = 'block';
+      setupAlerts();
       await load();
       return true;
     } catch (e) {
@@ -1051,7 +1060,7 @@
     const tip = $('installTip'), how = $('installHow'), btn = $('installBtn');
     const ios = !/Android/i.test(navigator.userAgent);
     how.textContent = ios
-      ? 'Open it like an app, with no address bar. In Safari, tap the Share button (the square with the arrow), then "Add to Home Screen".'
+      ? 'Open it like an app, with no address bar, and get job alerts. In Safari, tap the Share button (the square with the arrow), then "Add to Home Screen". Open it from there and sign in once more.'
       : 'Open it like an app, with no address bar. Tap the button below, or use your browser menu and choose "Add to Home screen" or "Install app".';
     tip.hidden = false;
     let prompt = null;
@@ -1060,6 +1069,73 @@
     addEventListener('appinstalled', () => { tip.hidden = true; });
     $('installX').addEventListener('click', () => { tip.hidden = true; store('suds_portal_install_hidden', '1'); });
   })();
+
+  // Job alerts (push notifications): the pro taps "Turn on job alerts", the
+  // phone hands us a push address, and portal_push_save keeps it
+  // (supabase/push.sql). bright-endpoint then sends an alert with each offer
+  // email. iPhone only allows this once the portal is on the home screen
+  // (iOS 16.4+), so in Safari the install tip covers it instead. The key
+  // below is the public half of the VAPID pair; the private half is the
+  // function secret VAPID_PRIVATE_KEY.
+  const VAPID_PUBLIC_KEY = 'BJlHJxlqP_sGuDuDHcxzyySbmRsIRUljnsxH1o3jPW-Zk7XJ74SMxL7VRLBFdXlUMrtpRxILEFlTAVO7xAO4dtM';
+  const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  function keyBytes(k) {
+    const b = atob(k.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((k.length + 3) % 4));
+    return Uint8Array.from(b, ch => ch.charCodeAt(0));
+  }
+  async function savePush(sub) {
+    const j = sub.toJSON();
+    await rpc('portal_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 300) });
+  }
+  let alertsReady = false;
+  async function setupAlerts() {
+    const card = $('alertsCard'), on = $('alertsOn');
+    card.hidden = true; on.hidden = true;
+    if (!pushOk()) return;
+    let reg, sub;
+    try { reg = await navigator.serviceWorker.ready; sub = await reg.pushManager.getSubscription(); } catch (e) { return; }
+    if (sub && Notification.permission === 'granted') {
+      on.hidden = false;
+      savePush(sub).catch(() => {});   // keeps the saved address fresh
+    } else if (!recall('suds_portal_alerts_hidden')) {
+      const denied = Notification.permission === 'denied';
+      $('alertsHow').textContent = denied
+        ? 'Alerts are blocked for the portal. To allow them, open your phone\'s Settings, then Notifications, then Pro Portal (or your browser\'s site settings).'
+        : 'New offers pop up on your phone the moment they come in, so you can answer before the time runs out.';
+      $('alertsBtn').hidden = denied;
+      card.hidden = false;
+    }
+    if (alertsReady) return;
+    alertsReady = true;
+    $('alertsBtn').addEventListener('click', async () => {
+      const btn = $('alertsBtn');
+      btn.disabled = true;
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') { await setupAlerts(); return; }
+        const r = await navigator.serviceWorker.ready;
+        const s = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
+        await savePush(s);
+        toast('Job alerts are on');
+        await setupAlerts();
+      } catch (e) {
+        toast('Couldn\'t turn on alerts. Try again in a minute.');
+      } finally { btn.disabled = false; }
+    });
+    $('alertsX').addEventListener('click', () => { $('alertsCard').hidden = true; store('suds_portal_alerts_hidden', '1'); });
+    $('alertsOff').addEventListener('click', async () => {
+      try {
+        const r = await navigator.serviceWorker.ready;
+        const s = await r.pushManager.getSubscription();
+        if (s) { await rpc('portal_push_remove', { p_endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); }
+        store('suds_portal_alerts_hidden', null);
+        toast('Job alerts are off');
+      } catch (e) {}
+      await setupAlerts();
+    });
+    // An alert arriving while the portal is open refreshes the job list.
+    navigator.serviceWorker.addEventListener('message', ev => { if (ev.data === 'sm-refresh' && onJobs()) load(); });
+  }
 
   (function start() {
     const params = new URLSearchParams(location.search);

@@ -107,6 +107,10 @@ Home is the white monkey face on coral; the others are one symbol on a brand col
 squeegee, CRM scoreboard bars, game controller). Drawn by `scripts/app-icons.py`. iPhone keeps the old
 icon until the page is removed and added to the home screen again.
 
+Pro portal app: `portal.webmanifest` + `portal-sw.js` make portal.html installable, and its
+"Turn on job alerts" card saves a push address (`supabase/push.sql`) that bright-endpoint pushes to
+with each offer / won email (`pushToPro`, VAPID secrets). See VENDOR-PORTAL.md, "The portal as an app".
+
 Phone boxes: every `<input type="tel">` on admin, calculator, calendar, consult and portal is
 formatted as (405) 555-1234 by the same inline snippet just before `</body>` (`smFormatPhone`; a
 leading +1/1 is dropped). Use `type="tel"` for any new phone field and it's covered. calendar and

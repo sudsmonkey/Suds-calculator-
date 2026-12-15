@@ -247,6 +247,111 @@ function companyEmail(b: Record<string, unknown>) {
 // retried: waiting a second won't help.
 const RESEND_TRIES = 4;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// ── Web push (job alerts on pros' phones) ─────────────────────────────────
+// Plain Web Crypto, no library: VAPID (RFC 8292) signs who we are, and the
+// message is encrypted for that one phone (RFC 8291, aes128gcm). Keys are
+// the function secrets VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY; the public key
+// is also in portal.html (VAPID_PUBLIC_KEY there). Without them, no push is
+// sent and the emails go out as before. Push addresses come from the
+// pro_push_subs table (supabase/push.sql).
+const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
+const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
+const PUSH_HOST_OK = /^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
+
+function b64uDecode(s: string): Uint8Array {
+  const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+  return Uint8Array.from(b, (ch) => ch.charCodeAt(0));
+}
+function b64uEncode(a: Uint8Array): string {
+  let s = "";
+  for (const x of a) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function concatBytes(...parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let i = 0;
+  for (const p of parts) { out.set(p, i); i += p.length; }
+  return out;
+}
+const enc = new TextEncoder();
+async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, data));
+}
+
+async function vapidHeader(endpoint: string): Promise<string> {
+  const pub = b64uDecode(VAPID_PUBLIC_KEY);
+  const key = await crypto.subtle.importKey("jwk", {
+    kty: "EC", crv: "P-256", d: VAPID_PRIVATE_KEY,
+    x: b64uEncode(pub.slice(1, 33)), y: b64uEncode(pub.slice(33, 65)),
+  }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const head = b64uEncode(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const body = b64uEncode(enc.encode(JSON.stringify({
+    aud: new URL(endpoint).origin,
+    exp: Math.floor(Date.now() / 1000) + 12 * 3600,
+    sub: "mailto:" + COMPANY_EMAIL,
+  })));
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(head + "." + body)));
+  return `vapid t=${head}.${body}.${b64uEncode(sig)}, k=${VAPID_PUBLIC_KEY}`;
+}
+
+async function encryptPush(payload: string, p256dh: string, auth: string): Promise<Uint8Array> {
+  const uaPub = b64uDecode(p256dh);
+  const authSecret = b64uDecode(auth);
+  const mine = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", mine.publicKey));
+  const theirs = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: theirs }, mine.privateKey, 256));
+  const one = new Uint8Array([1]);
+  const ikm = await hmac(await hmac(authSecret, shared), concatBytes(enc.encode("WebPush: info\0"), uaPub, asPub, one));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, concatBytes(enc.encode("Content-Encoding: aes128gcm\0"), one))).slice(0, 16);
+  const nonce = (await hmac(prk, concatBytes(enc.encode("Content-Encoding: nonce\0"), one))).slice(0, 12);
+  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes,
+    concatBytes(enc.encode(payload), new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]);   // record size 4096
+  return concatBytes(salt, rs, new Uint8Array([asPub.length]), asPub, sealed);
+}
+
+// Sends one alert to every phone the pro turned alerts on for. Never throws:
+// a push problem must not stop the email. Dead push addresses are removed.
+// deno-lint-ignore no-explicit-any
+async function pushToPro(sb: any, contractorId: unknown, msg: { title: string; body: string; tag: string }) {
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !contractorId) return 0;
+  try {
+    const { data: subs } = await sb.from("pro_push_subs").select("*").eq("contractor_id", contractorId);
+    let sent = 0;
+    for (const s of subs ?? []) {
+      if (!PUSH_HOST_OK.test(String(s.endpoint))) continue;
+      try {
+        const res = await fetch(s.endpoint, {
+          method: "POST",
+          headers: {
+            Authorization: await vapidHeader(s.endpoint),
+            "Content-Encoding": "aes128gcm",
+            "Content-Type": "application/octet-stream",
+            TTL: "7200",
+            Urgency: "high",
+            Topic: msg.tag.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32),
+          },
+          body: await encryptPush(JSON.stringify({ ...msg, url: "portal.html" }), s.p256dh, s.auth),
+        });
+        if (res.status === 404 || res.status === 410) await sb.from("pro_push_subs").delete().eq("id", s.id);
+        else if (res.ok) sent++;
+        else console.error("push failed", res.status, await res.text().catch(() => ""));
+      } catch (e) {
+        console.error("push error", e);
+      }
+    }
+    return sent;
+  } catch (e) {
+    console.error("push lookup error", e);
+    return 0;
+  }
+}
+
 async function sendEmail(to: string, subject: string, html: string) {
   for (let attempt = 1; attempt <= RESEND_TRIES; attempt++) {
     const res = await fetch("https://api.resend.com/emails", {
@@ -293,17 +398,27 @@ function button(href: string, label: string) {
 }
 
 // To a pro: it's your turn on a job.
+// What the pro earns on this offer: a set pay (bookings.pro_payout, manual
+// jobs) wins; otherwise their rate on the price, plus 90% of any rush fee.
+function offerPay(b: Record<string, unknown>, o: Record<string, unknown>, pro: Record<string, unknown>) {
+  if (b.pro_payout != null && b.pro_payout !== "") return Math.round(Number(b.pro_payout) * 100) / 100;
+  const allowed = (o.allowed_options as number[] | null) ?? [0, 1, 2];
+  const opts = (Array.isArray(b.pick_options) ? b.pick_options : []) as PickOption[];
+  const first = opts.find((_, i) => allowed.includes(i)) ?? opts[0];
+  if (!first) return null;
+  const rush = Number((first as Record<string, unknown>).rush ?? 0);
+  return Math.round(((Number(first.price ?? 0) - rush) * Number(pro.payout_rate ?? 0) + rush * 0.9) * 100) / 100;
+}
+
 function offerProEmail(b: Record<string, unknown>, o: Record<string, unknown>, pro: Record<string, unknown>) {
   const allowed = (o.allowed_options as number[] | null) ?? [0, 1, 2];
   const opts = (Array.isArray(b.pick_options) ? b.pick_options : []) as PickOption[];
-  const rate = Number(pro.payout_rate ?? 0);
   const labels = ["Preferred", "Alt 1", "Alt 2"];
   const timeRows = opts.map((x, i) => allowed.includes(i)
     ? row(labels[i], `${shortDay(x.date_iso)} ${String(x.time ?? "").replace(":00", "")}`) : "").join("");
   // Same price at every time, so the payout shows once.
   const first = opts.find((_, i) => allowed.includes(i)) ?? opts[0];
-  const rush = Number((first as Record<string, unknown> | undefined)?.rush ?? 0);
-  const pay = first ? Math.round(((Number(first.price ?? 0) - rush) * rate + rush * 0.9) * 100) / 100 : null;
+  const pay = offerPay(b, o, pro);
   const table = `<table style="border-collapse:collapse;width:100%;">
     ${row("Package", b.package)}
     ${row("Area", cityOf(b.address))}
@@ -491,7 +606,18 @@ async function networkAlert(type: string, payload: Record<string, unknown>) {
     ]);
     if (!b || !pro?.email) return done({ ok: true, sent: false });
     const msg = type === "offer" ? offerProEmail(b, o, pro) : wonProEmail(b, pro);
-    return done({ ok: true, sent: await sendEmail(pro.email, msg.subject, msg.html) });
+    // Job alert on the pro's phone, alongside the email (see pushToPro).
+    const pay = type === "offer" ? offerPay(b, o, pro) : null;
+    const alert = type === "offer"
+      ? { title: "New job offer",
+          body: [b.package, cityOf(b.address), pay != null ? `You earn $${pay}` : "", `Answer by ${clockText(o.expires_at)}`]
+            .filter(Boolean).join(" · "),
+          tag: `offer-${o.id}` }
+      : { title: "You got the job",
+          body: [b.package, `${longWeekday(b.date_iso)} ${String(b.time ?? "").replace(":00", "")}`.trim()].filter(Boolean).join(" · "),
+          tag: `won-${o.id}` };
+    const [sent, pushed] = await Promise.all([sendEmail(pro.email, msg.subject, msg.html), pushToPro(sb, pro.id, alert)]);
+    return done({ ok: true, sent, pushed });
   }
 
   if (type === "counter" || type === "no_pro") {

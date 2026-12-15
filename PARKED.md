@@ -26,11 +26,10 @@ plan to pick it up. Details live in the linked notes files.
 
 ## After that
 
-- **App (PWA), portal first.** Web app manifest + icon so pros can add the
-  portal to their home screen and open it signed in; then push notifications
-  for job offers (offers are time-limited, email is slow). Push needs a small
-  Supabase piece to send them, and on iPhone only works once added to the
-  home screen. Admin second (new bookings and leads). Not for customers.
+- **App (PWA) for admin/CRM.** The pro portal is an app with job-offer
+  alerts now (VENDOR-PORTAL.md, "The portal as an app"). Admin/CRM alerts
+  for new bookings and leads would reuse the same pieces. Levi gets offers
+  as a pro, so this waits until he wants it. Not for customers.
 - **Record terms acceptance** on each booking (time + terms version) and show
   it on the admin card.
 - **Referral credit** via a Stripe credit note on an unpaid invoice (see the

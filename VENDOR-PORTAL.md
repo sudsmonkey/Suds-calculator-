@@ -189,3 +189,29 @@ invoice for the price on Mark complete. If the pro passes or runs out of
 time, it goes down the pro list like any booking, then "no pro".
 `bookings.pro_payout` wins in `_sm_assign`, `_sm_set_total` (a price change
 keeps the set pay) and the portal's offer card. Multi-day jobs can't be sent.
+
+## The portal as an app, and job alerts
+
+- **App:** `portal.webmanifest` + `portal-sw.js` (service worker, scope
+  `portal*`). Added to the home screen, the portal opens full screen with the
+  mint squeegee icon (`app-icons/portal-*`, plus `portal-maskable-512.png` for
+  Android, drawn by `scripts/app-icons.py`). The worker is network-first and
+  keeps the last good page only so the app opens with no signal; it never
+  touches Supabase. In a phone browser a tip card shows how to add it
+  (iPhone: Share, Add to Home Screen; Android: a button). Hiding it is
+  remembered (`suds_portal_install_hidden`). On iPhone the home-screen app has
+  its own storage, so the pro enters their code once more inside it.
+- **Job alerts (push):** the "Turn on job alerts" card (`setupAlerts`) asks
+  the phone for permission and a push address and saves it with
+  `portal_push_save` (`supabase/push.sql`, table `pro_push_subs`, up to 5 per
+  pro; service role only). bright-endpoint's `networkAlert` sends a push with
+  the `offer` and `won` emails (`pushToPro`: plain Web Crypto, VAPID + aes128gcm,
+  no library) and deletes addresses the push service says are gone. The
+  alert text: "New job offer · Package · City · You earn $X · Answer by …"
+  and "You got the job · Package · Day time". Tapping it opens the portal; an
+  open portal refreshes its job list. iPhone needs iOS 16.4+ and the portal on
+  the home screen; Android works in Chrome too.
+- **Keys:** VAPID pair. The public key is `VAPID_PUBLIC_KEY` in portal.html;
+  both halves are bright-endpoint secrets `VAPID_PUBLIC_KEY` /
+  `VAPID_PRIVATE_KEY`. Without the secrets no push is sent and email works as
+  before. Changing the pair means every pro turns alerts on again.
