@@ -647,6 +647,7 @@ body.game-open .barrel-pin { position: static; }
   box-shadow: none;
 }
 .barrel-photo-placeholder img { width: 92%; height: 92%; object-fit: contain; opacity: 0.85; }
+.barrel-photo-empty { background: var(--cream); }
 .barrel-placeholder .barrel-name,
 .barrel-placeholder .barrel-role { color: var(--mid); }
 .glass-scroll {
@@ -1380,16 +1381,11 @@ body.game-open .barrel-pin { position: static; }
           <div class="barrel-role">Top Banana</div>
           <p class="barrel-bio">A simple man with simple tastes: streak-free glass and a good basket of chicken fingers.</p>
         </div>
-        <div class="barrel-card barrel-placeholder">
-          <div class="barrel-photo barrel-photo-placeholder">
-            <picture>
-              <source srcset="web/monkey-mascot.webp" type="image/webp">
-              <img src="web/monkey-mascot.png" alt="">
-            </picture>
-          </div>
-          <div class="barrel-name">?</div>
-          <div class="barrel-role">We're Growing</div>
-          <p class="barrel-bio">The troop's got room to grow — check back soon.</p>
+        <div class="barrel-card">
+          <div class="barrel-photo barrel-photo-empty" aria-hidden="true"></div>
+          <div class="barrel-name">&nbsp;</div>
+          <div class="barrel-role">Second Banana</div>
+          <p class="barrel-bio">We're growing. Check back soon.</p>
         </div>
       </div>
     </div>
