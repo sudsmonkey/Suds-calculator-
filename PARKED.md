@@ -11,14 +11,14 @@ plan to pick it up. Details live in the linked notes files.
      STRIPE-INVOICING.md (live key, live webhook + secret, payment methods
      and branding in live mode, clear the test invoice ids).
    - Still to decide: Stripe's invoice email vs a Suds Monkey one ("Book again").
-2. **sudsmonkey.io on Vercel** (Levi has bought the domain and signed up)
-   - Vercel: import the repo, preset "Other", no build; add the domain and
-     `www` → apex; put Vercel's DNS records in Namecheap.
-   - Then switch every `sudsmonkey.github.io/Suds-calculator-` reference
-     (canonicals, Open Graph, sitemap, robots, JSON-LD, admin's `PORTAL_URL`,
-     bright-endpoint's `SITE_URL`) and redeploy bright-endpoint.
-   - Add `sudsmonkey.io/*` to the Google Maps key's allowed referrers; add the
-     domain in Search Console. Vercel Hobby is non-commercial; Pro is $20/mo.
+2. **sudsmonkey.io on Vercel: live** (Dec 15). Left for Levi:
+   - Redeploy bright-endpoint so email links point at sudsmonkey.io.
+   - Add `sudsmonkey.io/*` and `www.sudsmonkey.io/*` to the Google Maps key's
+     allowed referrers; add the domain in Search Console and submit
+     `https://sudsmonkey.io/sitemap.xml`.
+   - Later: point the old GitHub Pages address at the new one (or turn Pages
+     off) so search engines see one site. Vercel Hobby is non-commercial; Pro
+     is $20/mo.
 
 ## After that
 

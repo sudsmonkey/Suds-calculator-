@@ -11,7 +11,7 @@ This is a static GitHub Pages site — no build step, no package manager, no ser
 git push origin <branch>:main --force-with-lease=main:origin/main
 git push -u origin <branch>
 ```
-Always push to both: the first deploys to GitHub Pages (live site), the second keeps the feature branch current. The live URL is `https://sudsmonkey.github.io/Suds-calculator-/`.
+Always push to both: the first deploys the live site, the second keeps the feature branch current. The live site is `https://sudsmonkey.io/` (Vercel, deploys from `main`; `www` redirects to it; DNS at GoDaddy). GitHub Pages still serves the old `https://sudsmonkey.github.io/Suds-calculator-/` copy from the same branch. Every absolute URL (canonicals, Open Graph, JSON-LD, sitemap, robots, admin's `PORTAL_URL`, bright-endpoint's `SITE_URL`) uses `https://sudsmonkey.io`; links between pages stay relative.
 
 **Development branch:** `claude/calculator-visibility-4e46v0`
 

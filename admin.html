@@ -1320,7 +1320,7 @@
   // goes through the admin_* functions in supabase/vendor-portal.sql and needs
   // the network admin key (the same key you sign in with).
   const PROS_KEY_STORE = 'suds_network_admin_key';
-  const PORTAL_URL = 'https://sudsmonkey.github.io/Suds-calculator-/portal.html';
+  const PORTAL_URL = 'https://sudsmonkey.io/portal.html';
   let prosCache = [];
 
   function prosKey() { try { return localStorage.getItem(PROS_KEY_STORE); } catch (e) { return null; } }
@@ -4021,7 +4021,7 @@
       '@type': 'HomeAndConstructionBusiness',
       name: (agg && agg.name) || 'Suds Monkey Window Cleaning',
       telephone: '+1-405-882-2277',
-      url: 'https://sudsmonkey.github.io/Suds-calculator-/',
+      url: 'https://sudsmonkey.io/',
       address: {
         '@type': 'PostalAddress',
         streetAddress: '125 NW 29th St',

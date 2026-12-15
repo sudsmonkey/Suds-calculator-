@@ -7,7 +7,7 @@
 -- same change as the current supabase/vendor-portal.sql, here so you don't
 -- have to re-run that whole file. Safe to run more than once.
 -- Part 2 adds you and shows your code. Your portal link:
---   https://sudsmonkey.github.io/Suds-calculator-/portal.html?code=YOUR_CODE
+--   https://sudsmonkey.io/portal.html?code=YOUR_CODE
 
 -- Part 1: short codes ------------------------------------------------------
 create or replace function public._sm_new_code() returns text

@@ -276,7 +276,7 @@ async function sendEmail(to: string, subject: string, html: string) {
 // ── Network alerts (sent by the database through pg_net; see section 12 of
 // supabase/vendor-portal.sql). Each one re-checks the row and flips a
 // "sent" flag first, so a direct POST can't repeat or fake them.
-const SITE_URL = "https://sudsmonkey.github.io/Suds-calculator-";
+const SITE_URL = "https://sudsmonkey.io";
 
 function clockText(iso: unknown) {
   const d = new Date(String(iso ?? ""));
