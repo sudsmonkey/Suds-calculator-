@@ -64,7 +64,11 @@
   .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 10px; max-width: 480px; }
   .tile { position: relative; background: none; border: none; border-radius: 14px;
     padding: 14px 6px 12px; text-align: center; cursor: pointer; }
-  .tile { -webkit-tap-highlight-color: transparent; }
+  /* Holding a tile is part of the press, so stop iPhone's long-press extras
+     (image preview / Save Image menu, text selection, dragging the icon). */
+  .tile { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+    -webkit-user-select: none; user-select: none; }
+  .tile img { -webkit-user-drag: none; pointer-events: none; }
   /* Icons sit in a ringed circle, like the Our Barrel photos on index.html. */
   .tile-icon { width: 64px; height: 64px; padding: 10px; display: block; margin: 0 auto; border-radius: 50%;
     border: 2px solid var(--dark); background: var(--white);
@@ -682,7 +686,7 @@
       [null, 'team', 'Team', 'Coming soon', 0]
     ];
     document.getElementById('tiles').innerHTML = tiles.map(([v, icon, label, sub, n]) =>
-      `<div class="tile${v ? '' : ' soon'}"${v ? ` ontouchstart="" onclick="pressTile(this, '${v}')"` : ''}>${n ? `<span class="tile-badge">${n}</span>` : ''}
+      `<div class="tile${v ? '' : ' soon'}"${v ? ` ontouchstart="" onclick="pressTile(this, '${v}')" oncontextmenu="return false"` : ''}>${n ? `<span class="tile-badge">${n}</span>` : ''}
         <img class="tile-icon" src="icons/${icon}.svg" alt=""><div class="tile-label">${label}</div><div class="tile-sub">${esc(sub)}</div></div>`).join('');
   }
 
