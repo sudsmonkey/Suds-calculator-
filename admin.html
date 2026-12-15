@@ -907,6 +907,187 @@
 <div id="placesDummy" style="display:none;"></div>
 
 <script>
+// smAdminRest (SECURITY-NOTES.md, supabase/lock-bookings.sql). The public site
+// key can no longer read or edit bookings, blocked_slots, blocked_work or
+// ticker_jobs, so this page's direct calls to those tables are answered here
+// through the admin-key-checked admin_rows / admin_insert / admin_update /
+// admin_delete functions. Filters, order and limit are applied in the browser
+// (the tables are small). Same copy in admin.html and crm.html.
+(function () {
+  const BASE = 'https://ykjkcegpwiqhpfcgkwro.supabase.co/rest/v1/';
+  const TABLES = ['bookings', 'blocked_slots', 'blocked_work', 'ticker_jobs'];
+  const realFetch = window.fetch.bind(window);
+  let legacy = false;           // lock-bookings.sql not run yet: use the tables directly
+  const cache = {};             // table -> { at, promise } for back-to-back reads
+
+  function adminKey() { try { return localStorage.getItem('suds_network_admin_key') || ''; } catch (e) { return ''; } }
+  function plainHeaders(h) {
+    const out = {};
+    if (!h) return out;
+    if (typeof Headers !== 'undefined' && h instanceof Headers) { h.forEach((v, k) => { out[k.toLowerCase()] = v; }); return out; }
+    Object.keys(h).forEach(k => { out[k.toLowerCase()] = h[k]; });
+    return out;
+  }
+  function jsonResponse(body, status) {
+    return new Response(body == null ? null : JSON.stringify(body),
+      { status: status, headers: { 'Content-Type': 'application/json' } });
+  }
+  async function rpc(fn, args, hdrs) {
+    const res = await realFetch(BASE + 'rpc/' + fn, {
+      method: 'POST',
+      headers: { 'apikey': hdrs.apikey || '', 'Authorization': hdrs.authorization || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify(args)
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      const msg = (data && data.message) || ('HTTP ' + res.status);
+      if (res.status === 404 && /admin_(rows|insert|update|delete)|PGRST202/.test(msg + ' ' + (data && data.code))) {
+        const err = new Error('legacy'); err.legacy = true; throw err;
+      }
+      const code = /Could not find the '.*' column/.test(msg) ? 'PGRST204' : ((data && data.code) || '');
+      const err = new Error(msg); err.status = res.status; err.body = { code: code, message: msg, details: null, hint: null };
+      throw err;
+    }
+    return data;
+  }
+  function rows(table, hdrs) {
+    const c = cache[table];
+    if (c && Date.now() - c.at < 1500) return c.promise;
+    const p = rpc('admin_rows', { p_key: adminKey(), p_table: table }, hdrs);
+    cache[table] = { at: Date.now(), promise: p };
+    p.catch(() => { delete cache[table]; });
+    return p;
+  }
+
+  // ── PostgREST-style filters, evaluated in the browser ──
+  function likeRe(pat, flags) {
+    const s = String(pat).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
+    return new RegExp('^' + s + '$', flags);
+  }
+  function cmp(a, b) {
+    const na = Number(a), nb = Number(b);
+    if (a !== '' && b !== '' && isFinite(na) && isFinite(nb) && typeof a !== 'boolean') return na - nb;
+    return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
+  }
+  function test(v, expr) {
+    let neg = false;
+    if (expr.indexOf('not.') === 0) { neg = true; expr = expr.slice(4); }
+    const dot = expr.indexOf('.');
+    const op = expr.slice(0, dot), val = expr.slice(dot + 1);
+    let ok;
+    switch (op) {
+      case 'eq':    ok = v != null && String(v) === val; break;
+      case 'neq':   ok = v == null || String(v) !== val; break;
+      case 'gt':    ok = v != null && cmp(v, val) > 0; break;
+      case 'gte':   ok = v != null && cmp(v, val) >= 0; break;
+      case 'lt':    ok = v != null && cmp(v, val) < 0; break;
+      case 'lte':   ok = v != null && cmp(v, val) <= 0; break;
+      case 'like':  ok = v != null && likeRe(val, '').test(String(v)); break;
+      case 'ilike': ok = v != null && likeRe(val, 'i').test(String(v)); break;
+      case 'is':    ok = val === 'null' ? v == null : val === 'true' ? v === true : val === 'false' ? v === false : false; break;
+      case 'in':    ok = v != null && val.replace(/^\(|\)$/g, '').split(',').map(s => s.replace(/^"|"$/g, '')).indexOf(String(v)) >= 0; break;
+      default:      throw new Error('filter not supported: ' + op);
+    }
+    return neg ? !ok : ok;
+  }
+  function splitTop(s) {   // "a.eq.1,b.ilike.x" (no nesting in our calls)
+    return s.replace(/^\(|\)$/g, '').split(',');
+  }
+  function matcher(params, sample) {
+    const checks = [];
+    params.forEach(([k, v]) => {
+      if (['select', 'order', 'limit', 'offset'].indexOf(k) >= 0) return;
+      if (k === 'or' || k === 'and') {
+        const parts = splitTop(v).map(p => { const d = p.indexOf('.'); return [p.slice(0, d), p.slice(d + 1)]; });
+        checks.push(r => k === 'or' ? parts.some(([c, e]) => test(r[c], e)) : parts.every(([c, e]) => test(r[c], e)));
+        return;
+      }
+      if (sample && !(k in sample)) {
+        const err = new Error('column ' + k + ' does not exist');
+        err.status = 400; err.body = { code: '42703', message: 'column ' + k + ' does not exist', details: null, hint: null };
+        throw err;
+      }
+      checks.push(r => test(r[k], v));
+    });
+    return r => checks.every(f => f(r));
+  }
+  function shape(list, params) {
+    const get = k => { const p = params.find(x => x[0] === k); return p ? p[1] : null; };
+    const order = get('order');
+    if (order) {
+      const keys = order.split(',').map(o => {
+        const bits = o.split('.');
+        const desc = bits[1] === 'desc';
+        const nullsFirst = bits.indexOf('nullsfirst') >= 0 ? true : bits.indexOf('nullslast') >= 0 ? false : desc;
+        return { col: bits[0], desc: desc, nullsFirst: nullsFirst };
+      });
+      list = list.slice().sort((a, b) => {
+        for (const k of keys) {
+          const x = a[k.col], y = b[k.col];
+          if (x == null && y == null) continue;
+          if (x == null) return k.nullsFirst ? -1 : 1;
+          if (y == null) return k.nullsFirst ? 1 : -1;
+          const c = cmp(x, y);
+          if (c) return k.desc ? -c : c;
+        }
+        return 0;
+      });
+    }
+    const offset = Number(get('offset') || 0), limit = get('limit');
+    list = list.slice(offset, limit != null ? offset + Number(limit) : undefined);
+    const sel = get('select');
+    if (sel && sel !== '*' && sel.indexOf('(') < 0) {
+      const cols = sel.split(',').map(s => s.trim());
+      list = list.map(r => { const o = {}; cols.forEach(c => { o[c] = r[c] === undefined ? null : r[c]; }); return o; });
+    }
+    return list;
+  }
+
+  async function handle(table, url, init, hdrs) {
+    const method = String((init && init.method) || 'GET').toUpperCase();
+    const params = Array.from(url.searchParams.entries());
+    const wantRows = /return=representation/.test(hdrs.prefer || '');
+    const key = adminKey();
+    if (method === 'GET' || method === 'HEAD') {
+      const all = await rows(table, hdrs);
+      const list = shape(all.filter(matcher(params, all[0])), params);
+      return jsonResponse(list, 200);
+    }
+    delete cache[table];
+    if (method === 'POST') {
+      const body = init && init.body ? JSON.parse(init.body) : {};
+      const out = await rpc('admin_insert', { p_key: key, p_table: table, p_rows: body }, hdrs);
+      return wantRows ? jsonResponse(out, 201) : new Response(null, { status: 201 });
+    }
+    if (method === 'PATCH' || method === 'DELETE') {
+      const all = await rpc('admin_rows', { p_key: key, p_table: table }, hdrs);
+      const ids = all.filter(matcher(params, all[0])).map(r => String(r.id));
+      const out = method === 'PATCH'
+        ? await rpc('admin_update', { p_key: key, p_table: table, p_ids: ids, p_patch: init && init.body ? JSON.parse(init.body) : {} }, hdrs)
+        : await rpc('admin_delete', { p_key: key, p_table: table, p_ids: ids }, hdrs);
+      return wantRows ? jsonResponse(out, 200) : new Response(null, { status: 204 });
+    }
+    throw new Error('method not supported: ' + method);
+  }
+
+  window.fetch = async function (input, init) {
+    const href = typeof input === 'string' ? input : (input && input.url) || '';
+    if (legacy || href.indexOf(BASE) !== 0 || href.indexOf(BASE + 'rpc/') === 0) return realFetch(input, init);
+    const url = new URL(href);
+    const table = url.pathname.split('/').pop();
+    if (TABLES.indexOf(table) < 0) return realFetch(input, init);
+    const hdrs = plainHeaders(init && init.headers);
+    try {
+      return await handle(table, url, init, hdrs);
+    } catch (e) {
+      if (e.legacy) { legacy = true; return realFetch(input, init); }
+      return jsonResponse(e.body || { code: '', message: e.message, details: null, hint: null }, e.status || 400);
+    }
+  };
+})();
+</script>
+<script>
   // ── Config ──────────────────────────────
   const SUPABASE_URL   = 'https://ykjkcegpwiqhpfcgkwro.supabase.co';
   const SUPABASE_KEY   = 'sb_publishable_wVwjixnqqbFjjJqH7f9nhA_qHGpE4md';

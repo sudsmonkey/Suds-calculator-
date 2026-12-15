@@ -143,7 +143,7 @@ column is missing, the pages put the answers in `notes` instead.
 `blocked_slots` — admin-created blocks
 - Key columns: `id`, `date` (YYYY-MM-DD), `time`, `created_at`
 
-**RLS:** anon role has read/insert/delete on `blocked_slots`; anon has read/insert on `bookings`.
+**RLS:** locked by `supabase/lock-bookings.sql` (see SECURITY-NOTES.md): anon can insert a booking and read only `date_iso`/`time`/`status` of bookings and `date`/`time` of blocked_slots; admin.html and crm.html reach these tables through the admin-key-checked `admin_rows`/`admin_insert`/`admin_update`/`admin_delete` via the `smAdminRest` shim.
 
 ### Availability logic
 
