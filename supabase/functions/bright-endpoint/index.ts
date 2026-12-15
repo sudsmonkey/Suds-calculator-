@@ -255,7 +255,7 @@ async function sendEmail(to: string, subject: string, html: string) {
         Authorization: `Bearer ${RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: FROM_EMAIL, to, subject, html }),
+      body: JSON.stringify({ from: FROM_EMAIL, reply_to: COMPANY_EMAIL, to, subject, html }),
     });
     if (res.ok) return true;
     const text = await res.text();
