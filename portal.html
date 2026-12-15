@@ -6,6 +6,10 @@
 <title>Suds Monkey Pro Portal</title>
 <link rel="apple-touch-icon" href="app-icons/portal-180.png">
 <meta name="apple-mobile-web-app-title" content="Pro Portal">
+<link rel="manifest" href="portal.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FDF9F5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,6 +52,11 @@
   .sec:first-child { margin-top: 4px; }
   .empty { background: var(--white); border: 1.5px dashed var(--border); border-radius: var(--radius); padding: 22px 16px; text-align: center; color: var(--mid); font-size: 14px; }
 
+  .card.install-tip { position: relative; border-color: var(--mint); padding-right: 40px; }
+  .install-tip b { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 15px; display: block; margin-bottom: 4px; }
+  .install-tip p { font-size: 13px; color: var(--mid); line-height: 1.45; }
+  .install-tip .accept { margin-top: 10px; }
+  .install-x { position: absolute; top: 8px; right: 10px; background: none; border: none; font-size: 22px; color: var(--mid); cursor: pointer; line-height: 1; padding: 4px; }
   .card { background: var(--white); border: 1.5px solid var(--orangeborder); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
   .card.offer { border-color: var(--orange); }
   .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -309,6 +318,12 @@
     </nav>
   </header>
   <main>
+    <div class="card install-tip" id="installTip" hidden>
+      <button type="button" class="install-x" id="installX" aria-label="Hide">×</button>
+      <b>Put the portal on your home screen</b>
+      <p id="installHow"></p>
+      <button type="button" class="accept" id="installBtn" hidden>Add to Home Screen</button>
+    </div>
     <div id="jobsTab">
       <div class="sec">New offers</div>
       <div id="offersList"><div class="loading">Loading…</div></div>
@@ -1022,6 +1037,29 @@
   const onJobs = () => code && !document.hidden && $('appView').style.display === 'block';
   setInterval(() => { if (onJobs()) load(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (onJobs()) load(); });
+
+  // App (PWA): portal.webmanifest + portal-sw.js. Opened from the home screen
+  // it runs full screen like an app. In a browser on a phone, a tip card shows
+  // how to add it (iPhone: Share, then Add to Home Screen; Android: a button).
+  // Hiding the tip is remembered. On iPhone the home-screen app keeps its own
+  // sign-in, so the pro enters the code once more inside it.
+  (function installApp() {
+    try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('portal-sw.js', { scope: 'portal' }).catch(() => {}); } catch (e) {}
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    if (standalone || !phone || recall('suds_portal_install_hidden')) return;
+    const tip = $('installTip'), how = $('installHow'), btn = $('installBtn');
+    const ios = !/Android/i.test(navigator.userAgent);
+    how.textContent = ios
+      ? 'Open it like an app, with no address bar. In Safari, tap the Share button (the square with the arrow), then "Add to Home Screen".'
+      : 'Open it like an app, with no address bar. Tap the button below, or use your browser menu and choose "Add to Home screen" or "Install app".';
+    tip.hidden = false;
+    let prompt = null;
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; if (!ios) btn.hidden = false; });
+    btn.addEventListener('click', async () => { if (!prompt) return; prompt.prompt(); try { await prompt.userChoice; } catch (e) {} prompt = null; btn.hidden = true; });
+    addEventListener('appinstalled', () => { tip.hidden = true; });
+    $('installX').addEventListener('click', () => { tip.hidden = true; store('suds_portal_install_hidden', '1'); });
+  })();
 
   (function start() {
     const params = new URLSearchParams(location.search);

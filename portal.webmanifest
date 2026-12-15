@@ -1,0 +1,17 @@
+{
+  "name": "Suds Monkey Pro Portal",
+  "short_name": "Pro Portal",
+  "description": "Job offers, upcoming jobs and payouts for Suds Monkey Network pros.",
+  "id": "portal.html",
+  "start_url": "portal.html",
+  "scope": "portal",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDF9F5",
+  "theme_color": "#FDF9F5",
+  "icons": [
+    { "src": "app-icons/portal-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "app-icons/portal-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app-icons/portal-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

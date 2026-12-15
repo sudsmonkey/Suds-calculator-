@@ -91,3 +91,10 @@ for i,(lab,k,im) in enumerate(icons):
   # small real-size version
   s2=60; sheet.paste(im.resize((s2,s2),Image.LANCZOS),(x+(sz-s2)//2,y+sz+70),mask.resize((s2,s2),Image.LANCZOS))
 sheet.save('app-icons/src-preview.png')
+# Android "maskable" copy of the pro portal icon (portal.webmanifest): Android crops
+# icons to a circle or squircle, so the symbol is shrunk into the middle 70%.
+def maskable(im,bg,k):
+  out=Image.new('RGB',(512,512),bg); s=int(512*.70)
+  out.paste(im.resize((s,s),Image.LANCZOS),((512-s)//2,(512-s)//2))
+  out.save(f'app-icons/{k}-maskable-512.png')
+maskable(icons[2][2],MINT,'portal')
