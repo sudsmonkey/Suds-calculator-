@@ -49,6 +49,10 @@ plan to pick it up. Details live in the linked notes files.
   view, and a CRM "Marketing list" (everyone who said yes: name, phone, email,
   date, copy/export). Manual jobs and leads need an opt-in too, and STOP
   replies from the texting service should be recorded as opt-outs.
+- **After-the-job opt-in**: in the thank-you / invoice email, a clear
+  "Want first dibs on seasonal deals?" yes button that opens a page with the
+  full opt-in wording; their yes is saved with the date (same marketing
+  opt-in). For customers who skipped the box at booking, and old customers.
 - **`sameAs` links in the home page's structured data**: Levi sends the
   links to his Google Business Profile, Facebook, Instagram, Yelp, Nextdoor
   etc., and they go in the `HomeAndConstructionBusiness` block (edit the
