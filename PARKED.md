@@ -19,6 +19,11 @@ plan to pick it up. Details live in the linked notes files.
    - Later: point the old GitHub Pages address at the new one (or turn Pages
      off) so search engines see one site. Vercel Hobby is non-commercial; Pro
      is $20/mo.
+   - Then: make the repo private, as its own step. Catches: on GitHub's free
+     plan Pages stops (old address dies, so forward it first); Vercel Hobby
+     only deploys a private repo's commits from the account owner, and these
+     commits are authored "Claude" (test a deploy, may need Pro or a setting);
+     raw.githubusercontent.com setup links stop working (use the GitHub page).
 
 ## After that
 
