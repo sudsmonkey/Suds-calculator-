@@ -255,7 +255,7 @@ async function sendEmail(to: string, subject: string, html: string) {
         Authorization: `Bearer ${RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: FROM_EMAIL, to, subject, html }),
+      body: JSON.stringify({ from: FROM_EMAIL, reply_to: COMPANY_EMAIL, to, subject, html }),
     });
     if (res.ok) return true;
     const text = await res.text();
@@ -399,6 +399,59 @@ function leadCompanyEmail(l: Record<string, unknown>) {
       <p style="font-size:12px;color:#7C7268;">They were told we'd reach out ${LEAD_REACH_OUT}. Mark it Contacted in admin's Leads tab.</p>`),
   };
 }
+// "Save My Price" (supabase/saved-quotes.sql): the customer's link back to the
+// calendar with their quote and details filled in. Only known keys pass.
+function savedLink(l: Record<string, unknown>) {
+  const d = (l.details ?? {}) as Record<string, unknown>;
+  const src = new URLSearchParams(String(d.link ?? ""));
+  const q = new URLSearchParams();
+  for (const k of ["pkg", "price", "addons", "wizard", "shared"]) {
+    const v = src.get(k);
+    if (v) q.set(k, v);
+  }
+  if (l.first_name) q.set("fn", String(l.first_name));
+  if (l.email) q.set("em", String(l.email));
+  if (l.phone) q.set("ph", String(l.phone));
+  return `${SITE_URL}/calendar.html?${q.toString()}`;
+}
+function savedRows(l: Record<string, unknown>) {
+  const d = (l.details ?? {}) as Record<string, unknown>;
+  return [
+    d.package ? row("Package", d.package) : "",
+    d.sqft ? row("Home size", `${Number(d.sqft).toLocaleString("en-US")} sq ft`) : "",
+    d.addons ? row("Add-ons", d.addons) : "",
+    l.estimate ? row("Your price", `$${Number(l.estimate).toLocaleString("en-US")}`) : "",
+  ].join("");
+}
+// To the customer: here's your price, book when you're ready.
+function savedCustomerEmail(l: Record<string, unknown>) {
+  return {
+    subject: "Your Suds Monkey price",
+    html: wrapEmail("Here's your price",
+      `<p style="font-size:14px;color:#3d3530;">Hi ${escapeHtml(l.first_name ?? "")}, here's the price you saved. It's good for 90 days.</p>
+      <table style="border-collapse:collapse;width:100%;">${savedRows(l)}</table>
+      ${button(savedLink(l), "Pick a time")}
+      <p style="font-size:13px;color:#7C7268;">Tap the button when you're ready. Your info will already be filled in. Questions? Call or text us at ${PHONE_DISPLAY}.</p>`),
+  };
+}
+// To Levi: someone saved a price.
+function savedCompanyEmail(l: Record<string, unknown>) {
+  const tel = String(l.phone ?? "").replace(/[^0-9+]/g, "");
+  const table = `<table style="border-collapse:collapse;width:100%;">
+    ${row("Name", l.first_name)}${row("Email", l.email)}${row("Phone", l.phone)}${savedRows(l)}
+  </table>`;
+  const links = [
+    tel ? `<a href="sms:${tel}" style="color:#F56E64;font-weight:800;">Text</a>` : "",
+    l.email ? `<a href="mailto:${escapeHtml(l.email)}" style="color:#F56E64;font-weight:800;">Email</a>` : "",
+  ].filter(Boolean).join(" &middot; ");
+  return {
+    subject: `Saved price: ${l.first_name ?? ""}${l.estimate ? ` ($${Number(l.estimate).toLocaleString("en-US")})` : ""}`,
+    html: wrapEmail("Someone saved a price",
+      `${table}${links ? `<p style="font-size:14px;margin:16px 0 0;">${links}</p>` : ""}
+      <p style="font-size:12px;color:#7C7268;">They got an email with a link to book. It's in admin's Leads tab too.</p>`),
+  };
+}
+
 async function leadAlert(payload: Record<string, unknown>) {
   const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const done = (body: unknown, status = 200) =>
@@ -408,7 +461,9 @@ async function leadAlert(payload: Record<string, unknown>) {
     .eq("id", payload.lead_id as string).eq("notified", false).select("*");
   const l = claimed?.[0];
   if (!l) return done({ error: "nothing to send" }, 409);
-  const cust = leadCustomerEmail(l), co = leadCompanyEmail(l);
+  const saved = l.kind === "saved";
+  const cust = saved ? savedCustomerEmail(l) : leadCustomerEmail(l);
+  const co = saved ? savedCompanyEmail(l) : leadCompanyEmail(l);
   const [custOk, coOk] = await Promise.all([
     sendEmail(l.email, cust.subject, cust.html),
     sendEmail(COMPANY_EMAIL, co.subject, co.html),

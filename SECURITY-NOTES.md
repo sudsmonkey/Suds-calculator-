@@ -33,11 +33,29 @@ admin.html now signs in with the network admin key, checked by the database
 send-invoice only takes the admin key (or a job a pro just finished).
 What's still open:
 
-- **anon can read every booking** (names, phones, emails, addresses) with
-  the public site key, and admin.html still edits bookings with it, so anon
-  can likely update them too (that includes `paid_at` and the invoice
-  columns). The fix is moving admin's booking reads and edits into
-  `admin_*` functions that take the key, then tightening RLS.
+- **Bookings locked down (Dec 2026, `supabase/lock-bookings.sql`).** Before it,
+  admin.html and crm.html read and edited `bookings`, `blocked_slots`,
+  `blocked_work` and `ticker_jobs` with the public site key, so anyone with
+  that key could read every customer's details and edit, delete or "finish"
+  bookings (which fires a real Stripe invoice). Now:
+  - admin.html and crm.html carry the `smAdminRest` shim (first `<script>` in
+    `<body>`): their old table calls are answered through `admin_rows` /
+    `admin_insert` / `admin_update` / `admin_delete`, which check the admin key.
+    Filters, order and limit are applied in the browser. Before the SQL is run
+    the shim falls back to the tables directly, so the pages can ship first.
+  - The public key can only insert a booking (never paid, invoiced, finished,
+    completed, or with a status other than pending) and read `date_iso`,
+    `time`, `status` of bookings, `date`, `time` of blocked_slots and
+    `job_1..3` of ticker_jobs. Nothing on blocked_work.
+  - New tables admin edits directly must be added to the shim's `TABLES` and
+    to `_sm_admin_table` in lock-bookings.sql.
+- **Still open:** bright-endpoint's new-booking email can be re-sent by anyone
+  who knows a booking's email, date, time and package (no once-only flag).
+  Much harder to exploit now that bookings can't be read. Anyone can still
+  insert a booking with a made-up price; it shows up in admin like any other.
+- **Old passwords are public:** `Lux13lux31` (below) and `Sudscal` (in the
+  old `suds-calculator3 (1).zip`). Neither unlocks anything now; change them
+  anywhere they were reused.
 
 The old notes, for history:
 

@@ -60,6 +60,12 @@ then calls the `bright-endpoint` function with `{ type: 'lead', lead_id }`, whic
 emails the customer and Levi once per lead. Admin's Leads tab reads and updates them
 with the network admin key. Customer copy promises a reply "soon", never a set time.
 
+Save My Price: the quote screen's "Save My Price" button (`saveQuote` / `submitSavedQuote` in calculator.html)
+saves a `leads` row with `kind = 'saved'` through `submit_saved_quote` (`supabase/saved-quotes.sql`): details hold
+the package and `link`, the same `calendarQuery()` string Book Now uses. bright-endpoint's `leadAlert` sends
+`savedCustomerEmail` (price, good for 90 days, "Pick a time" button to calendar.html with `fn`/`em`/`ph` added,
+which calendar.html prefills) and `savedCompanyEmail`. They show in admin's Leads tab as "saved a price".
+
 `faq.html` is the FAQ page (What to Expect, How You Can Help, 25 questions in
 five groups). Its wording comes from the "FAQ / What to Expect and How to Help"
 Claude Doc; keep the `<details>` questions and the FAQPage JSON-LD in `<head>`
@@ -143,7 +149,7 @@ column is missing, the pages put the answers in `notes` instead.
 `blocked_slots` — admin-created blocks
 - Key columns: `id`, `date` (YYYY-MM-DD), `time`, `created_at`
 
-**RLS:** anon role has read/insert/delete on `blocked_slots`; anon has read/insert on `bookings`.
+**RLS:** locked by `supabase/lock-bookings.sql` (see SECURITY-NOTES.md): anon can insert a booking and read only `date_iso`/`time`/`status` of bookings and `date`/`time` of blocked_slots; admin.html and crm.html reach these tables through the admin-key-checked `admin_rows`/`admin_insert`/`admin_update`/`admin_delete` via the `smAdminRest` shim.
 
 ### Availability logic
 

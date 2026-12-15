@@ -700,12 +700,10 @@ body.game-open .barrel-pin { position: static; }
   background: var(--cream);
   padding: 14px 20px 18px;
 }
-/* Commercial start card: same pin pattern, z-index one above the CTA pin so
-   it slides over it on the hand-off. */
+/* Commercial start card. Unpinned Dec 2026 (too much going on); it scrolls
+   with the page now. */
 .plan-pin {
-  position: sticky;
-  top: var(--navH, 76px);
-  z-index: 41;
+  position: static;
   background: var(--cream);
   padding: 14px 0 18px;
 }
@@ -1313,10 +1311,7 @@ body.game-open .barrel-pin { position: static; }
     </div><!-- /.comm-zone -->
     </div><!-- /.glass-pair-photo -->
 
-    <!-- The commercial start card pins under the header once the business
-         reviews (and with them the CTA + gallery pin) have scrolled past,
-         and stays while One Time Cleans / Regular Maintenance scroll under
-         it, releasing as Our Barrel arrives. -->
+    <!-- The commercial start card (scrolls with the page; no longer pinned). -->
     <div class="plan-zone">
     <div class="plan-pin">
     <!-- Start-your-consultation card: consult.html's first question,
