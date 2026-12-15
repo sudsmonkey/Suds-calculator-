@@ -666,9 +666,9 @@
     if (todayLine) todayLine.textContent = money(dayTotal) + ' (' + today.length + ' job' + (today.length === 1 ? '' : 's') + ' today)';
     const due = jobs.filter(INV.due).length;
     const upcoming = jobs.filter(j => !j.completed && j.date >= todayIso()).length;
-    // A tap plays the whole press: the button is held down (130ms, or as
-    // long as the finger stays on it via :active), pops back up, then the
-    // screen opens. Without this the switch is too fast to see. ontouchstart=""
+    // A tap shows the press: the button goes down (and stays down while the
+    // finger holds it, via :active), then the screen opens with it still down.
+    // Without the short wait the switch is too fast to see. ontouchstart=""
     // on the tile lets iPhone show :active while a finger is down.
     // A small haptic "click" the moment a finger presses a tile (touchstart). Android: navigator.vibrate. iPhone has no vibrate API, but Safari
     // (iOS 18+) ticks when a switch-style checkbox is toggled, so tap a hidden one.
@@ -688,8 +688,9 @@
     window.pressTile = (el, v) => {
       if (el.classList.contains('pressed')) return;
       el.classList.add('pressed');
-      setTimeout(() => el.classList.remove('pressed'), 130);   // pops back up
-      setTimeout(() => go(v), 300);                             // then opens
+      // Stays pressed down and opens; no pop back up. The class comes off once
+      // the home screen is hidden, so the tile is back to normal on return.
+      setTimeout(() => { go(v); setTimeout(() => el.classList.remove('pressed'), 400); }, 180);
     };
     // Home tiles. A tile with no screen yet (view null) shows "Coming soon".
     // The Schedule screen still works at crm.html#schedule; it's just off the home grid for now.
