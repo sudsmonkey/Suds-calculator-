@@ -70,8 +70,9 @@
     border: 2px solid var(--dark); background: var(--white);
     box-shadow: 0 8px 20px rgba(0,0,0,0.20), 0 3px 8px rgba(166,56,46,0.26); }
   /* Press: the button sinks and its shadow tucks in, like a real button. */
-  .tile-icon { transition: transform .08s ease, box-shadow .08s ease; }
-  .tile:not(.soon):active .tile-icon { transform: translateY(4px) scale(.96);
+  .tile-icon { transition: transform .16s cubic-bezier(.3,1.6,.6,1), box-shadow .16s ease; }   /* release springs back */
+  .tile:not(.soon):active .tile-icon, .tile.pressed .tile-icon { transition-duration: .06s; }        /* press is quick */
+  .tile:not(.soon):active .tile-icon, .tile.pressed .tile-icon { transform: translateY(4px) scale(.96);
     box-shadow: 0 2px 4px rgba(0,0,0,0.22), inset 0 2px 6px rgba(0,0,0,0.12); }
   .tile-label { font-size: 13px; font-weight: 900; margin-top: 6px; }
   .tile-sub { font-size: 11px; color: var(--mid); margin-top: 2px; }
@@ -661,6 +662,16 @@
     document.getElementById('todayLine').textContent = money(dayTotal) + ' (' + today.length + ' job' + (today.length === 1 ? '' : 's') + ' today)';
     const due = jobs.filter(INV.due).length;
     const upcoming = jobs.filter(j => !j.completed && j.date >= todayIso()).length;
+    // A tap plays the whole press: the button is held down (130ms, or as
+    // long as the finger stays on it via :active), pops back up, then the
+    // screen opens. Without this the switch is too fast to see. ontouchstart=""
+    // on the tile lets iPhone show :active while a finger is down.
+    window.pressTile = (el, v) => {
+      if (el.classList.contains('pressed')) return;
+      el.classList.add('pressed');
+      setTimeout(() => el.classList.remove('pressed'), 130);   // pops back up
+      setTimeout(() => go(v), 300);                             // then opens
+    };
     // Home tiles. A tile with no screen yet (view null) shows "Coming soon".
     // The Schedule screen still works at crm.html#schedule; it's just off the home grid for now.
     const tiles = [
@@ -671,7 +682,7 @@
       [null, 'team', 'Team', 'Coming soon', 0]
     ];
     document.getElementById('tiles').innerHTML = tiles.map(([v, icon, label, sub, n]) =>
-      `<div class="tile${v ? '' : ' soon'}"${v ? ` onclick="go('${v}')"` : ''}>${n ? `<span class="tile-badge">${n}</span>` : ''}
+      `<div class="tile${v ? '' : ' soon'}"${v ? ` ontouchstart="" onclick="pressTile(this, '${v}')"` : ''}>${n ? `<span class="tile-badge">${n}</span>` : ''}
         <img class="tile-icon" src="icons/${icon}.svg" alt=""><div class="tile-label">${label}</div><div class="tile-sub">${esc(sub)}</div></div>`).join('');
   }
 
