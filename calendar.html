@@ -1159,6 +1159,12 @@
 
   // Populate summary from URL params
   const _urlParams = new URLSearchParams(window.location.search);
+  // Save My Price emails link back here with the customer's details (fn, em, ph).
+  [['fn', 'infoFirstName'], ['em', 'infoEmail'], ['ph', 'infoPhone']].forEach(([k, id]) => {
+    const el = document.getElementById(id), val = _urlParams.get(k);
+    if (el && val && !el.value) el.value = val;
+  });
+  if (_urlParams.get('em')) setTimeout(() => { try { updateBtn(); } catch (e) {} }, 0);
   (function() {
     const pkgName  = _urlParams.get('pkg') || '';
     const residentialPkgs = ['lemur','gorilla','silverback','silverback supreme','silverback storm'];

@@ -1737,16 +1737,19 @@
       tel ? '<a href="sms:' + escHtml(tel) + '">Text</a>' : '',
       l.email ? '<a href="mailto:' + escHtml(l.email) + '">' + escHtml(l.email) + '</a>' : ''
     ].filter(Boolean).join(' · ');
+    const saved = l.kind === 'saved';   // Save My Price (supabase/saved-quotes.sql)
     const facts = [
+      saved && d.package ? 'Saved price: ' + d.package : '',
       d.storm_floor1 ? d.storm_floor1 + ' storms on floor 1' : '',
       d.storm_floor2 ? d.storm_floor2 + ' on floor 2' : '',
-      l.estimate ? 'est. $' + Number(l.estimate).toLocaleString() : '',
+      l.estimate ? (saved ? '$' : 'est. $') + Number(l.estimate).toLocaleString() : '',
+      saved && d.addons ? d.addons : '',
       d.sqft ? Number(d.sqft).toLocaleString() + ' sq ft' : '',
       d.stories ? d.stories + ' stor' + (d.stories == 1 ? 'y' : 'ies') : '',
       d.historic ? 'historic' : ''
     ].filter(Boolean).join(' · ');
     return '<div class="pro-card lead-card">' +
-      '<div class="pro-top"><div><div class="pro-name">' + escHtml(name) + '</div><div class="lead-when">' + escHtml(when) + ' · wants a ' + pref.toLowerCase() + '</div></div>' +
+      '<div class="pro-top"><div><div class="pro-name">' + escHtml(name) + '</div><div class="lead-when">' + escHtml(when) + (saved ? ' · saved a price' : ' · wants a ' + pref.toLowerCase()) + '</div></div>' +
       '<span class="pro-pill ' + escHtml(l.status) + '">' + escHtml(l.status) + '</span></div>' +
       (contact ? '<div class="lead-line">' + contact + '</div>' : '') +
       (l.address ? '<div class="lead-line">📍 ' + escHtml(l.address) + '</div>' : '') +
@@ -1763,7 +1766,7 @@
       const list = leadsCache.filter(l => l.status === st);
       return list.length ? '<div class="section-label">' + title + ' (' + list.length + ')</div>' + list.map(leadCard).join('') : '';
     }).join('');
-    wrap.innerHTML = html || '<div class="pros-empty">No storm inquiries yet.</div>';
+    wrap.innerHTML = html || '<div class="pros-empty">No leads yet.</div>';
     const n = leadsCache.filter(l => l.status === 'new').length;
     const badge = document.getElementById('leadsBadge');
     badge.hidden = !n; badge.textContent = n;
