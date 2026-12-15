@@ -670,6 +670,21 @@
     // long as the finger stays on it via :active), pops back up, then the
     // screen opens. Without this the switch is too fast to see. ontouchstart=""
     // on the tile lets iPhone show :active while a finger is down.
+    // A small haptic "click" the moment a finger presses a tile (touchstart). Android: navigator.vibrate. iPhone has no vibrate API, but Safari
+    // (iOS 18+) ticks when a switch-style checkbox is toggled, so tap a hidden one.
+    window.tick = () => {
+      try { if (navigator.vibrate) { navigator.vibrate(8); return; } } catch (e) {}
+      try {
+        let lab = document.getElementById('hapticTick');
+        if (!lab) {
+          lab = document.createElement('label'); lab.id = 'hapticTick';
+          lab.style.cssText = 'position:fixed;left:-9999px;width:1px;height:1px;overflow:hidden';
+          lab.innerHTML = '<input type="checkbox" switch>';
+          document.body.appendChild(lab);
+        }
+        lab.click();
+      } catch (e) {}
+    };
     window.pressTile = (el, v) => {
       if (el.classList.contains('pressed')) return;
       el.classList.add('pressed');
@@ -686,7 +701,7 @@
       [null, 'team', 'Team', 'Coming soon', 0]
     ];
     document.getElementById('tiles').innerHTML = tiles.map(([v, icon, label, sub, n]) =>
-      `<div class="tile${v ? '' : ' soon'}"${v ? ` ontouchstart="" onclick="pressTile(this, '${v}')" oncontextmenu="return false"` : ''}>${n ? `<span class="tile-badge">${n}</span>` : ''}
+      `<div class="tile${v ? '' : ' soon'}"${v ? ` ontouchstart="tick()" onclick="pressTile(this, '${v}')" oncontextmenu="return false"` : ''}>${n ? `<span class="tile-badge">${n}</span>` : ''}
         <img class="tile-icon" src="icons/${icon}.svg" alt=""><div class="tile-label">${label}</div><div class="tile-sub">${esc(sub)}</div></div>`).join('');
   }
 
