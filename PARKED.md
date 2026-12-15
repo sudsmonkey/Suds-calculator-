@@ -5,17 +5,11 @@ plan to pick it up. Details live in the linked notes files.
 
 ## Next up
 
-1. **Stripe invoicing: built, Levi's setup left** (see `STRIPE-INVOICING.md`)
-   - Code is done and tested in Stripe test mode (Dec 12): invoice sent,
-     due today, paid, Paid ✓ on admin. Left: "Going live" in
-     STRIPE-INVOICING.md (live key, live webhook + secret, payment methods
-     and branding in live mode, clear the test invoice ids).
-   - Still to decide: Stripe's invoice email vs a Suds Monkey one ("Book again").
+1. **Stripe invoicing: live** (see `STRIPE-INVOICING.md`). Left to decide:
+   Stripe's invoice email vs a Suds Monkey one ("Book again").
 2. **sudsmonkey.io on Vercel: live** (Dec 15). Left for Levi:
-   - Redeploy bright-endpoint so email links point at sudsmonkey.io.
-   - Add `sudsmonkey.io/*` and `www.sudsmonkey.io/*` to the Google Maps key's
-     allowed referrers; add the domain in Search Console and submit
-     `https://sudsmonkey.io/sitemap.xml`.
+   - Done: bright-endpoint redeployed, Maps key allows sudsmonkey.io,
+     Search Console verified (manual TXT record) and sitemap submitted.
    - Later: point the old GitHub Pages address at the new one (or turn Pages
      off) so search engines see one site. Vercel Hobby is non-commercial; Pro
      is $20/mo.
@@ -43,7 +37,22 @@ plan to pick it up. Details live in the linked notes files.
   Ideas note in the FAQ doc). Needs an after-the-job flow first.
 - **A2P 10DLC texting registration** (so "on our way, ~20 min out" texts
   aren't blocked). The booking page's consent checkboxes are already in place.
-- **Marketing list in the CRM**: bookings and consults already save
+- **`sameAs` links in the home page's structured data**: Levi sends the
+  links to his Google Business Profile, Facebook, Instagram, Yelp, Nextdoor
+  etc., and they go in the `HomeAndConstructionBusiness` block (edit the
+  generator in admin.html's Reviews tab too, see SEO-BACKLOG.md). Ties the
+  profiles together as one business for Google and AI answer tools.
+- **Business hours** in the home page's structured data don't match Saturday
+  8 AM or the FAQ's 8–7 reply window. Levi treats hours as a separate thing.
+
+## CRM (`crm.html`)
+
+Grouped here; new CRM features go in crm.html, not admin.
+
+- **Quotes / estimates** (the "Coming soon" tile): build out estimates for
+  commercial and big jobs, the thing Levi still uses Markate for. Line
+  items, send to the customer, accept, then turn into a job and invoice.
+- **Marketing list**: bookings and consults already save
   `sms_opt_in` / `marketing_opt_in` (calendar.html, consult.html), but nothing
   shows them. Add opt-in badges on admin's booking card and the CRM customer
   view, and a CRM "Marketing list" (everyone who said yes: name, phone, email,
@@ -53,13 +62,7 @@ plan to pick it up. Details live in the linked notes files.
   "Want first dibs on seasonal deals?" yes button that opens a page with the
   full opt-in wording; their yes is saved with the date (same marketing
   opt-in). For customers who skipped the box at booking, and old customers.
-- **`sameAs` links in the home page's structured data**: Levi sends the
-  links to his Google Business Profile, Facebook, Instagram, Yelp, Nextdoor
-  etc., and they go in the `HomeAndConstructionBusiness` block (edit the
-  generator in admin.html's Reviews tab too, see SEO-BACKLOG.md). Ties the
-  profiles together as one business for Google and AI answer tools.
-- **Business hours** in the home page's structured data don't match Saturday
-  8 AM or the FAQ's 8–7 reply window. Levi treats hours as a separate thing.
+- **Reports / Team** tiles are still "Coming soon".
 
 ## Smaller / someday
 
