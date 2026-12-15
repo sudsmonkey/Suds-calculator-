@@ -41,6 +41,11 @@ plan to pick it up. Details live in the linked notes files.
   it on the admin card.
 - **Referral credit** via a Stripe credit note on an unpaid invoice (see the
   Ideas note in the FAQ doc). Needs an after-the-job flow first.
+- **`sameAs` links in the home page's structured data**: Levi sends the
+  links to his Google Business Profile, Facebook, Instagram, Yelp, Nextdoor
+  etc., and they go in the `HomeAndConstructionBusiness` block (edit the
+  generator in admin.html's Reviews tab too, see SEO-BACKLOG.md). Ties the
+  profiles together as one business for Google and AI answer tools.
 - **Business hours** in the home page's structured data don't match Saturday
   8 AM or the FAQ's 8–7 reply window. Levi treats hours as a separate thing.
 
