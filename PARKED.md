@@ -41,6 +41,14 @@ plan to pick it up. Details live in the linked notes files.
   it on the admin card.
 - **Referral credit** via a Stripe credit note on an unpaid invoice (see the
   Ideas note in the FAQ doc). Needs an after-the-job flow first.
+- **A2P 10DLC texting registration** (so "on our way, ~20 min out" texts
+  aren't blocked). The booking page's consent checkboxes are already in place.
+- **Marketing list in the CRM**: bookings and consults already save
+  `sms_opt_in` / `marketing_opt_in` (calendar.html, consult.html), but nothing
+  shows them. Add opt-in badges on admin's booking card and the CRM customer
+  view, and a CRM "Marketing list" (everyone who said yes: name, phone, email,
+  date, copy/export). Manual jobs and leads need an opt-in too, and STOP
+  replies from the texting service should be recorded as opt-outs.
 - **`sameAs` links in the home page's structured data**: Levi sends the
   links to his Google Business Profile, Facebook, Instagram, Yelp, Nextdoor
   etc., and they go in the `HomeAndConstructionBusiness` block (edit the
