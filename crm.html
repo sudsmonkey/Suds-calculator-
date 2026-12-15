@@ -210,7 +210,6 @@
 
   <!-- Home -->
   <div class="panel active" id="panel-home">
-    <div class="today" id="todayLine">…</div>
     <div class="hello">Hi, Suds Monkey!</div>
     <div class="tiles" id="tiles"></div>
   </div>
@@ -663,7 +662,8 @@
   function renderHome() {
     const today = jobs.filter(j => j.date === todayIso());
     const dayTotal = today.reduce((s, j) => s + j.amount, 0);
-    document.getElementById('todayLine').textContent = money(dayTotal) + ' (' + today.length + ' job' + (today.length === 1 ? '' : 's') + ' today)';
+    const todayLine = document.getElementById('todayLine');   // removed from home for now
+    if (todayLine) todayLine.textContent = money(dayTotal) + ' (' + today.length + ' job' + (today.length === 1 ? '' : 's') + ' today)';
     const due = jobs.filter(INV.due).length;
     const upcoming = jobs.filter(j => !j.completed && j.date >= todayIso()).length;
     // A tap plays the whole press: the button is held down (130ms, or as
