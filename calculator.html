@@ -4,17 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Suds Calculator – Suds Monkey Window Cleaning</title>
-<meta name="description" content="Get an instant window cleaning quote for your Oklahoma City home. Adjust square footage and add-ons to see your price in seconds.">
+<meta name="description" content="Get an instant window cleaning quote for your Oklahoma City home. Set your square footage to see your price in seconds.">
 <link rel="canonical" href="https://sudsmonkey.io/calculator.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Suds Monkey Window Cleaning">
 <meta property="og:title" content="Suds Calculator – Suds Monkey Window Cleaning">
-<meta property="og:description" content="Get an instant window cleaning quote for your Oklahoma City home. Adjust square footage and add-ons to see your price in seconds.">
+<meta property="og:description" content="Get an instant window cleaning quote for your Oklahoma City home. Set your square footage to see your price in seconds.">
 <meta property="og:url" content="https://sudsmonkey.io/calculator.html">
 <meta property="og:image" content="https://sudsmonkey.io/web/img-truck.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Suds Calculator – Suds Monkey Window Cleaning">
-<meta name="twitter:description" content="Get an instant window cleaning quote for your Oklahoma City home. Adjust square footage and add-ons to see your price in seconds.">
+<meta name="twitter:description" content="Get an instant window cleaning quote for your Oklahoma City home. Set your square footage to see your price in seconds.">
 <meta name="twitter:image" content="https://sudsmonkey.io/web/img-truck.jpg">
 <!-- Smooth page-to-page: start the font and data connections early, and cross-fade
      between pages instead of a blank flash (iOS 18.2+ / Chrome; others unchanged). -->
@@ -389,6 +389,7 @@
   /* Add-ons */
   .addons-section { border-top: 1px solid #EBE1D2; padding-top: 14px; margin-bottom: 16px; margin-top: auto; }
   .addons-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mid); margin-bottom: 10px; }
+  .pkg-features + .avail-pill { margin-top: auto; }   /* no add-ons now: keep the pill and button at the card's bottom */
   .addon-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; margin-bottom: 8px; background: var(--white); border: 1.5px solid #D3ECE1; border-radius: 14px; } /* FAQ-style boxes, white fill */
   .addon-left { display: flex; align-items: center; gap: 10px; }
   .addon-left input[type="checkbox"] { width: 17px; height: 17px; accent-color: #2A7A5A; cursor: pointer; flex-shrink: 0; }
@@ -1134,18 +1135,6 @@
         <li>Light track detail</li>
         <li>Streak-free finish</li>
       </ul>
-      <div class="addons-section">
-        <div class="addons-label">Add-ons</div>
-        <div class="addon-row">
-          <div class="addon-left"><input type="checkbox" id="lemur-screens" onchange="toggleScreens('lemur',this)"><span class="addon-name">Screen brushing</span></div>
-          <span class="addon-price" id="lemur-screens-price">+ $0</span>
-        </div>
-        <div class="screen-count" id="lemur-screen-count" style="display:none"></div>
-        <div class="addon-row">
-          <div class="addon-left"><input type="checkbox" id="lemur-tracks" onchange="updatePrices()"><span class="addon-name">Deep clean tracks</span></div>
-          <span class="addon-price" id="lemur-tracks-price">+ $0</span>
-        </div>
-      </div>
       <div class="avail-pill loading" id="avail-lemur"><div class="avail-dot"></div><div class="avail-text">Checking availability…</div></div>
       <div class="pkg-btn-wrap" id="btn-wrap-lemur"><button class="pkg-btn" onclick="selectPkg('lemur')">Select Package</button></div>
     </div>
@@ -1170,30 +1159,6 @@
         <li>Light track detail</li>
         <li>Streak-free finish</li>
       </ul>
-      <div class="addons-section">
-        <div class="addons-label">Add-ons</div>
-        <div class="addon-row">
-          <div class="addon-left"><input type="checkbox" id="gorilla-screens" onchange="toggleScreens('gorilla',this)"><span class="addon-name">Screen brushing</span></div>
-          <span class="addon-price" id="gorilla-screens-price">+ $0</span>
-        </div>
-        <div class="screen-count" id="gorilla-screen-count" style="display:none"></div>
-        <div class="addon-row">
-          <div class="addon-left"><input type="checkbox" id="gorilla-tracks" onchange="updatePrices()"><span class="addon-name">Deep clean tracks</span></div>
-          <span class="addon-price" id="gorilla-tracks-price">+ $0</span>
-        </div>
-        <div class="addon-row">
-          <div class="addon-left"><input type="checkbox" id="gorilla-mirrors" onchange="toggleMirrors('gorilla',this)"><span class="addon-name">Mirror cleaning</span></div>
-          <span class="addon-price" id="gorilla-mirrors-price">+ $0</span>
-        </div>
-        <div class="screen-count" id="gorilla-mirror-count" style="display:none">
-          <label>Number of mirrors:</label>
-          <div class="qty-stepper">
-            <button type="button" onclick="stepQty('gorilla-mirror-num',-1)">−</button>
-            <input type="number" id="gorilla-mirror-num" min="1" max="30" value="1" oninput="updatePrices()">
-            <button type="button" onclick="stepQty('gorilla-mirror-num',1)">+</button>
-          </div>
-        </div>
-      </div>
       <div class="avail-pill loading" id="avail-gorilla"><div class="avail-dot"></div><div class="avail-text">Checking availability…</div></div>
       <div class="pkg-btn-wrap" id="btn-wrap-gorilla"><button class="pkg-btn" onclick="selectPkg('gorilla')">Select Package</button></div>
     </div>
@@ -1216,21 +1181,6 @@
         <li>Overspray removal</li>
         <li>Screen brushing</li>
       </ul>
-      <div class="addons-section">
-        <div class="addons-label">Add-ons</div>
-        <div class="addon-row">
-          <div class="addon-left"><input type="checkbox" id="silver-mirrors" onchange="toggleMirrors('silver',this)"><span class="addon-name">Mirror cleaning</span></div>
-          <span class="addon-price" id="silver-mirrors-price">+ $0</span>
-        </div>
-        <div class="screen-count" id="silver-mirror-count" style="display:none">
-          <label>Number of mirrors:</label>
-          <div class="qty-stepper">
-            <button type="button" onclick="stepQty('silver-mirror-num',-1)">−</button>
-            <input type="number" id="silver-mirror-num" min="1" max="30" value="1" oninput="updatePrices()">
-            <button type="button" onclick="stepQty('silver-mirror-num',1)">+</button>
-          </div>
-        </div>
-      </div>
       <div class="avail-pill loading" id="avail-silver"><div class="avail-dot"></div><div class="avail-text">Checking availability…</div></div>
       <div class="pkg-btn-wrap" id="btn-wrap-silver"><button class="pkg-btn" onclick="selectPkg('silver')">Select Package</button></div>
     </div>

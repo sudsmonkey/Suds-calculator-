@@ -38,7 +38,7 @@ Pricing tab says to run the SQL.
 | `french_some` | French panes: some in front | 25 |
 | `french_most_lemur`, `_gorilla`, `_silver` | Mostly French panes, per package | 75, 100, 100 |
 | `screen_removal` | Screens removed from inside, or not sure | 50 |
-| `addon_screens`, `addon_tracks`, `addon_mirror` | Screen brushing, deep clean tracks, per mirror | 50, 50, 10 |
+| `addon_screens`, `addon_tracks`, `addon_mirror` | Screen brushing, deep clean tracks, per mirror | 50, 50, 10 | (not offered since Dec 16, 2026: the add-on boxes were removed from the Lemur, Gorilla and Silverback cards; the keys stay so they can come back)
 | `storm_floor1`, `storm_floor2` | Storm windows, per window | 90, 135 |
 | `member_discount_pct` | Member price, % off | 20 |
 | `referral_off` | `?ref=` link discount, $ off | 10 |
