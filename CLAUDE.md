@@ -101,6 +101,12 @@ Not linked from any public page; `noindex`. Tile icons are `icons/*.svg`, drawn 
 (after the ChatGPT set Levi picked: 48px grid, thin #A6382E outline `W`, small coral/mint accents); edit the script and re-run it,
 never the SVGs by hand. `icons/index.html` previews the whole set.
 
+AI assistants: `llms.txt` (a plain-text guide: packages, the quote questions, how to book) and
+`api/quote.js`, a Vercel function at `https://sudsmonkey.io/api/quote?sqft=…&stories=…&screens=…&french=…&storm_windows=…&historic=…`
+that returns each package's price, member price and a `book_url` (calendar.html with pkg, price, wizard,
+`utm_source=ai`), or the missing questions. Its price math is a copy of calculator.html's (see PRICING.md);
+storm/historic homes get the Storm estimate and the message route. Keep llms.txt's wording in step with the site.
+
 Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.
 Home is the white monkey face on coral; the others are one symbol on a brand colour (admin gear, portal

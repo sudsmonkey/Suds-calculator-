@@ -1,0 +1,50 @@
+# Suds Monkey Window Cleaning
+
+> Residential and commercial window cleaning in the Oklahoma City metro. Customers get an exact price online and book a time themselves, with no phone call needed. AI assistants can get the same prices from a simple web address (below) and hand the customer a booking link.
+
+Service area: Oklahoma City, Edmond, Moore, Nichols Hills, Warr Acres, Bethany, Midwest City, Choctaw, The Village, Yukon, Mustang, Piedmont.
+Phone or text: (405) 882-2277. Website: https://sudsmonkey.io
+
+## Residential packages
+
+- Light Lemur: exterior glass only, light track detail, streak-free finish.
+- Gorilla Grande: interior and exterior glass, light hard water removal, overspray removal, light track detail, streak-free finish.
+- Silverback Supreme: interior and exterior glass, deep clean tracks, light hard water removal, overspray removal, screen brushing.
+- Silverback Storms: for homes with storm windows; primary and storm windows cleaned inside and out, with the space between cleaned and vacuumed. Booked by message, not online.
+
+## Getting a price for a customer
+
+Ask the customer these questions, then open the quote address with their answers:
+
+1. About how many square feet is the home? (500 to 6,000)
+2. How many stories? (1, 1.5, 2, or 3 for 3+). 1.5 means a bonus room or attic with windows; if so, ask whether they want those windows cleaned.
+3. Do the windows have screens, and do they come out from inside or outside? (none, inside, outside, unsure)
+4. Any French pane windows (small panes divided by grids)? (none; some = some in the front and none in the back; most = more than 75% of the windows)
+5. Does the home have storm windows? (yes or no)
+6. Is the home in a historic neighborhood? (yes or no)
+
+Optional: how often the windows are cleaned (last_cleaned = while or yearly), and any unusual windows (unusual = clerestory, glass-railing, skylights, curtain-wall, sun-room, comma separated).
+
+Quote address (GET, returns JSON):
+
+https://sudsmonkey.io/api/quote?sqft=2400&stories=2&screens=outside&french=none&storm_windows=no&historic=no
+
+Other parameters: bonus_upstairs=yes|no (for 1.5 stories), last_cleaned, unusual, and storm_floor1 / storm_floor2 (number of storm windows per floor, for a Storm estimate).
+
+The answer lists each package with its price, its member price and a book_url. If an answer is missing, it returns the missing questions to ask. Prices are the same ones the website's calculator shows, in US dollars, good for 90 days.
+
+## Booking
+
+Give the customer the book_url for the package they choose. It opens the booking page with the package and price filled in. The customer picks a time (booking opens 2 days out and runs about 25 days ahead), enters their details and agrees to the service terms there.
+
+Storm window and historic homes: the customer sends a message from https://sudsmonkey.io/calculator.html (Send a Message) or calls or texts (405) 882-2277.
+
+Commercial buildings: https://sudsmonkey.io/consult.html books a site visit or phone consultation.
+
+## Good to know
+
+- Payment is due when the job is done, by the emailed invoice: card, Apple Pay, Google Pay or Cash App.
+- Ongoing service gets member pricing (the member_price in each quote).
+- Rain spots on the outside glass within 72 hours of a clean are touched up for free.
+- FAQ: https://sudsmonkey.io/faq.html
+- Service terms: https://sudsmonkey.io/terms.html

@@ -50,6 +50,12 @@ Add the key in three places, or the save is rejected or ignored:
 `DEFAULT_PRICING` + `applyPricing()` in `calculator.html`, and
 `PRICE_DEFAULTS` + `PRICE_FORM` in `admin.html`.
 
+`api/quote.js` (the price API for AI assistants, sudsmonkey.io/api/quote) has
+its own copy of `DEFAULT_PRICING` and of the price math in `updatePrices()` /
+`roundToNine()`. It reads the same `site_pricing` row, so a changed price needs
+no code change; a new key, or a change to how a price is worked out, goes in
+`api/quote.js` too, or AI quotes stop matching the calculator.
+
 ## Not covered
 
 - The commercial consult flow (`consult.html`) has no prices.
