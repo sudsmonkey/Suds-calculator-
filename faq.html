@@ -16,6 +16,16 @@
 <meta name="twitter:title" content="Suds Monkey — FAQ &amp; What to Expect">
 <meta name="twitter:description" content="How a Suds Monkey window cleaning works: booking, the day of your clean, pricing, payment and how we care for your windows. Serving Oklahoma City and the metro.">
 <meta name="twitter:image" content="https://sudsmonkey.io/web/img-truck.jpg">
+<!-- Smooth page-to-page: start the font and data connections early, and cross-fade
+     between pages instead of a blank flash (iOS 18.2+ / Chrome; others unchanged). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://ykjkcegpwiqhpfcgkwro.supabase.co" crossorigin>
+<style>
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+</style>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- FAQ content lives in the "FAQ / What to Expect and How to Help" doc; this page is
      generated from it (questions here and in the JSON-LD below must match). -->

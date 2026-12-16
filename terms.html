@@ -12,6 +12,16 @@
 <meta property="og:description" content="Suds Monkey Window Cleaning service terms: payment, cancelling, pricing, weather and care of your home.">
 <meta property="og:url" content="https://sudsmonkey.io/terms.html">
 <meta property="og:image" content="https://sudsmonkey.io/web/img-truck.jpg">
+<!-- Smooth page-to-page: start the font and data connections early, and cross-fade
+     between pages instead of a blank flash (iOS 18.2+ / Chrome; others unchanged). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://ykjkcegpwiqhpfcgkwro.supabase.co" crossorigin>
+<style>
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+</style>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
