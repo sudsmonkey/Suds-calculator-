@@ -135,8 +135,8 @@ visit's service (Outside only / In and out) and price, with no date, time or pro
 kind `route_plan` (`supabase/route-work.sql`); opening admin's Route tab runs `admin_route_fill`, which makes that month's
 visit rows (kind `route`, `route_month` = the 1st, one per visit). Cards have no day or time and go gray when done. Mark
 Complete then asks Send invoice / Paid on site / Not now: the manual-job invoice (`send-invoice` work_id) and
-`admin_mark_paid` ('On site'), never automatic. Route rows stay out of Bookings, Block Slots' list and crm.html
-(they read kind=eq.job). Notes from the planning talk: the "Route work" Claude Doc.
+`admin_mark_paid` ('On site'), never automatic. Route rows stay out of Bookings and Block Slots' list (kind=eq.job);
+crm.html reads kind=in.(job,route) and shows a route visit once it's done ("Route · " on its line). Notes from the planning talk: the "Route work" Claude Doc.
 
 Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.
