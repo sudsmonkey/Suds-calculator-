@@ -389,7 +389,18 @@
   /* Add-ons */
   .addons-section { border-top: 1px solid #EBE1D2; padding-top: 14px; margin-bottom: 16px; margin-top: auto; }
   .addons-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mid); margin-bottom: 10px; }
-  .pkg-features + .avail-pill { margin-top: auto; }   /* no add-ons now: keep the pill and button at the card's bottom */
+  .pkg-features + .avail-pill { margin-top: auto; }
+  /* Storms: the window boxes start tucked away so all four cards match in
+     height; "Choose your storm windows" opens them. Storm mode (the wizard's
+     storm answer) shows them open. */
+  .storm-pick-toggle { margin-top: auto; margin-bottom: 14px; width: 100%; background: var(--white); border: 1.5px solid #D3ECE1;
+    border-radius: 14px; padding: 11px 12px; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 800; color: var(--dark); cursor: pointer; }
+  .storm-pick-caret { display: inline-block; transition: transform .2s; }
+  .storm-pick { display: none; }
+  .pkg-storm.pick-open .storm-pick, body.storm-mode .storm-pick { display: block; }
+  .pkg-storm.pick-open .storm-pick-caret { transform: rotate(180deg); }
+  body.storm-mode .storm-pick-toggle { display: none; }
+  .storm-pick .addons-section { margin-top: 0; }   /* no add-ons now: keep the pill and button at the card's bottom */
   .addon-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; margin-bottom: 8px; background: var(--white); border: 1.5px solid #D3ECE1; border-radius: 14px; } /* FAQ-style boxes, white fill */
   .addon-left { display: flex; align-items: center; gap: 10px; }
   .addon-left input[type="checkbox"] { width: 17px; height: 17px; accent-color: #2A7A5A; cursor: pointer; flex-shrink: 0; }
@@ -1202,29 +1213,32 @@
         <li>Storm windows cleaned inside &amp; out</li>
         <li>Space between cleaned &amp; vacuumed</li>
       </ul>
-      <div class="addons-section">
-        <div class="addon-row">
-          <div class="addon-left"><input type="checkbox" id="storm-floor1" onchange="toggleStormFloor(1,this)"><span class="addon-name">1st floor storm windows</span></div>
-          <span class="addon-price" id="storm-floor1-price">+ $0</span>
-        </div>
-        <div class="screen-count" id="storm-floor1-count" style="display:none">
-          <label>Number of windows:</label>
-          <div class="qty-stepper">
-            <button type="button" onclick="stepQty('storm-floor1-num',-1)">−</button>
-            <input type="number" id="storm-floor1-num" min="1" max="50" value="1" oninput="updatePrices()">
-            <button type="button" onclick="stepQty('storm-floor1-num',1)">+</button>
+      <button type="button" class="storm-pick-toggle" aria-expanded="false" aria-controls="stormPick" onclick="toggleStormPick(this)">Choose your storm windows <span class="storm-pick-caret" aria-hidden="true">▾</span></button>
+      <div class="storm-pick" id="stormPick">
+        <div class="addons-section">
+          <div class="addon-row">
+            <div class="addon-left"><input type="checkbox" id="storm-floor1" onchange="toggleStormFloor(1,this)"><span class="addon-name">1st floor storm windows</span></div>
+            <span class="addon-price" id="storm-floor1-price">+ $0</span>
           </div>
-        </div>
-        <div class="addon-row">
-          <div class="addon-left"><input type="checkbox" id="storm-floor2" onchange="toggleStormFloor(2,this)"><span class="addon-name">2nd floor storm windows</span></div>
-          <span class="addon-price" id="storm-floor2-price">+ $0</span>
-        </div>
-        <div class="screen-count" id="storm-floor2-count" style="display:none">
-          <label>Number of windows:</label>
-          <div class="qty-stepper">
-            <button type="button" onclick="stepQty('storm-floor2-num',-1)">−</button>
-            <input type="number" id="storm-floor2-num" min="1" max="50" value="1" oninput="updatePrices()">
-            <button type="button" onclick="stepQty('storm-floor2-num',1)">+</button>
+          <div class="screen-count" id="storm-floor1-count" style="display:none">
+            <label>Number of windows:</label>
+            <div class="qty-stepper">
+              <button type="button" onclick="stepQty('storm-floor1-num',-1)">−</button>
+              <input type="number" id="storm-floor1-num" min="1" max="50" value="1" oninput="updatePrices()">
+              <button type="button" onclick="stepQty('storm-floor1-num',1)">+</button>
+            </div>
+          </div>
+          <div class="addon-row">
+            <div class="addon-left"><input type="checkbox" id="storm-floor2" onchange="toggleStormFloor(2,this)"><span class="addon-name">2nd floor storm windows</span></div>
+            <span class="addon-price" id="storm-floor2-price">+ $0</span>
+          </div>
+          <div class="screen-count" id="storm-floor2-count" style="display:none">
+            <label>Number of windows:</label>
+            <div class="qty-stepper">
+              <button type="button" onclick="stepQty('storm-floor2-num',-1)">−</button>
+              <input type="number" id="storm-floor2-num" min="1" max="50" value="1" oninput="updatePrices()">
+              <button type="button" onclick="stepQty('storm-floor2-num',1)">+</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1898,6 +1912,10 @@
   function expandStormContact(){
     document.getElementById('storm-contact-btn').style.display = 'none';
     document.getElementById('storm-contact-options').style.display = 'flex';
+  }
+  function toggleStormPick(btn){
+    const open = document.getElementById('pkg-storm').classList.toggle('pick-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
   function toggleStormFloor(floor, cb){
     const countEl = document.getElementById('storm-floor'+floor+'-count');
