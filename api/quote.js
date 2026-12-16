@@ -189,13 +189,23 @@ module.exports = async function handler(req, res) {
     });
   }
 
+  // Optional: the customer's picked times (from /api/availability) and details,
+  // carried into the booking link so calendar.html opens filled in.
+  const times = String(q.get('times') || '').split(',').map(t => t.trim())
+    .filter(t => /^\d{4}-\d{2}-\d{2}\|(8:00 AM|1:00 PM)$/.test(t)).slice(0, 3);
+  const clip = (k, n) => String(q.get(k) || '').trim().slice(0, n);
+  const extra = [['fn', clip('first_name', 60)], ['ln', clip('last_name', 60)], ['em', clip('email', 120)],
+    ['ph', clip('phone', 30)], ['ad', clip('address', 200)], ['nt', clip('notes', 500)]]
+    .concat(times.map((t, i) => ['t' + (i + 1), t]))
+    .filter(([, v]) => v).map(([k, v]) => '&' + k + '=' + encodeURIComponent(v)).join('');
+
   const packages = PACKAGES.map(pkg => {
     const french$ = french === 'most' ? (frenchMost[pkg.key] || 0) : french === 'some' ? P.french_some : 0;
     const base = priceSqft * ({ lemur: P.rate_lemur, gorilla: P.rate_gorilla, silver: P.rate_silver })[pkg.key];
     const calibrated = base + storyCharge + french$ + screenCharge;
     const price = roundToNine(calibrated);
     const book = SITE + '/calendar.html?pkg=' + encodeURIComponent(pkg.name) + '&price=' + price +
-      '&wizard=' + encodeURIComponent(answers.join(' | ')) + '&shared=no&utm_source=ai';
+      '&wizard=' + encodeURIComponent(answers.join(' | ')) + '&shared=no&utm_source=ai' + extra;
     return {
       name: pkg.name,
       includes: pkg.includes,
@@ -210,7 +220,9 @@ module.exports = async function handler(req, res) {
     service_area: 'Oklahoma City metro: Oklahoma City, Edmond, Moore, Nichols Hills, Warr Acres, Bethany, Midwest City, Choctaw, The Village, Yukon, Mustang, Piedmont',
     pricing_source: source,
     packages,
-    next_step: 'Share the book_url for the package the customer picks. It opens the booking page with the package and price filled in; they choose a time and agree to the terms there.',
+    next_step: times.length
+      ? 'Share the book_url for the package the customer picks. It opens the booking page with the package, price, times and details filled in; the customer agrees to the terms and taps Book.'
+      : 'Share the book_url for the package the customer picks. To fill in times as well, get open slots from ' + SITE + '/api/availability and call again with times=SLOT,SLOT,SLOT plus first_name, last_name, email, phone and address.',
     notes,
     answers: answers.join(' | '),
     contact: { phone: PHONE, web: SITE }

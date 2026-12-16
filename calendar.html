@@ -994,6 +994,7 @@
     if (handed) {
       fill(handed.booked, handed.blocked);
       buildDays(false);
+      applyUrlPicks();
       renderDayList();
       renderPickChips();
     } else {
@@ -1023,9 +1024,36 @@
     if (lost) document.getElementById('pickHint').textContent = 'Someone just booked one of your picks. Please choose another time.';
     daysLoading = false;
     buildDays(false);
+    applyUrlPicks();
     renderDayList();
     renderPickChips();
     if (handed && typeof updateBtn === 'function') updateBtn();
+  }
+
+  // Times handed over in the link (t1, t2, t3 = "YYYY-MM-DD|8:00 AM", from an
+  // AI assistant via api/availability + api/quote): pick them once the open
+  // times are known, skipping any that are no longer open. The customer still
+  // agrees to the terms and taps Book.
+  let urlPicksApplied = false;
+  function applyUrlPicks() {
+    if (urlPicksApplied) return;
+    urlPicksApplied = true;
+    const want = ['t1', 't2', 't3'].map(k => _urlParamsEarly.get(k)).filter(Boolean);
+    if (!want.length) return;
+    let missed = 0;
+    want.forEach(w => {
+      const [d, t] = w.split('|').map(x => (x || '').trim());
+      const day = pickDays.find(x => x.dateStr === d);
+      const slot = day && day.slots.find(x => x.time === t && x.open);
+      const free = picks.indexOf(null);
+      if (!slot || free < 0 || pickIndex(d, t) >= 0) { missed++; return; }
+      picks[free] = { date_iso: day.dateStr, time: t, date: day.long, short: day.short, price: day.price, rush: day.rush };
+    });
+    // After the list redraws (renderPickChips rewrites the hint).
+    setTimeout(() => {
+      if (missed) document.getElementById('pickHint').textContent = (missed === 1 ? 'One of your times is' : 'Some of your times are') + ' no longer open. Please pick another.';
+      try { updateBtn(); } catch (e) {}
+    }, 0);
   }
 
   function pickIndex(dateStr, time) {
@@ -1209,10 +1237,16 @@
 
   // Populate summary from URL params
   const _urlParams = new URLSearchParams(window.location.search);
-  // Save My Price emails link back here with the customer's details (fn, em, ph).
-  [['fn', 'infoFirstName'], ['em', 'infoEmail'], ['ph', 'infoPhone']].forEach(([k, id]) => {
+  // Save My Price emails link back here with the customer's details (fn, em, ph);
+  // AI assistants' links (api/quote) can also carry ln, ad, nt and t1-t3 (applyUrlPicks).
+  [['fn', 'infoFirstName'], ['ln', 'infoLastName'], ['em', 'infoEmail'], ['ph', 'infoPhone'],
+   ['ad', 'infoAddress'], ['nt', 'infoNotes']].forEach(([k, id]) => {
     const el = document.getElementById(id), val = _urlParams.get(k);
-    if (el && val && !el.value) el.value = val;
+    if (el && val && !el.value) {
+      el.value = val;
+      // Same (405) 555-1234 look as typing; smFormatPhone loads before </body>.
+      if (el.type === 'tel') document.addEventListener('DOMContentLoaded', () => { if (window.smFormatPhone) el.value = smFormatPhone(el.value); });
+    }
   });
   if (_urlParams.get('em')) setTimeout(() => { try { updateBtn(); } catch (e) {} }, 0);
   (function() {

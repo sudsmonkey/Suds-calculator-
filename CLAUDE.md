@@ -106,6 +106,10 @@ AI assistants: `llms.txt` (a plain-text guide: packages, the quote questions, ho
 that returns each package's price, member price and a `book_url` (calendar.html with pkg, price, wizard,
 `utm_source=ai`), or the missing questions. Its price math is a copy of calculator.html's (see PRICING.md);
 storm/historic homes get the Storm estimate and the message route. Keep llms.txt's wording in step with the site.
+`api/availability.js` lists open residential slots with calendar.html's rules (LEAD_DAYS, 25 days, `slotsFor`,
+`confirmDeadline`; keep in step). api/quote takes `times=` plus customer details and adds them to `book_url`
+as `t1`-`t3`, `fn`, `ln`, `em`, `ph`, `ad`, `nt`; calendar.html fills those in (`applyUrlPicks` skips times no
+longer open). The customer still ticks the terms and taps Book: no booking is ever made by the API itself.
 
 Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.

@@ -35,7 +35,12 @@ The answer lists each package with its price, its member price and a book_url. I
 
 ## Booking
 
-Give the customer the book_url for the package they choose. It opens the booking page with the package and price filled in. The customer picks a time (booking opens 2 days out and runs about 25 days ahead), enters their details and agrees to the service terms there.
+1. Get open times: https://sudsmonkey.io/api/availability (GET, returns JSON). Each open slot has a slot value like 2026-12-22|8:00 AM, a label and an arrival window. Booking opens 2 days out and runs about 25 days ahead. Saturdays are 8 AM only; Sundays are closed.
+2. Ask the customer for a preferred time and two backups (three slots), plus their first and last name, email, mobile phone and service address.
+3. Call the quote address again with those added: times=SLOT,SLOT,SLOT (the slot values exactly), first_name, last_name, email, phone, address, and optional notes (gate code, pets).
+4. Give the customer the book_url for the package they chose. It opens the booking page with the package, price, times and details filled in. The customer agrees to the service terms and taps Book. A Suds Monkey pro then confirms one of the three times, usually within 2 business hours, and the customer gets an email.
+
+Without times, the book_url still works: the customer picks times on the booking page.
 
 Storm window and historic homes: the customer sends a message from https://sudsmonkey.io/calculator.html (Send a Message) or calls or texts (405) 882-2277.
 
