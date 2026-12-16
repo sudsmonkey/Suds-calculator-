@@ -658,6 +658,15 @@ body.game-open .barrel-pin { position: static; }
 }
 .barrel-photo-placeholder img { width: 92%; height: 92%; object-fit: contain; opacity: 0.85; }
 .barrel-photo-empty { background: var(--cream); }
+/* Partner crew card: other Network companies, in mint so they read as
+   partners rather than Suds Monkey's own crew. "Coming soon" for now; a real
+   partner's logo goes in the circle later (PARKED.md, "Partner crews"). */
+.barrel-partner { border: 1.5px solid var(--mint); }
+.barrel-partner .barrel-role { color: #2f7d62; }
+.partner-soon {
+  border: 2px dashed #2f7d62; background: #E9F7F1; box-shadow: none;
+  display: flex; align-items: center; justify-content: center; font-size: 28px;
+}
 .barrel-placeholder .barrel-name,
 .barrel-placeholder .barrel-role { color: var(--mid); }
 .glass-scroll {
@@ -976,7 +985,7 @@ body.game-open .barrel-pin { position: static; }
 
   /* Our Barrel: a real grid instead of a horizontal scroll strip -- there's
      room to just show the whole crew at once. */
-  .barrel-row { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; gap: 20px; }
+  .barrel-row { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; gap: 20px; }
   .barrel-card { flex: none; padding: 26px 16px 22px; }
   .barrel-photo { width: 80px; height: 80px; }
   .barrel-name { font-size: 15px; }
@@ -1396,6 +1405,12 @@ body.game-open .barrel-pin { position: static; }
           <div class="barrel-name">&nbsp;</div>
           <div class="barrel-role">Second Banana</div>
           <p class="barrel-bio">We're growing. Check back soon.</p>
+        </div>
+        <div class="barrel-card barrel-partner">
+          <div class="barrel-photo partner-soon" aria-hidden="true">&#129309;</div>
+          <div class="barrel-name">Partner Crew</div>
+          <div class="barrel-role">Coming soon</div>
+          <p class="barrel-bio">Trusted local crews who clean the Suds Monkey way.</p>
         </div>
       </div>
     </div>
