@@ -44,9 +44,9 @@ plan to pick it up. Details live in the linked notes files.
    Left to decide with Levi: who gets what (what to offer after a Silverback
    job), a couple more drafts, then build it into bright-endpoint.
    The drafts doc still describes the one-package quarterly email, deep coral buttons.
-4. **"Please confirm your booking" email**: built Dec 16 (see CLAUDE.md,
-   "Please-confirm emails"). Goes live once Levi runs
-   `supabase/confirm-booking.sql` and redeploys bright-endpoint.
+4. **"Please confirm your booking" email**: live Dec 16 (see CLAUDE.md,
+   "Please-confirm emails"; SQL run and bright-endpoint redeployed). Check the
+   first real send on Dec 17 (the Dec 21 Monday job).
 
 ## After that
 
