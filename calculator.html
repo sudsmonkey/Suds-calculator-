@@ -423,9 +423,9 @@
   .qty-stepper input::-webkit-outer-spin-button, .qty-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
   /* Button */
-  .pkg-btn { display: block; width: 100%; padding: 14px 0; border-radius: 50px; border: none; background: var(--orange); color: var(--white); font-family: 'Nunito', sans-serif; font-size: 16px; font-weight: 900; cursor: pointer; transition: opacity 0.15s, box-shadow 0.1s, transform 0.1s; box-shadow: 0 4px 0 #C06060, inset 0 1px 0 rgba(255,255,255,0.2); }
+  .pkg-btn { display: block; width: 100%; padding: 14px 0; border-radius: 50px; border: 2px solid var(--orange); background: #fff; color: var(--dark); font-family: 'Nunito', sans-serif; font-size: 16px; font-weight: 900; cursor: pointer; transition: opacity 0.15s, box-shadow 0.1s, transform 0.1s; box-shadow: 0 3px 0 #EBCBC6; }
   .pkg-btn:hover { opacity: 0.88; }
-  .pkg-btn:active { box-shadow: 0 1px 0 #C06060, inset 0 1px 0 rgba(255,255,255,0.2); transform: translateY(3px); }
+  .pkg-btn:active { box-shadow: 0 1px 0 #EBCBC6; transform: translateY(2px); }
   @keyframes selectFlip {
     0%   { transform: scale(1) rotate(0deg); }
     25%  { transform: scale(1.06) rotate(-2deg); }
@@ -436,8 +436,8 @@
   .pkg-btn.selected {
     background: #A6382E;
     color: white;
-    border: 2px solid var(--orange);
-    box-shadow: 0 4px 0 #7A2420, inset 0 1px 0 rgba(255,255,255,0.15);
+    border: 2px solid #A6382E;
+    box-shadow: 0 3px 0 #7A2420;
   }
   .pkg-btn.btn-animate {
     animation: selectFlip 1.0s ease;
