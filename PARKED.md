@@ -23,9 +23,9 @@ plan to pick it up. Details live in the linked notes files.
      only deploys a private repo's commits from the account owner, and these
      commits are authored "Claude" (test a deploy, may need Pro or a setting);
      raw.githubusercontent.com setup links stop working (use the GitHub page).
-3. **After-the-job emails**: live Dec 16 (see CLAUDE.md, "After-the-job
-   emails"; SQL run and bright-endpoint redeployed). Check the first sends
-   from 9 AM Dec 17. Decided Dec 16: thank-you the morning after the
+3. **After-the-job emails**: built Dec 16 (see CLAUDE.md, "After-the-job
+   emails"). Goes live once Levi runs `supabase/after-job-emails.sql` and
+   redeploys bright-endpoint. Decided Dec 16: thank-you the morning after the
    job; referral credit is honor system ($10 each way, Levi applies it by
    hand); member price good for 13 months (calculator cards, llms.txt and
    api/quote say so too); quarterly check-in 90 days after the job, skipped if
