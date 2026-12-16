@@ -63,9 +63,9 @@ plan to pick it up. Details live in the linked notes files.
   Ideas note in the FAQ doc). Needs an after-the-job flow first.
 - **A2P 10DLC texting registration** (so "on our way, ~20 min out" texts
   aren't blocked). The booking page's consent checkboxes are already in place.
-- **`sameAs` links in the home page's structured data**: Levi sends the
-  links to his Google Business Profile, Facebook, Instagram, Yelp, Nextdoor
-  etc., and they go in the `HomeAndConstructionBusiness` block (edit the
+- **`sameAs` links in the home page's structured data**: Instagram
+  (sudsmonkey_405) is in. Levi sends the links to his Google Business
+  Profile, Facebook, Yelp, Nextdoor etc., and they go in the `HomeAndConstructionBusiness` block (edit the
   generator in admin.html's Reviews tab too, see SEO-BACKLOG.md). Ties the
   profiles together as one business for Google and AI answer tools.
 - **Business hours** in the home page's structured data don't match Saturday
