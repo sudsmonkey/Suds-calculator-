@@ -44,6 +44,15 @@ plan to pick it up. Details live in the linked notes files.
 
 ## After that
 
+- **AI booking, step 2: book without a link** (Dec 16). Step 1 is live:
+  `/api/availability` + `/api/quote` give a fully filled booking link and the
+  customer taps Book. Step 2 lets an assistant acting on its own make the
+  booking request, and the customer gets a "Confirm your booking" email to
+  tap. Needs: email sent from the server (bright-endpoint or a Resend key in
+  Vercel), a limit per email/phone/address so nobody can spam strangers, and
+  where terms acceptance happens (on the confirm page). Maybe an OpenAPI file
+  so ChatGPT custom GPTs can call it as an action.
+
 - **Partner crews in Our Barrel** (Dec 16, idea only; Levi isn't there yet).
   Co-brand with real window cleaning companies in the Network: a "Partner
   crew" card in Our Barrel (index.html) beside Levi's crew, showing the
