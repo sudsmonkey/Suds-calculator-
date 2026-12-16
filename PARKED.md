@@ -26,9 +26,16 @@ plan to pick it up. Details live in the linked notes files.
 3. **After-the-job emails** (Dec 16; drafts in the "After-the-job emails
    (drafts)" Claude Doc). The look is settled from the previews sent to
    levi@okcsuds.com: no coral header, starts at "Hi [First name]", mint price
-   cards, deep coral buttons. The quarterly check-in shows both packages
-   (Light Lemur and Gorilla Grande), each with a small package picture, its
-   member price and its own booking button (calendar.html with pkg, price, fn).
+   cards. Buttons and the circle around each package picture share one
+   colour: salmon #E78477 with white words (decided Dec 16; a little different
+   from the site's deep coral Book Now on purpose. Gmail's dark mode shifts
+   button colours on its own, so judge them in light mode). The quarterly
+   check-in shows all three packages (Light Lemur, Gorilla Grande, Silverback
+   Supreme), each with a small package picture, its member price and its own
+   booking button (calendar.html with pkg, price, fn). Opening: "Hope you've
+   been enjoying the clear view..." then "A lot of our customers keep things
+   fresh with a quick outside clean every quarter, then a full inside-and-out
+   once or twice a year." No line about tracks and screens.
    The thank-you email has no booking button (decided Dec 16): booking right
    after a job would break Levi's 21-day rule, and the quarterly email is the
    reminder anyway. It keeps the mint member-price card on its own.
@@ -36,7 +43,7 @@ plan to pick it up. Details live in the linked notes files.
    Business Profile's review link, also on index.html's `.review-cta`).
    Left to decide with Levi: who gets what (what to offer after a Silverback
    job), a couple more drafts, then build it into bright-endpoint.
-   The drafts doc still describes the one-package quarterly email.
+   The drafts doc still describes the one-package quarterly email, deep coral buttons.
 4. **"Please confirm your booking" email** for bookings made far ahead (Dec 16).
    A short "you're booked for [date] at [time], please confirm" email with a
    confirm button, so Levi isn't texting customers to check they still want
