@@ -64,8 +64,12 @@ plan to pick it up. Details live in the linked notes files.
 - **A2P 10DLC texting registration** (so "on our way, ~20 min out" texts
   aren't blocked). The booking page's consent checkboxes are already in place.
 - **`sameAs` links in the home page's structured data**: Instagram
-  (sudsmonkey_405) is in. Levi sends the links to his Google Business
-  Profile, Facebook, Yelp, Nextdoor etc., and they go in the `HomeAndConstructionBusiness` block (edit the
+  (sudsmonkey_405) is in. Facebook: the page is "Suds Monkey Window
+  Cleaning"; the app only gives share links (facebook.com/share/1CsPfe7Cc7/)
+  and opening them as admin lands on the dashboard. Get the page's real
+  address from a computer's address bar (facebook.com/... or
+  profile.php?id=...), not a share link. Levi sends the links to his Google
+  Business Profile, Yelp, Nextdoor etc. too, and they go in the `HomeAndConstructionBusiness` block (edit the
   generator in admin.html's Reviews tab too, see SEO-BACKLOG.md). Ties the
   profiles together as one business for Google and AI answer tools.
 - **Business hours** in the home page's structured data don't match Saturday
