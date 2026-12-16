@@ -44,6 +44,14 @@ plan to pick it up. Details live in the linked notes files.
 
 ## After that
 
+- **Partner crews in Our Barrel** (Dec 16, idea only; Levi isn't there yet).
+  Co-brand with real window cleaning companies in the Network: a "Partner
+  crew" card in Our Barrel (index.html) beside Levi's crew, showing the
+  partner's logo in the ringed circle instead of a photo, with its company
+  name (`contractors.company_name`). Levi may mock one up first to see the
+  look; keep a made-up partner off the live site, so it doesn't read as a
+  real company.
+
 - **App (PWA) for admin/CRM.** The pro portal is an app with job-offer
   alerts now (VENDOR-PORTAL.md, "The portal as an app"). Admin/CRM alerts
   for new bookings and leads would reuse the same pieces. Levi gets offers
