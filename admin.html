@@ -4218,6 +4218,17 @@
         'Oklahoma City', 'Moore', 'Edmond', 'Nichols Hills', 'Warr Acres', 'Bethany',
         'Midwest City', 'Choctaw', 'The Village', 'Yukon', 'Mustang', 'Piedmont'
       ].map(name => ({ '@type': 'City', name })),
+      // The packages, worded from calculator.html's package cards: no prices (they change in admin's Pricing tab).
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: 'Window Cleaning Packages',
+        itemListElement: [
+          ['Light Lemur', 'Residential window cleaning, exterior glass only, with light track detail and a streak-free finish.'],
+          ['Gorilla Grande', 'Residential window cleaning, interior and exterior glass, with light hard water removal, overspray removal, light track detail and a streak-free finish.'],
+          ['Silverback Supreme', 'Residential window cleaning, interior and exterior glass, with deep clean tracks, light hard water removal, overspray removal and screen brushing.'],
+          ['Silverback Storms', 'Window cleaning for homes with storm windows: primary and storm windows cleaned inside and out, with the space between cleaned and vacuumed.']
+        ].map(([name, description]) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name, description } }))
+      },
       openingHoursSpecification: [
         { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '08:00', closes: '17:00' },
         { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Saturday', opens: '09:00', closes: '14:00' }

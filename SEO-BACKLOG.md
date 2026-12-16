@@ -42,6 +42,11 @@ footer.
    (125 NW 29th St, Oklahoma City, OK 73103), `areaServed` (twelve cities),
    `openingHoursSpecification` (Mon-Fri 8-5, Sat 9-2, closed Sunday), real
    `review` entries, and an `aggregateRating`.
+   Dec 2026: also `hasOfferCatalog`, the four packages (Light Lemur, Gorilla
+   Grande, Silverback Supreme, Silverback Storms) as `Service` offers worded
+   from calculator.html's package cards, with no prices. Rename a package or
+   change what it includes there and in the generator together. No `founder`
+   (Levi's choice) and no placeholder `sameAs` links.
 
    `priceRange` deliberately skipped — weak signal for this business type,
    doesn't feed the local-search relevance the other fields do, and risks
