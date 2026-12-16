@@ -27,8 +27,8 @@ plan to pick it up. Details live in the linked notes files.
    emails"). Goes live once Levi runs `supabase/after-job-emails.sql` and
    redeploys bright-endpoint. Decided Dec 16: thank-you the morning after the
    job; referral credit is honor system ($10 each way, Levi applies it by
-   hand); member price good for 13 months (calculator cards, llms.txt and
-   api/quote say so too); quarterly check-in 90 days after the job, skipped if
+   hand); member price good for 13 months (in the thank-you email, llms.txt and
+   api/quote; the calculator cards stay simple, maybe an FAQ line later); quarterly check-in 90 days after the job, skipped if
    that customer already booked again. Still open: what to offer after a
    Silverback job (the check-in shows all three packages to everyone). The
    drafts doc still describes the one-package quarterly email, deep coral buttons.
