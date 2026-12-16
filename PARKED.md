@@ -29,6 +29,9 @@ plan to pick it up. Details live in the linked notes files.
    cards, deep coral buttons. The quarterly check-in shows both packages
    (Light Lemur and Gorilla Grande), each with a small package picture, its
    member price and its own booking button (calendar.html with pkg, price, fn).
+   The thank-you email has no booking button (decided Dec 16): booking right
+   after a job would break Levi's 21-day rule, and the quarterly email is the
+   reminder anyway. It keeps the mint member-price card on its own.
    Left to decide with Levi: who gets what (what to offer after a Silverback
    job), a couple more drafts, then build it into bright-endpoint.
    The drafts doc still describes the one-package quarterly email.
