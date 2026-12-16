@@ -1045,7 +1045,14 @@
   // half-filled form.
   const onJobs = () => code && !document.hidden && $('appView').style.display === 'block';
   setInterval(() => { if (onJobs()) load(); }, 60000);
-  document.addEventListener('visibilitychange', () => { if (onJobs()) load(); });
+  document.addEventListener('visibilitychange', () => { if (onJobs()) load(); clearBadge(); });
+  // clears the red number on the home-screen icon (set by portal-sw.js on each alert)
+  function clearBadge() {
+    if (document.visibilityState !== 'visible') return;
+    try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
+    try { if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => r.getNotifications()).then(ns => ns.forEach(n => n.close())).catch(() => {}); } catch (e) {}
+  }
+  clearBadge();
 
   // App (PWA): portal.webmanifest + portal-sw.js. Opened from the home screen
   // it runs full screen like an app. In a browser on a phone, a tip card shows

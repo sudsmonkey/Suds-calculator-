@@ -3,7 +3,7 @@
 // kept only so the app still opens with no signal. Supabase and other
 // sites are never touched (job data is always live). Push notifications for
 // job offers will hang off this file later (see PARKED.md).
-const CACHE = 'sm-portal-v1';   // bump to clear old copies
+const CACHE = 'sm-portal-v2';   // bump to clear old copies
 self.addEventListener('install', e => e.waitUntil((async () => {
   try { await (await caches.open(CACHE)).add('portal.html'); } catch (err) {}   // so the very first offline open works
   await self.skipWaiting();
@@ -39,6 +39,13 @@ self.addEventListener('push', e => {
       icon: 'app-icons/portal-180.png',
       data: { url: d.url || 'portal.html' },
     });
+    // red number on the home-screen icon = alerts not looked at yet
+    // (portal.html clears it when opened)
+    try {
+      let n = 1;
+      try { n = Math.max(1, (await self.registration.getNotifications()).length); } catch (err) {}
+      if (self.navigator.setAppBadge) await self.navigator.setAppBadge(n);
+    } catch (err) {}
     // an open portal refreshes its job list right away
     for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage('sm-refresh');
   })());

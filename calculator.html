@@ -1480,12 +1480,16 @@
     if (!el) return;
     if (el.classList.contains('sub-q') || el.classList.contains('q-terminal')) el.classList.add('open');
     calibrateCurrentStep = id;
-    advanceTo('calibrateStep' + id);
+    advanceTo('calibrateStep' + id, WIZ_SCROLL_MS);
   }
   function closeSub(id) {
     const el = document.getElementById('calibrateStep' + id);
     if (el) el.classList.remove('open');
   }
+  // Wizard pacing (Levi, Dec 16: start sooner, glide slower). WIZ_NEXT_MS = the
+  // pause after an answer before the next question; WIZ_SCROLL_MS = the glide.
+  const WIZ_NEXT_MS = 550;
+  const WIZ_SCROLL_MS = 1000;
   // Lands a section under the fixed chrome. How much chrome is in the way
   // depends on where we land: while the hero is still stuck it covers the band
   // under the header; past .hero-zone only the header is left.
@@ -1540,7 +1544,7 @@
     }
     syncBonusNote();
     updatePrices();
-    setTimeout(() => showCalibrateStep(n === 1.5 ? '1b' : '2'), 1100);
+    setTimeout(() => showCalibrateStep(n === 1.5 ? '1b' : '2'), WIZ_NEXT_MS);
   }
   function selectBonusUpstairs(yes, btn) {
     bonusUpstairs = yes;
@@ -1548,14 +1552,14 @@
     btn.classList.add('active');
     syncBonusNote();
     updatePrices();
-    setTimeout(() => showCalibrateStep('2'), 1100);
+    setTimeout(() => showCalibrateStep('2'), WIZ_NEXT_MS);
   }
   function selectScreens(value, btn) {
     document.querySelectorAll('#calibrateStep2 > .quick-q .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     hasScreens = (value === 'yes');
     if(value === 'no') { screenLocation = null; closeSub('2b'); }
-    setTimeout(() => showCalibrateStep(value === 'yes' ? '2b' : '3'), 1100);
+    setTimeout(() => showCalibrateStep(value === 'yes' ? '2b' : '3'), WIZ_NEXT_MS);
   }
   function selectScreensLoc(value, btn) {
     document.querySelectorAll('#calibrateStep2b .story-btn').forEach(b => b.classList.remove('active'));
@@ -1563,54 +1567,54 @@
     screenLocation = value;
     const note = document.getElementById('unsureScreenNote');
     if(note) note.style.display = (value === 'unsure') ? 'block' : 'none';
-    const delay = value === 'unsure' ? 5500 : 1100;
+    const delay = value === 'unsure' ? 5500 : WIZ_NEXT_MS;
     setTimeout(() => { if(note) note.style.display = 'none'; showCalibrateStep('3'); }, delay);
   }
   function selectFrenchPane(value, btn) {
     document.querySelectorAll('#calibrateStep3 > .quick-q .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     if(value !== 'other') { frenchPaneMajority = false; frenchPaneFlatSurcharge = (value === 'some-front') ? FRENCH_SOME : 0; closeSub('3b'); }
-    setTimeout(() => showCalibrateStep(value === 'other' ? '3b' : '3c'), 1100);
+    setTimeout(() => showCalibrateStep(value === 'other' ? '3b' : '3c'), WIZ_NEXT_MS);
   }
   function selectFrenchPaneOther(value, btn) {
     document.querySelectorAll('#calibrateStep3b .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     frenchPaneMajority = (value === 'yes');
     frenchPaneFlatSurcharge = (value === 'yes') ? 0 : FRENCH_SOME;
-    setTimeout(() => showCalibrateStep('3c'), 1100);
+    setTimeout(() => showCalibrateStep('3c'), WIZ_NEXT_MS);
   }
   function selectStormQ(value, btn) {
     document.querySelectorAll('#calibrateStep3c .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     if(value === 'yes') {
-      setTimeout(() => showCalibrateStep('Storm'), 1100);
+      setTimeout(() => showCalibrateStep('Storm'), WIZ_NEXT_MS);
     } else {
-      setTimeout(() => showCalibrateStep('4'), 1100);
+      setTimeout(() => showCalibrateStep('4'), WIZ_NEXT_MS);
     }
   }
   function selectFreq(value, btn) {
     document.getElementById('cleanFreq').value = value;
     document.querySelectorAll('#calibrateStep4 .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    setTimeout(() => showCalibrateStep('5'), 1100);
+    setTimeout(() => showCalibrateStep('5'), WIZ_NEXT_MS);
   }
   function selectHistoric(value, btn) {
     document.querySelectorAll('#calibrateStep5 .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     historicHome = value === 'yes';
-    if (value === 'yes') { setTimeout(() => { enterStormMode(); closeCalibrateOverlay(); }, 1100); }
-    else { setTimeout(() => showCalibrateStep('6'), 1100); }
+    if (value === 'yes') { setTimeout(() => { enterStormMode(); closeCalibrateOverlay(); }, WIZ_NEXT_MS); }
+    else { setTimeout(() => showCalibrateStep('6'), WIZ_NEXT_MS); }
   }
   function selectStormWindows(value, btn) {
     document.querySelectorAll('#calibrateStep5b .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    setTimeout(() => showCalibrateStep(value === 'yes' ? 'Storm' : '6'), 1100);
+    setTimeout(() => showCalibrateStep(value === 'yes' ? 'Storm' : '6'), WIZ_NEXT_MS);
   }
   function selectUncommonFeatures(value, btn) {
     document.querySelectorAll('#calibrateStep6 > .quick-q .story-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    if(value === 'some') { setTimeout(() => showCalibrateStep('6b'), 1100); }
-    else { closeSub('6b'); setTimeout(() => advanceTo('calibrateStepSize'), 1100); }
+    if(value === 'some') { setTimeout(() => showCalibrateStep('6b'), WIZ_NEXT_MS); }
+    else { closeSub('6b'); setTimeout(() => advanceTo('calibrateStepSize', WIZ_SCROLL_MS), WIZ_NEXT_MS); }
   }
   let uncommonFeatures = [];
   let interestedServices = [];
