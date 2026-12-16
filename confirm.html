@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suds Monkey — Confirm your booking</title>
+<meta name="robots" content="noindex">
+<!-- Landing page for the "Yes, I'm still good" button in the please-confirm
+     email (bright-endpoint confirmEmail, supabase/confirm-booking.sql). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="app-icons/home-180.png">
+<style>
+  :root {
+    --orange: #F56E64; --dark: #A6382E; --mint: #9ED9C0; --cream: #FDF9F5;
+    --mid: #7C7268; --text: #3d3530; --radius: 20px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--text); font-family: 'DM Sans', -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 40px 20px; text-align: center; }
+  .brand { font-family: 'Anton', sans-serif; font-style: italic; text-transform: uppercase; letter-spacing: 0.04em; color: var(--orange); font-size: 20px; text-decoration: none; }
+  .card { background: #fff; border-radius: var(--radius); padding: 30px 24px; margin-top: 24px; box-shadow: 0 6px 20px rgba(166,56,46,0.08); }
+  .tick { width: 64px; height: 64px; border-radius: 50%; background: #E9F7F1; border: 2px solid var(--mint); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 30px; color: #2f7d62; }
+  h1 { font-family: 'Nunito', sans-serif; font-weight: 900; color: var(--dark); font-size: 24px; margin: 0 0 10px; }
+  p { font-size: 15px; line-height: 1.55; margin: 0 0 12px; }
+  .when { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 17px; color: var(--text); }
+  .small { font-size: 13px; color: var(--mid); }
+  a.phone { color: var(--dark); font-weight: 700; white-space: nowrap; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="brand" href="index.html">Suds Monkey</a>
+  <div class="card">
+    <div id="loading"><p class="small">Confirming…</p></div>
+    <div id="done" class="hide">
+      <div class="tick">✓</div>
+      <h1 id="doneTitle">You're all set!</h1>
+      <p class="when" id="when"></p>
+      <p>Thanks for letting us know. We'll see you then.</p>
+      <p class="small">Plans changed? Call or text us at <a class="phone" href="tel:+14058822277">(405) 882-2277</a>.</p>
+    </div>
+    <div id="bad" class="hide">
+      <h1>Hmm, that link didn't work</h1>
+      <p>Please call or text us at <a class="phone" href="tel:+14058822277">(405) 882-2277</a> and we'll confirm your booking.</p>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const SUPABASE_URL = 'https://ykjkcegpwiqhpfcgkwro.supabase.co';
+  const KEY = 'sb_publishable_wVwjixnqqbFjjJqH7f9nhA_qHGpE4md';
+  const show = id => {
+    for (const x of ['loading', 'done', 'bad']) document.getElementById(x).classList.toggle('hide', x !== id);
+  };
+  // "8:00 AM" -> "between 8 and 9 AM", like the email.
+  function arrival(t) {
+    const m = String(t || '').match(/^(\d{1,2}):\d{2}\s*(AM|PM)$/i);
+    if (!m) return t || '';
+    const h = Number(m[1]);
+    return 'arriving between ' + h + ' and ' + (h % 12 + 1) + ' ' + m[2].toUpperCase();
+  }
+  const token = new URLSearchParams(location.search).get('t');
+  if (!token) { show('bad'); return; }
+  fetch(SUPABASE_URL + '/rest/v1/rpc/confirm_booking', {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_token: token })
+  }).then(r => r.ok ? r.json() : null).then(res => {
+    if (!res || !res.ok) { show('bad'); return; }
+    const day = res.date_iso
+      ? new Date(res.date_iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+      : '';
+    document.getElementById('doneTitle').textContent =
+      res.first_name ? "You're all set, " + res.first_name + '!' : "You're all set!";
+    document.getElementById('when').textContent = [day, arrival(res.time)].filter(Boolean).join(', ');
+    show('done');
+  }).catch(() => show('bad'));
+})();
+</script>
+</body>
+</html>

@@ -111,6 +111,15 @@ storm/historic homes get the Storm estimate and the message route. Keep llms.txt
 as `t1`-`t3`, `fn`, `ln`, `em`, `ph`, `ad`, `nt`; calendar.html fills those in (`applyUrlPicks` skips times no
 longer open). The customer still ticks the terms and taps Book: no booking is ever made by the API itself.
 
+Please-confirm emails: residential bookings made 5+ days before the job (`CONFIRM_MIN_LEAD_DAYS`) get a
+"Still good for [day]?" email 2 business days before it (`CONFIRM_BUSINESS_DAYS_BEFORE`; a Monday job's goes out
+Thursday), from 9 AM Chicago; no tap by the day before gets one reminder that day. pg_cron posts
+`{ type: 'confirm_sweep' }` hourly (`supabase/confirm-booking.sql`) to bright-endpoint's `confirmSweep()`, which stamps
+`confirm_sent_at` / `confirm_reminded_at` before sending. The salmon (#E78477) "Yes, I'm still good" button opens
+`confirm.html?t=<confirm_token>`, which calls `confirm_booking()`: sets `confirmed_at` and emails Levi (`confirmedAlert`).
+admin's booking card shows it (`confirmStateHtml`). Moving a booking's date or time clears them (trigger) so it asks again.
+Skips pending / no_pro, tentative, completed and commercial bookings.
+
 Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.
 Home is the white monkey face on coral; the others are one symbol on a brand colour (admin gear, portal

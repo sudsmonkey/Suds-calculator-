@@ -3270,6 +3270,7 @@
           <div class="booking-date-badge" style="cursor:pointer;" onclick="jumpToMove(this)">${esc(dateLabel)}</div>
         </div>
         <div class="booking-row">🕐 <strong>${esc(b.time || '—')}</strong></div>
+        ${confirmStateHtml(b)}
         ${jobTimeHtml(b)}
         ${weatherRowHtml(b.date_iso)}
         ${b.phone ? `<div class="booking-row">📞 ${telLink(b.phone)}${smsLink(b.phone)}</div>` : ''}
@@ -3640,6 +3641,16 @@
   // Invoice row on a booking card. The send-invoice Edge Function does the
   // work and saves the result on the booking (STRIPE-INVOICING.md); this
   // page never writes the invoice columns itself.
+  // "Please confirm your booking" emails (supabase/confirm-booking.sql): did
+  // the customer tap "Yes, I'm still good"? Blank until the first email goes out.
+  function confirmStateHtml(b) {
+    const on = iso => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    if (b.confirmed_at) return `<div class="booking-row confirm-row" style="color:var(--dark-mint); font-weight:800;">✅ Customer confirmed · ${esc(on(b.confirmed_at))}</div>`;
+    if (b.confirm_reminded_at) return `<div class="booking-row confirm-row" style="color:var(--dark);">⏳ Not confirmed yet · reminder sent ${esc(on(b.confirm_reminded_at))}</div>`;
+    if (b.confirm_sent_at) return `<div class="booking-row confirm-row" style="color:var(--mid);">⏳ Asked to confirm · ${esc(on(b.confirm_sent_at))}</div>`;
+    return '';
+  }
+
   function invoiceStateHtml(b, amount) {
     const sentOn = b.invoice_sent_at ? new Date(b.invoice_sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
     const view = b.invoice_url ? ` <a href="${esc(b.invoice_url)}" target="_blank" rel="noopener">View Invoice</a>` : '';

@@ -586,6 +586,135 @@ async function leadAlert(payload: Record<string, unknown>) {
   return done({ ok: true, customerSent: custOk, companySent: coOk });
 }
 
+// ── "Please confirm your booking" (supabase/confirm-booking.sql) ───────
+// pg_cron posts { type: "confirm_sweep" } every hour. Rules (Levi, Dec 16):
+// residential bookings made 5+ days before the job get one email 2 business
+// days before it (Monday job -> Thursday), from 9 AM Chicago; if they haven't
+// tapped by the day before, one reminder that day. Each send stamps its column
+// first, so extra sweeps (or a direct POST) never send twice.
+const CONFIRM_MIN_LEAD_DAYS = 5;
+const CONFIRM_BUSINESS_DAYS_BEFORE = 2;
+const SALMON = "#E78477"; // email buttons (Levi, Dec 16); the site stays coral
+
+function chicagoDay(d: Date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(d); // YYYY-MM-DD
+}
+function chicagoHour(d: Date) {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" }).format(d));
+}
+function isoAddDays(iso: string, n: number) {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function isoDaysBetween(a: string, b: string) {
+  return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000);
+}
+// Step back n weekdays: Monday -> Thursday for n = 2.
+function isoBusinessDaysBefore(iso: string, n: number) {
+  let d = iso;
+  while (n > 0) {
+    d = isoAddDays(d, -1);
+    const wd = new Date(d + "T12:00:00Z").getUTCDay();
+    if (wd !== 0 && wd !== 6) n--;
+  }
+  return d;
+}
+function confirmArrival(time: unknown) {
+  const w = arrivalWindow(time);
+  const ampm = String(time ?? "").match(/(AM|PM)$/i)?.[1]?.toUpperCase() ?? "";
+  return w ? `${w} ${ampm}`.trim() : String(time ?? "");
+}
+function confirmEmail(b: Record<string, unknown>, reminder: boolean) {
+  const day = new Date(String(b.date_iso) + "T12:00:00Z")
+    .toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+  const street = String(b.address ?? "").split(",")[0].trim();
+  const link = `${SITE_URL}/confirm.html?t=${encodeURIComponent(String(b.confirm_token))}`;
+  const INK = "#3d3530";
+  const p = (t: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:${INK};">${t}</p>`;
+  const r = (k: string, v: unknown) => v ? `<tr><td style="padding:5px 0;font-size:14px;color:${INK};">${k}</td><td align="right" style="padding:5px 0;font-size:14px;font-weight:600;color:${INK};font-family:Nunito,Arial,sans-serif;">${escapeHtml(v)}</td></tr>` : "";
+  const intro = reminder
+    ? "Your window cleaning is tomorrow, and we haven't heard back from you yet. Tap below so we know the day still works."
+    : "Your window cleaning is coming up soon, and we want to make sure the day still works for you.";
+  const body = `${p(`Hi ${escapeHtml(b.first_name ?? "there")},`)}${p(intro)}
+    <div style="background:#E9F7F1;border:2px solid #9ED9C0;border-radius:16px;padding:16px 18px;margin:18px 0 6px;">
+      <p style="margin:0 0 8px;font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:#2f7d62;font-family:Nunito,Arial,sans-serif;">Your booking</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+        ${r("Date", day)}${r("Arriving", confirmArrival(b.time))}${r("Package", b.package)}${r("Address", street)}
+      </table></div>
+    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:14px 0 22px;"><tr><td>
+      <a href="${link}" style="background:${SALMON};color:#fff;border:2px solid ${SALMON};text-decoration:none;font-weight:800;font-size:15px;padding:12px 26px;border-radius:50px;display:inline-block;font-family:Nunito,Arial,sans-serif;">Yes, I'm still good</a>
+    </td></tr></table>
+    ${p(`Plans changed? Just call or text us at <span style="white-space:nowrap;">${PHONE_DISPLAY}</span> and we'll find a new time.`)}
+    ${p(`Thanks,<br>Levi and the Suds Monkey crew<br>${PHONE_DISPLAY} &middot; sudsmonkey.io`)}`;
+  const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#FDF9F5;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FDF9F5;"><tr><td align="center" style="padding:20px 12px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border-radius:20px;overflow:hidden;font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;">
+<tr><td style="padding:26px 26px 8px;">${body}</td></tr>
+<tr><td align="center" style="background:#FDF9F5;padding:16px 20px;font-size:12px;color:#7C7268;">Suds Monkey Window Cleaning &middot; ${PHONE_DISPLAY} &middot; <a href="${SITE_URL}" style="color:#A6382E;">sudsmonkey.io</a></td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject: reminder ? "Reminder: still good for tomorrow?" : `Still good for ${day}?`, html };
+}
+
+async function confirmSweep() {
+  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const done = (body: unknown) =>
+    new Response(JSON.stringify(body), { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+  const now = new Date();
+  const today = chicagoDay(now);
+  const hour = chicagoHour(now);
+  if (hour < 9 || hour >= 19) return done({ ok: true, skipped: "outside 9 AM - 7 PM" });
+  const { data: rows, error } = await sb.from("bookings").select("*")
+    .gt("date_iso", today).lte("date_iso", isoAddDays(today, 7)).is("confirmed_at", null);
+  if (error) return done({ ok: false, error: error.message });
+  const sent: string[] = [];
+  for (const b of rows ?? []) {
+    if (isCommercial(String(b.package ?? "")) || b.completed || b.tentative) continue;
+    if (!(b.status == null || b.status === "accepted")) continue; // pending / no_pro aren't set yet
+    if (!b.email || !b.confirm_token || !b.created_at) continue;
+    const date = String(b.date_iso);
+    if (isoDaysBetween(chicagoDay(new Date(b.created_at)), date) < CONFIRM_MIN_LEAD_DAYS) continue;
+
+    let kind: "first" | "reminder" | null = null;
+    if (!b.confirm_sent_at) {
+      if (today >= isoBusinessDaysBefore(date, CONFIRM_BUSINESS_DAYS_BEFORE)) kind = "first";
+    } else if (!b.confirm_reminded_at && today === isoAddDays(date, -1) &&
+               chicagoDay(new Date(b.confirm_sent_at)) < today) {
+      kind = "reminder";
+    }
+    if (!kind) continue;
+    const col = kind === "first" ? "confirm_sent_at" : "confirm_reminded_at";
+    const { data: claimed } = await sb.from("bookings").update({ [col]: now.toISOString() })
+      .eq("id", b.id).is(col, null).is("confirmed_at", null).select("id");
+    if (!claimed || claimed.length === 0) continue;
+    const msg = confirmEmail(b, kind === "reminder");
+    const ok = await sendEmail(b.email, msg.subject, msg.html);
+    if (!ok) await sb.from("bookings").update({ [col]: null }).eq("id", b.id); // try again next hour
+    else sent.push(`${kind}:${b.id}`);
+  }
+  return done({ ok: true, sent });
+}
+
+// confirm_booking() (SQL) posts this once, when the customer first taps.
+async function confirmedAlert(payload: Record<string, unknown>) {
+  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const { data: claimed } = await sb.from("bookings").update({ confirmed_notified: true })
+    .eq("id", payload.booking_id as string).not("confirmed_at", "is", null).eq("confirmed_notified", false).select("*");
+  const b = claimed?.[0];
+  const res = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+  if (!b) return res({ error: "nothing to send" }, 409);
+  const name = `${b.first_name ?? ""} ${b.last_name ?? ""}`.trim() || "A customer";
+  const when = `${longWeekday(b.date_iso)} ${String(b.time ?? "").replace(":00", "")}`.trim();
+  const table = `<table style="border-collapse:collapse;width:100%;">
+    ${row("Date", shortDay(b.date_iso))}${row("Time", b.time)}${row("Package", b.package)}
+    ${row("Phone", b.phone)}${row("Address", b.address)}
+  </table>`;
+  await sendEmail(COMPANY_EMAIL, `Confirmed: ${name}, ${when}`,
+    wrapEmail(`${name} confirmed`, `<p style="font-size:14px;color:#3d3530;">They tapped "Yes, I'm still good" for ${escapeHtml(when)}.</p>${table}`));
+  return res({ ok: true });
+}
+
 async function networkAlert(type: string, payload: Record<string, unknown>) {
   const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const done = (body: unknown, status = 200) =>
@@ -662,6 +791,8 @@ Deno.serve(async (req) => {
   // really accepted, and only once (accepted_notified), so a direct POST
   // can't be used to spam.
   if (payload.type === "lead") return leadAlert(payload);
+  if (payload.type === "confirm_sweep") return confirmSweep();
+  if (payload.type === "confirmed") return confirmedAlert(payload);
   if (["offer", "won", "counter", "no_pro"].includes(String(payload.type))) {
     return networkAlert(String(payload.type), payload);
   }
