@@ -32,6 +32,8 @@ plan to pick it up. Details live in the linked notes files.
    The thank-you email has no booking button (decided Dec 16): booking right
    after a job would break Levi's 21-day rule, and the quarterly email is the
    reminder anyway. It keeps the mint member-price card on its own.
+   Leave a review goes to https://g.page/r/CfzTM0fSodQqEAE/review (Google
+   Business Profile's review link, also on index.html's `.review-cta`).
    Left to decide with Levi: who gets what (what to offer after a Silverback
    job), a couple more drafts, then build it into bright-endpoint.
    The drafts doc still describes the one-package quarterly email.

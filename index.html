@@ -822,6 +822,12 @@ body.game-open .barrel-pin { position: static; }
 }
 .pkg-mini-card.bounce { animation: pkgMiniBounce 0.32s ease; }
 .testi-grid { display: flex; flex-direction: column; gap: 10px; }
+.review-cta { text-align: center; margin-top: 14px; }
+.review-cta a {
+  display: inline-block; padding: 10px 22px; border-radius: 50px; border: 2px solid var(--dark);
+  background: #fff; color: var(--dark); font-family: 'Nunito', sans-serif; font-weight: 800;
+  font-size: 14px; text-decoration: none;
+}
 .testi-card {
   /* Neutral hairline rather than no border: the card is white on cream, so
      with nothing at the edge it all but disappears. */
@@ -1322,6 +1328,8 @@ body.game-open .barrel-pin { position: static; }
           <div class="testi-name">Eric</div>
         </div>
       </div>
+      <!-- Google Business Profile's "Get more reviews" link (also the thank-you email's Leave a review). -->
+      <div class="review-cta"><a href="https://g.page/r/CfzTM0fSodQqEAE/review" target="_blank" rel="noopener">Leave us a Google review</a></div>
     </div>
     </div><!-- /.pkg-zone -->
 
