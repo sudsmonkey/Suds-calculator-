@@ -1102,7 +1102,6 @@
       <div class="calib-spinner">
         <span></span><span></span><span></span><span></span><span></span>
       </div>
-      <p id="calibAllSet" style="display:none;text-align:center;font-size:14px;font-weight:700;color:var(--dark);margin-top:8px;line-height:1.5;">All set! Find your package and check our availability.</p>
     </section>
 
     <section class="q-section q-terminal" id="calibrateStepStorm">
@@ -1678,7 +1677,6 @@
         if (i === dots.length - 1) {
           setTimeout(() => {
             cancelAnimationFrame(rafId);
-            setTimeout(() => { document.getElementById('calibAllSet').style.display = 'block'; }, 600);
           }, 320);
         }
       }, t);
