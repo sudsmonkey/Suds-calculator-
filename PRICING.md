@@ -61,3 +61,7 @@ no code change; a new key, or a change to how a price is worked out, goes in
 - The commercial consult flow (`consult.html`) has no prices.
 - Prices are calculated in the browser and passed to `calendar.html` in the
   URL, as before; this doesn't change that.
+
+bright-endpoint (`supabase/functions/bright-endpoint/index.ts`, `DEFAULT_PRICES` / `homePrices()`) has a third copy,
+for the after-the-job emails' member prices. It reads `site_pricing` too, so edited prices carry over; a new price key
+or a change to the math has to go there as well.

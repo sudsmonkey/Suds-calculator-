@@ -49,7 +49,7 @@ Commercial buildings: https://sudsmonkey.io/consult.html books a site visit or p
 ## Good to know
 
 - Payment is due when the job is done, by the emailed invoice: card, Apple Pay, Google Pay or Cash App.
-- Ongoing service gets member pricing (the member_price in each quote).
+- Ongoing service gets member pricing (the member_price in each quote): it unlocks after the first clean and is good for 13 months from that job.
 - Rain spots on the outside glass within 72 hours of a clean are touched up for free.
 - FAQ: https://sudsmonkey.io/faq.html
 - Service terms: https://sudsmonkey.io/terms.html

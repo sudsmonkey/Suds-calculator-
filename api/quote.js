@@ -167,7 +167,7 @@ module.exports = async function handler(req, res) {
   ];
   if (screens === 'inside' || screens === 'unsure') notes.push('Includes a $' + P.screen_removal + ' screen removal charge. If the screens turn out to come off from the outside, it comes off the invoice.');
   if (unusual.length) notes.push('Unusual windows (' + unusual.join(', ') + ') can change the final price. They are noted on the booking.');
-  notes.push('Ongoing service gets member pricing (member_price). The first clean is the price.');
+  notes.push('Ongoing service gets member pricing (member_price), good for 13 months after the first clean. The first clean is the price.');
 
   // Storm windows or a historic home: the Storm package, booked by message, not online.
   if (storm || historic) {

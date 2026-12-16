@@ -715,6 +715,228 @@ async function confirmedAlert(payload: Record<string, unknown>) {
   return res({ ok: true });
 }
 
+// ── After-the-job emails (supabase/after-job-emails.sql) ───────────────
+// Thank-you the morning after a completed job; quarterly check-in 90 days
+// after it, unless that customer already has a later booking. Run from the
+// same hourly sweep as the confirm emails. Rules: Levi, Dec 16.
+const THANKS_MAX_DAYS_LATE = 3;   // never thank old jobs (e.g. when this first goes live)
+const CHECKIN_AFTER_DAYS = 90;
+const CHECKIN_WINDOW_DAYS = 7;
+const MEMBER_MONTHS = 13;
+const REVIEW_URL = "https://g.page/r/CfzTM0fSodQqEAE/review";
+
+// A copy of calculator.html's prices and math (see PRICING.md; api/quote.js
+// has the same copy). site_pricing overrides these when it loads.
+const DEFAULT_PRICES: Record<string, number> = {
+  rate_lemur: 0.08, rate_gorilla: 0.11, rate_silver: 0.13,
+  story_1_5: 25, story_2: 25, story_3: 50, bonus_room_sqft: 175,
+  french_some: 25, french_most_lemur: 75, french_most_gorilla: 100, french_most_silver: 100,
+  screen_removal: 50, member_discount_pct: 20, referral_off: 10,
+};
+const PKGS = [
+  { key: "lemur", name: "Light Lemur", icon: "lemur", what: "outside glass", btn: "Book outside only" },
+  { key: "gorilla", name: "Gorilla Grande", icon: "gorilla", what: "inside and outside glass", btn: "Book inside and out" },
+  { key: "silver", name: "Silverback Supreme", icon: "silverback", what: "inside and out, plus tracks and screens", btn: "Book the works" },
+];
+function roundToNine(n: number) {
+  const r = Math.round(n);
+  const ones = r % 10;
+  let p = ones <= 5 ? r - ones - 1 : r + (9 - ones);
+  if (Math.floor(p / 10) % 10 === 0) p -= 10;
+  return p;
+}
+async function loadPrices(sb: any) {
+  const P = { ...DEFAULT_PRICES };
+  try {
+    const { data } = await sb.from("site_pricing").select("prices").eq("id", 1).maybeSingle();
+    for (const [k, v] of Object.entries(data?.prices ?? {})) {
+      const n = Number(v);
+      if (k in P && isFinite(n) && n >= 0) P[k] = n;
+    }
+  } catch (_) { /* keep the defaults */ }
+  return P;
+}
+// Normal and member price of each package for this home, from the quote
+// answers saved on the booking ("Sq ft: 2400 | Stories: 2 | ..."). Null if
+// the answers aren't there (an admin-made booking, say).
+function homePrices(b: Record<string, unknown>, P: Record<string, number>) {
+  const w = String(b.wizard_answers ?? b.notes ?? "");
+  const sq = Number(w.match(/Sq ft:\s*(\d+)/)?.[1]);
+  if (!sq) return null;
+  const st = Number(w.match(/Stories:\s*([\d.]+)/)?.[1] ?? 1);
+  const skipBonus = st === 1.5 && /bonus room windows: no/i.test(w);
+  const priceSqft = skipBonus ? Math.max(500, sq - P.bonus_room_sqft) : sq;
+  const storyCharge = skipBonus ? 0 : (({ 1: 0, 1.5: P.story_1_5, 2: P.story_2, 3: P.story_3 } as Record<number, number>)[st] ?? 0);
+  const french = /French pane: Majority/i.test(w) ? "most" : /French pane: Some/i.test(w) ? "some" : "none";
+  const screenCharge = /Screens: Yes/i.test(w) && !/removable from outside/i.test(w) ? P.screen_removal : 0;
+  const off = Math.min(100, P.member_discount_pct) / 100;
+  const out: Record<string, { price: number; member: number }> = {};
+  for (const k of ["lemur", "gorilla", "silver"]) {
+    const fr = french === "most" ? P[`french_most_${k}`] : french === "some" ? P.french_some : 0;
+    const c = priceSqft * P[`rate_${k}`] + storyCharge + fr + screenCharge;
+    out[k] = { price: roundToNine(c), member: roundToNine(c * (1 - off)) };
+  }
+  return out;
+}
+function pkgKeyOf(name: unknown) {
+  const s = String(name ?? "").toLowerCase();
+  return s.includes("lemur") ? "lemur" : s.includes("gorilla") ? "gorilla" : s.includes("silverback") ? "silver" : null;
+}
+function money(v: unknown) {
+  const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
+  return isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+// The after-the-job look: no header, mint price cards, salmon buttons.
+const INK = "#3d3530";
+const mP = (t: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:${INK};">${t}</p>`;
+const mH = (t: string) => `<p style="margin:22px 0 6px;font-size:17px;font-weight:800;color:#A6382E;font-family:Nunito,Arial,sans-serif;">${t}</p>`;
+function mBtn(label: string, href: string, ghost = false) {
+  const style = ghost
+    ? `background:#fff;color:#A6382E;border:2px solid ${SALMON};`
+    : `background:${SALMON};color:#fff;border:2px solid ${SALMON};`;
+  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:14px 0 22px;"><tr><td>
+    <a href="${href}" style="${style}text-decoration:none;font-weight:800;font-size:15px;padding:12px 26px;border-radius:50px;display:inline-block;font-family:Nunito,Arial,sans-serif;">${label}</a></td></tr></table>`;
+}
+function mBox(title: string, rows: [string, string, boolean, boolean][], icon = "") {
+  const trs = rows.map(([k, v, big, strike]) =>
+    `<tr><td style="padding:5px 0;font-size:14px;color:${INK};">${k}</td><td align="right" style="padding:5px 0;font-size:${big ? 20 : 14}px;font-weight:${big ? 900 : 600};color:${strike ? "#7C7268" : big ? "#A6382E" : INK};${strike ? "text-decoration:line-through;" : ""}font-family:Nunito,Arial,sans-serif;">${v}</td></tr>`).join("");
+  const img = icon
+    ? `<td width="48" valign="middle" style="padding-right:10px;"><img src="${SITE_URL}/web/pkg-${icon}.webp" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border-radius:50%;border:2px solid ${SALMON};object-fit:cover;"></td>`
+    : "";
+  return `<div style="background:#E9F7F1;border:2px solid #9ED9C0;border-radius:16px;padding:14px 18px 16px;margin:14px 0 6px;">
+    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 6px;"><tr>${img}<td valign="middle" style="font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:#2f7d62;font-family:Nunito,Arial,sans-serif;">${title}</td></tr></table>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${trs}</table></div>`;
+}
+function mWrap(preheader: string, body: string, footerExtra = "") {
+  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#FDF9F5;">
+<div style="display:none;max-height:0;overflow:hidden;">${preheader}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FDF9F5;"><tr><td align="center" style="padding:20px 12px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border-radius:20px;overflow:hidden;font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;">
+<tr><td style="padding:26px 26px 8px;">${body}</td></tr>
+<tr><td align="center" style="background:#FDF9F5;padding:16px 20px;font-size:12px;color:#7C7268;">Suds Monkey Window Cleaning &middot; ${PHONE_DISPLAY} &middot; <a href="${SITE_URL}" style="color:#A6382E;">sudsmonkey.io</a>${footerExtra}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+const mSign = (first: string) => mP(`${first}<br>Levi and the Suds Monkey crew<br>${PHONE_DISPLAY} &middot; sudsmonkey.io`);
+
+function thanksEmail(b: Record<string, unknown>, P: Record<string, number>) {
+  const key = pkgKeyOf(b.package);
+  const pkg = PKGS.find((x) => x.key === key);
+  const home = homePrices(b, P);
+  let normal = home && key ? home[key].price : money(b.total);
+  let member = home && key ? home[key].member : normal ? roundToNine(normal * (1 - P.member_discount_pct / 100)) : null;
+  const until = new Date(String(b.date_iso) + "T12:00:00Z");
+  until.setUTCMonth(until.getUTCMonth() + MEMBER_MONTHS);
+  const untilText = until.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const memberHtml = pkg && normal && member
+    ? mH("Your member price is locked in")
+      + mP(`As a Suds Monkey member, your next ${pkg.name} drops in price when you book within ${MEMBER_MONTHS} months, by ${untilText}.`)
+      + mBox(`Your next ${pkg.name}`, [
+        ["Normal price", `$${normal}`, false, true],
+        ["Member price", `$${member}`, true, false],
+        ["With a referral credit", `$${member - P.referral_off}`, false, false],
+      ])
+    : "";
+  const off = P.referral_off;
+  const body = mP(`Hi ${escapeHtml(b.first_name ?? "there")},`)
+    + mP("Thanks for choosing Suds Monkey. We hope you're enjoying the view. It was a real pleasure looking after your home, and we'd love to be the crew you call every time your windows need a shine.")
+    + mH("How did we do?")
+    + mP("The most helpful thing you can do for us? Even more than moving the patio furniture: leave a quick review. It's how your neighbors find a small local crew like ours.")
+    + mBtn("Leave a review", REVIEW_URL)
+    + mH("Spread the word, share the shine")
+    + mP(`Know someone whose windows could use some love? Send them your link. They get $${off} off their first clean, and you get $${off} off your next one just for sharing.`)
+    + mBtn("Share my link", `${SITE_URL}/?ref=1`, true)
+    + memberHtml
+    + mSign("Thanks again,");
+  return {
+    subject: `Thanks for choosing Suds Monkey, ${String(b.first_name ?? "").trim() || "friend"}!`,
+    html: mWrap(`Your member price is locked in, plus $${off} for you and a friend.`, body),
+  };
+}
+
+function checkinEmail(b: Record<string, unknown>, P: Record<string, number>) {
+  const home = homePrices(b, P);
+  const who = [["fn", b.first_name], ["ln", b.last_name], ["em", b.email], ["ph", b.phone], ["ad", b.address]]
+    .filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(String(v))}`).join("");
+  const book = (name: string, price: number) =>
+    `${SITE_URL}/calendar.html?pkg=${encodeURIComponent(name)}&price=${price}` +
+    (b.wizard_answers ? `&wizard=${encodeURIComponent(String(b.wizard_answers))}` : "") +
+    `&shared=no&utm_source=checkin${who}`;
+  let cards = "";
+  if (home) {
+    cards = mP("Pick whichever fits:") + PKGS.map((k) =>
+      mBox(`${k.name} &middot; ${k.what}`, [["Normal price", `$${home[k.key].price}`, false, true], ["Member price", `$${home[k.key].member}`, true, false]], k.icon)
+      + mBtn(k.btn, book(k.name, home[k.key].member))).join("");
+  } else {
+    // No saved quote answers: offer the package they had, at their member price.
+    const k = PKGS.find((x) => x.key === pkgKeyOf(b.package));
+    const normal = money(b.total);
+    if (!k || !normal) return null;
+    const member = roundToNine(normal * (1 - P.member_discount_pct / 100));
+    cards = mBox(`${k.name} &middot; ${k.what}`, [["Normal price", `$${normal}`, false, true], ["Member price", `$${member}`, true, false]], k.icon)
+      + mBtn(`Book my ${k.name}`, book(k.name, member));
+  }
+  const stop = `${SITE_URL}/unsubscribe.html?t=${encodeURIComponent(String(b.confirm_token ?? ""))}`;
+  const body = mP(`Hi ${escapeHtml(b.first_name ?? "there")},`)
+    + mP("Hope you've been enjoying the clear view since our last visit. It's been about three months, which is usually when the outside glass starts to show the weather again.")
+    + mP("A lot of our customers keep things fresh with a quick outside clean every quarter, then a full inside-and-out once or twice a year.")
+    + mH("Your member prices")
+    + cards
+    + mSign("Thanks,");
+  return {
+    subject: `Ready for a fresh shine, ${String(b.first_name ?? "").trim() || "friend"}?`,
+    html: mWrap("Keep your windows sparkling all year at your member price.", body,
+      `<br><a href="${stop}" style="color:#7C7268;">No more check-in emails</a>`),
+  };
+}
+
+async function afterJobSweep() {
+  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const now = new Date();
+  const today = chicagoDay(now);
+  const hour = chicagoHour(now);
+  if (hour < 9 || hour >= 19) return { skipped: "outside 9 AM - 7 PM" };
+  const oldest = isoAddDays(today, -(CHECKIN_AFTER_DAYS + CHECKIN_WINDOW_DAYS));
+  const { data: rows, error } = await sb.from("bookings").select("*")
+    .eq("completed", true).gte("date_iso", oldest).lt("date_iso", today);
+  if (error) return { error: error.message };
+  const { data: outs } = await sb.from("email_optouts").select("email");
+  const optedOut = new Set((outs ?? []).map((o: { email: string }) => o.email));
+  const P = await loadPrices(sb);
+  const sent: string[] = [];
+  for (const b of rows ?? []) {
+    if (isCommercial(String(b.package ?? "")) || !b.email) continue;
+    const date = String(b.date_iso);
+    const age = isoDaysBetween(date, today);
+
+    if (!b.thanks_sent_at && age >= 1 && age <= THANKS_MAX_DAYS_LATE) {
+      const { data: claimed } = await sb.from("bookings").update({ thanks_sent_at: now.toISOString() })
+        .eq("id", b.id).is("thanks_sent_at", null).select("id");
+      if (claimed?.length) {
+        const msg = thanksEmail(b, P);
+        if (await sendEmail(b.email, msg.subject, msg.html)) sent.push(`thanks:${b.id}`);
+        else await sb.from("bookings").update({ thanks_sent_at: null }).eq("id", b.id);
+      }
+    }
+
+    if (!b.checkin_sent_at && age >= CHECKIN_AFTER_DAYS && age < CHECKIN_AFTER_DAYS + CHECKIN_WINDOW_DAYS) {
+      if (optedOut.has(String(b.email).trim().toLowerCase())) continue;
+      // Already booked again (upcoming or a later job)? Then skip.
+      const { data: later } = await sb.from("bookings").select("id")
+        .ilike("email", String(b.email).trim()).gt("date_iso", date).limit(1);
+      if (later?.length) continue;
+      const msg = checkinEmail(b, P);
+      if (!msg) continue;
+      const { data: claimed } = await sb.from("bookings").update({ checkin_sent_at: now.toISOString() })
+        .eq("id", b.id).is("checkin_sent_at", null).select("id");
+      if (!claimed?.length) continue;
+      if (await sendEmail(b.email, msg.subject, msg.html)) sent.push(`checkin:${b.id}`);
+      else await sb.from("bookings").update({ checkin_sent_at: null }).eq("id", b.id);
+    }
+  }
+  return { sent };
+}
+
 async function networkAlert(type: string, payload: Record<string, unknown>) {
   const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const done = (body: unknown, status = 200) =>
@@ -791,7 +1013,12 @@ Deno.serve(async (req) => {
   // really accepted, and only once (accepted_notified), so a direct POST
   // can't be used to spam.
   if (payload.type === "lead") return leadAlert(payload);
-  if (payload.type === "confirm_sweep") return confirmSweep();
+  if (payload.type === "confirm_sweep") {
+    // The hourly sweep (pg_cron): please-confirm emails, then after-the-job ones.
+    const confirm = await (await confirmSweep()).json();
+    const after = await afterJobSweep().catch((e) => ({ error: String(e) }));
+    return new Response(JSON.stringify({ ...confirm, after }), { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+  }
   if (payload.type === "confirmed") return confirmedAlert(payload);
   if (["offer", "won", "counter", "no_pro"].includes(String(payload.type))) {
     return networkAlert(String(payload.type), payload);

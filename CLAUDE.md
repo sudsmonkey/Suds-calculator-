@@ -120,6 +120,15 @@ Thursday), from 9 AM Chicago; no tap by the day before gets one reminder that da
 admin's booking card shows it (`confirmStateHtml`). Moving a booking's date or time clears them (trigger) so it asks again.
 Skips pending / no_pro, tentative, completed and commercial bookings.
 
+After-the-job emails: the same hourly sweep runs `afterJobSweep()` in bright-endpoint
+(`supabase/after-job-emails.sql`). Completed residential jobs get the thank-you (`thanksEmail`: review button,
+share link `/?ref=1`, their package's member price good for `MEMBER_MONTHS` = 13) from 9 AM the morning after the
+job, only for jobs from the last 3 days; 90 days after the job they get the quarterly check-in (`checkinEmail`: all three
+packages at their member price, each booking to calendar.html prefilled) unless the same email has a later booking or
+is in `email_optouts` (the "No more check-in emails" link, `unsubscribe.html` → `stop_checkins()`). Prices come from the
+booking's quote answers via `homePrices()`, a third copy of the calculator's math (see PRICING.md). Stamped in
+`thanks_sent_at` / `checkin_sent_at`. Look: no header, mint cards, salmon #E78477 buttons.
+
 Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.
 Home is the white monkey face on coral; the others are one symbol on a brand colour (admin gear, portal
