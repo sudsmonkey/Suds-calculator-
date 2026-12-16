@@ -50,6 +50,8 @@ plan to pick it up. Details live in the linked notes files.
    the job. Not for bookings made a few days out. Left to decide: how far
    ahead a booking must be to get one, when it goes out (a few days before?),
    and what happens if they don't confirm.
+   Its confirm button uses the same salmon #E78477 with white words as the
+   after-the-job emails (Levi, Dec 16).
 
 ## After that
 
