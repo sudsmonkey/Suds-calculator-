@@ -23,6 +23,21 @@ plan to pick it up. Details live in the linked notes files.
      only deploys a private repo's commits from the account owner, and these
      commits are authored "Claude" (test a deploy, may need Pro or a setting);
      raw.githubusercontent.com setup links stop working (use the GitHub page).
+3. **After-the-job emails** (Dec 16; drafts in the "After-the-job emails
+   (drafts)" Claude Doc). The look is settled from the previews sent to
+   levi@okcsuds.com: no coral header, starts at "Hi [First name]", mint price
+   cards, deep coral buttons. The quarterly check-in shows both packages
+   (Light Lemur and Gorilla Grande), each with a small package picture, its
+   member price and its own booking button (calendar.html with pkg, price, fn).
+   Left to decide with Levi: who gets what (what to offer after a Silverback
+   job), a couple more drafts, then build it into bright-endpoint.
+   The drafts doc still describes the one-package quarterly email.
+4. **"Please confirm your booking" email** for bookings made far ahead (Dec 16).
+   A short "you're booked for [date] at [time], please confirm" email with a
+   confirm button, so Levi isn't texting customers to check they still want
+   the job. Not for bookings made a few days out. Left to decide: how far
+   ahead a booking must be to get one, when it goes out (a few days before?),
+   and what happens if they don't confirm.
 
 ## After that
 
