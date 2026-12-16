@@ -1986,6 +1986,7 @@
 
 
   function selectPkg(pkg){
+    if (window.smRefreshTimes) window.smRefreshTimes();
     const pkgs=['lemur','gorilla','silver'];
     const card=document.getElementById('pkg-'+pkg);
     const btn=card.querySelector('.pkg-btn');
@@ -2370,6 +2371,12 @@ let currentPkg = null;
 
         const booked  = bRes.ok  ? await bRes.json() : [];
         const blocked = blRes.ok ? await blRes.json() : [];
+        // Hand the same rows to calendar.html (same tab), so its times are
+        // there the moment Book Now opens it. calendar.html uses them only if
+        // they're a few minutes old at most, and checks again behind the scenes.
+        if (bRes.ok && blRes.ok) {
+          try { sessionStorage.setItem('sm_times', JSON.stringify({ at: Date.now(), from: from, to: to, booked: booked, blocked: blocked })); } catch (e) {}
+        }
 
         const taken = {};
         booked.forEach(r  => { if (r.date_iso) { taken[r.date_iso] = taken[r.date_iso] || new Set(); taken[r.date_iso].add(r.time); } });
@@ -2405,6 +2412,8 @@ let currentPkg = null;
     }
 
     loadAvailability();
+    // Picking a package refreshes the hand-off, so it's fresh when they tap Book Now.
+    window.smRefreshTimes = () => { if (!document.hidden) loadAvailability(); };
   })();
 
 

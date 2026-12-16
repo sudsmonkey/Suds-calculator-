@@ -978,9 +978,30 @@
         }, dayPricing()));
       }
     };
-    daysLoading = true;
-    buildDays(true);
-    renderDayList();
+    // Times handed over by calculator.html (sm_times, same tab): if they're
+    // fresh and cover these dates, draw the real times at once, then check
+    // again quietly and redraw only if something changed.
+    let handed = null;
+    try {
+      const h = JSON.parse(sessionStorage.getItem('sm_times') || 'null');
+      if (h && Date.now() - h.at < 5 * 60000 && h.from <= isoOf(start) && h.to >= isoOf(end)) handed = h;
+    } catch (e) {}
+    const fill = (booked, blocked) => {
+      taken.clear();
+      booked.forEach(r => taken.add(r.date_iso + '|' + r.time));
+      blocked.forEach(r => taken.add(r.date + '|' + r.time));
+    };
+    if (handed) {
+      fill(handed.booked, handed.blocked);
+      buildDays(false);
+      renderDayList();
+      renderPickChips();
+    } else {
+      daysLoading = true;
+      buildDays(true);
+      renderDayList();
+    }
+    const before = handed ? JSON.stringify([...taken].sort()) : null;
     try {
       const h = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY };
       const [bRes, blRes] = await Promise.all([
@@ -988,17 +1009,23 @@
         fetch(SUPABASE_URL + '/rest/v1/blocked_slots?select=date,time&date=gte.' + isoOf(start) + '&date=lte.' + isoOf(end), { headers: h })
       ]);
       if (!bRes.ok || !blRes.ok) throw new Error('availability ' + bRes.status + '/' + blRes.status);
-      (await bRes.json()).forEach(r => taken.add(r.date_iso + '|' + r.time));
-      (await blRes.json()).forEach(r => taken.add(r.date + '|' + r.time));
+      fill(await bRes.json(), await blRes.json());
     } catch (e) {
       console.warn('Availability fetch failed:', e);
+      if (handed) return;   // keep the handed-over times; booking still checks the slot
       list.innerHTML = '<div class="day-list-msg">Couldn\'t load open times. Please refresh, or call <a href="tel:4058822277">(405) 882-2277</a>.</div>';
       return;
     }
+    if (handed && JSON.stringify([...taken].sort()) === before) return;   // nothing changed
+    // Drop any pick whose time was just taken.
+    const lost = picks.some(p => p && taken.has(p.date_iso + '|' + p.time));
+    picks = picks.map(p => p && !taken.has(p.date_iso + '|' + p.time) ? p : null);
+    if (lost) document.getElementById('pickHint').textContent = 'Someone just booked one of your picks. Please choose another time.';
     daysLoading = false;
     buildDays(false);
     renderDayList();
     renderPickChips();
+    if (handed && typeof updateBtn === 'function') updateBtn();
   }
 
   function pickIndex(dateStr, time) {
