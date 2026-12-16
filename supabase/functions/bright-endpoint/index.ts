@@ -254,8 +254,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // is also in portal.html (VAPID_PUBLIC_KEY there). Without them, no push is
 // sent and the emails go out as before. Push addresses come from the
 // pro_push_subs table (supabase/push.sql).
-const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
-const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
+// Pasted secrets can pick up spaces, quote marks or "=" padding, which Apple
+// refuses ("BadVapidPublicKey", Dec 16), so they are tidied before use.
+const vapidClean = (v: string | undefined) =>
+  (v ?? "").replace(/[\s"']/g, "").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const VAPID_PUBLIC_KEY = vapidClean(Deno.env.get("VAPID_PUBLIC_KEY"));
+const VAPID_PRIVATE_KEY = vapidClean(Deno.env.get("VAPID_PRIVATE_KEY"));
 const PUSH_HOST_OK = /^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
 
 function b64uDecode(s: string): Uint8Array {
