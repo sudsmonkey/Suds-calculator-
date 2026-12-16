@@ -47,9 +47,13 @@ plan to pick it up. Details live in the linked notes files.
 4. **"Please confirm your booking" email** for bookings made far ahead (Dec 16).
    A short "you're booked for [date] at [time], please confirm" email with a
    confirm button, so Levi isn't texting customers to check they still want
-   the job. Not for bookings made a few days out. Left to decide: how far
-   ahead a booking must be to get one, when it goes out (a few days before?),
-   and what happens if they don't confirm.
+   the job. Decided Dec 16: only for bookings made 5 or more days before the
+   job (for now). Levi doesn't want a Monday job's email going out on Friday:
+   it should reach them by Thursday, so it likely goes out 2 business days
+   before the job (not yet confirmed). It should also pick up bookings that
+   already exist. Draft preview: "CONFIRM v1" sent to levi@okcsuds.com (mint
+   booking card, "Yes, I'm still good" button, call/text line for changes).
+   Left to decide: what happens if they don't confirm.
    Its confirm button uses the same salmon #E78477 with white words as the
    after-the-job emails (Levi, Dec 16).
 
