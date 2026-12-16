@@ -248,6 +248,10 @@
   .manual-card .booking-name { color: #33302B; }
   .manual-card .manual-actions { border-top-color: rgba(51,48,43,0.15); }
   .manual-card.completed { background: #F1F9F5; border-color: #D3ECE1; }
+  /* Route tab: a visit marked done goes gray (still tappable for invoice / paid). */
+  .manual-card.route-done { background: #F2F1EE; border-color: #DEDAD2; }
+  .manual-card.route-done .booking-name, .manual-card.route-done .booking-package { color: #9A948C; }
+  body.dark-mode .manual-card.route-done { background: #2A2721; border-color: #3D3830; }
   .manual-card.tentative { background: #F2F1EE; border-color: #DEDAD2; }
   .manual-card .manual-label { color: var(--mid); }
   .booking-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
@@ -601,6 +605,7 @@
   <div class="tabs">
     <div class="tab" onclick="switchTab('block')">Block Slots</div>
     <div class="tab active" onclick="switchTab('bookings')">Bookings</div>
+    <div class="tab" onclick="switchTab('route')">Route</div>
     <div class="tab" onclick="switchTab('leads')">Leads<span class="pros-badge" id="leadsBadge" hidden></span></div>
     <div class="tab" onclick="switchTab('reviews')">Reviews</div>
     <div class="tab" onclick="switchTab('ticker')">Ticker</div>
@@ -682,6 +687,47 @@
           <label for="workCompany">Company name</label>
           <input type="text" id="workCompany" placeholder="Acme Dental" autocomplete="off">
         </div>
+        <!-- Route work (supabase/route-work.sql): commercial jobs done monthly or
+             more often. They get a card each month on the Route tab, no date. -->
+        <div id="workRouteRows" hidden>
+          <div class="field-row" style="margin-bottom:6px;"><label>Is this route work?</label></div>
+          <div class="type-row">
+            <input type="radio" name="workRoute" id="workRouteNo" value="no" checked onchange="syncWorkForm()">
+            <label for="workRouteNo">No</label>
+            <input type="radio" name="workRoute" id="workRouteYes" value="yes" onchange="syncWorkForm()">
+            <label for="workRouteYes">Yes</label>
+          </div>
+          <div id="workRouteHow" hidden>
+            <div class="field-row" style="margin-bottom:6px;"><label>How often?</label></div>
+            <div class="type-row">
+              <input type="radio" name="workRouteFreq" id="workFreqMonthly" value="monthly" checked onchange="syncWorkForm()">
+              <label for="workFreqMonthly">Once a month</label>
+              <input type="radio" name="workRouteFreq" id="workFreqTwice" value="twice" onchange="syncWorkForm()">
+              <label for="workFreqTwice">Twice a month</label>
+            </div>
+            <div class="field-inline">
+              <div class="field-row" style="flex:1;">
+                <label for="workRouteSvc1" id="workRouteSvc1Label">Service</label>
+                <select id="workRouteSvc1"><option value="inout">In and out</option><option value="outside">Outside only</option></select>
+              </div>
+              <div class="field-row" style="flex:1;">
+                <label for="workRouteAmt1">Price</label>
+                <input type="text" id="workRouteAmt1" placeholder="$150" inputmode="decimal">
+              </div>
+            </div>
+            <div class="field-inline" id="workRouteVisit2" hidden>
+              <div class="field-row" style="flex:1;">
+                <label for="workRouteSvc2">2nd visit</label>
+                <select id="workRouteSvc2"><option value="outside">Outside only</option><option value="inout">In and out</option></select>
+              </div>
+              <div class="field-row" style="flex:1;">
+                <label for="workRouteAmt2">Price</label>
+                <input type="text" id="workRouteAmt2" placeholder="$80" inputmode="decimal">
+              </div>
+            </div>
+            <div style="font-size:11px; color:var(--mid); margin:-4px 0 12px;">No date or time: each month it shows up as a card on the Route tab.</div>
+          </div>
+        </div>
         <div class="field-row">
           <label for="workPhone">Phone</label>
           <input type="tel" id="workPhone" placeholder="(405) 555-1234" autocomplete="off">
@@ -704,6 +750,7 @@
           <textarea id="workNotes" placeholder="Gate code 1234, dog in the back yard…"></textarea>
         </div>
       </div>
+      <div id="workWhenRows">
       <div class="field-inline">
         <div class="field-row" style="flex:1;">
           <label for="workDate">Date</label>
@@ -718,6 +765,7 @@
       <div class="field-row">
         <label for="workTime">Time</label>
         <input type="text" id="workTime" placeholder="8:00 AM">
+      </div>
       </div>
       <div class="field-row" id="workAmountRow">
         <label for="workAmount">Price</label>
@@ -744,6 +792,12 @@
     <div id="workSync"></div>
     <div id="workTotal"></div>
     <div id="workList"></div>
+  </div>
+
+  <!-- Route panel: route work (supabase/route-work.sql). Each month every
+       route customer gets a card per visit; done cards go gray. -->
+  <div class="panel" id="panelRoute">
+    <div id="routeBody"><div class="spinner">Loading…</div></div>
   </div>
 
   <!-- Bookings panel -->
@@ -1222,14 +1276,15 @@
   }
 
   // ── Tabs ────────────────────────────────
-  const PANEL_MAP = { block: 'panelBlock', bookings: 'panelBookings', leads: 'panelLeads', reviews: 'panelReviews', ticker: 'panelTicker', pros: 'panelPros', funnel: 'panelFunnel', pricing: 'panelPricing' };
+  const PANEL_MAP = { block: 'panelBlock', bookings: 'panelBookings', route: 'panelRoute', leads: 'panelLeads', reviews: 'panelReviews', ticker: 'panelTicker', pros: 'panelPros', funnel: 'panelFunnel', pricing: 'panelPricing' };
 
   function switchTab(name) {
-    const tabNames = ['block', 'bookings', 'leads', 'reviews', 'ticker', 'pros', 'funnel', 'pricing'];
+    const tabNames = ['block', 'bookings', 'route', 'leads', 'reviews', 'ticker', 'pros', 'funnel', 'pricing'];
     document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', tabNames[i] === name));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     document.getElementById(PANEL_MAP[name]).classList.add('active');
     if (name === 'bookings') loadBookings();
+    if (name === 'route') loadRoute();
     if (name === 'reviews') initReviewsPanel();
     if (name === 'ticker') loadTickerJobs();
     if (name === 'pros') initProsPanel();
@@ -2267,7 +2322,7 @@
         if (res.ok) {
           const wasUnknown = workMode !== 'remote';
           workMode = 'remote';
-          workCache = (await res.json()).map(rowToEntry);
+          workCache = (await res.json()).filter(r => !/^route/.test(r.kind || '')).map(rowToEntry);
           if (wasUnknown) await migrateLocalWork();
           renderWorkList();
           return;
@@ -2365,7 +2420,15 @@
 
   // Company name: only for a commercial job.
   function syncCompanyRow() {
-    document.getElementById('workCompanyRow').hidden = !document.getElementById('workJobCom').checked;
+    const com = document.getElementById('workJobCom').checked;
+    document.getElementById('workCompanyRow').hidden = !com;
+    document.getElementById('workRouteRows').hidden = !com;
+    if (!com) document.getElementById('workRouteNo').checked = true;
+    syncWorkForm();
+  }
+  function isRouteEntry() {
+    return document.getElementById('workTypeJob').checked && document.getElementById('workJobCom').checked &&
+           document.getElementById('workRouteYes').checked;
   }
 
   function syncWorkForm() {
@@ -2378,6 +2441,19 @@
     document.getElementById('workEndDate').disabled = sending;
     if (sending) document.getElementById('workEndDate').value = '';
     document.getElementById('workAddBtn').textContent = sending ? 'Send to Pro' : 'Add to List';
+    // Route work: no date, time, single price or pro; per-visit service + price instead.
+    const route = isRouteEntry();
+    const twice = document.getElementById('workFreqTwice').checked;
+    document.getElementById('workRouteHow').hidden = !route;
+    document.getElementById('workRouteVisit2').hidden = !(route && twice);
+    document.getElementById('workRouteSvc1Label').textContent = twice ? '1st visit' : 'Service';
+    document.getElementById('workWhenRows').style.display = route ? 'none' : '';
+    if (route) {
+      document.getElementById('workAmountRow').style.display = 'none';
+      document.getElementById('workSendRows').style.display = 'none';
+      document.getElementById('workPayoutRow').style.display = 'none';
+      document.getElementById('workAddBtn').textContent = 'Add to Route';
+    }
     document.getElementById('workNameLabel').textContent = isJob ? 'Name' : 'What for?';
     document.getElementById('workName').placeholder = isJob ? 'Jane Smith' : 'Dentist, family day, truck service…';
   }
@@ -2450,6 +2526,7 @@
 
   async function addWorkEntry() {
     const status  = document.getElementById('workStatus');
+    if (isRouteEntry()) return addRoutePlan(status);
     const isJob   = document.getElementById('workTypeJob').checked;
     const name    = document.getElementById('workName').value.trim();
     const date    = document.getElementById('workDate').value;
@@ -3086,6 +3163,192 @@
     }
   }
 
+
+  // ── Route work (supabase/route-work.sql) ─────────────────────────────────
+  // Commercial jobs done monthly or more often. Plans are blocked_work rows
+  // with kind 'route_plan'; admin_route_fill makes this month's visit rows
+  // (kind 'route') when the tab opens. No dates or times: Levi does each
+  // month's cards in any order. Mark complete asks Send invoice / Paid on
+  // site / Not now; invoices and Mark Paid are the manual-job ones (work_id).
+  const ROUTE_SVC = { outside: 'Outside only', inout: 'In and out' };
+  let routeCache = [];
+
+  async function addRoutePlan(status) {
+    const v = id => document.getElementById(id).value.trim();
+    const name = v('workName'), company = v('workCompany');
+    const twice = document.getElementById('workFreqTwice').checked;
+    const amt1 = parseAmount(v('workRouteAmt1')), amt2 = parseAmount(v('workRouteAmt2'));
+    if (!name && !company) { status.className = 'status-msg err'; status.textContent = 'Add a name or company first.'; return; }
+    if (!amt1) { status.className = 'status-msg err'; status.textContent = 'Add the price per visit.'; return; }
+    if (twice && !amt2) { status.className = 'status-msg err'; status.textContent = 'Add the 2nd visit\'s price.'; return; }
+    const month = adminToday.toISOString().slice(0, 7) + '-01';
+    const row = {
+      kind: 'route_plan', name: name || company, date: month, time: null, amount: amt1, job_type: 'commercial',
+      company: company || null, phone: v('workPhone') || null, email: v('workEmail') || null, address: v('workAddress') || null,
+      notes: v('workNotes') || null, invoice_desc: v('workInvoiceDesc') || null,
+      route_freq: twice ? 'twice' : 'monthly', route_month: month, route_active: true,
+      route_service: document.getElementById('workRouteSvc1').value,
+      route_service2: twice ? document.getElementById('workRouteSvc2').value : null,
+      route_amount2: twice ? amt2 : null
+    };
+    const btn = document.getElementById('workAddBtn');
+    btn.disabled = true;
+    try {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/' + WORK_TABLE, {
+        method: 'POST',
+        headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+        body: JSON.stringify(row)
+      });
+      if (!(res.ok || res.status === 201)) {
+        const t = await res.text();
+        status.className = 'status-msg err';
+        status.innerHTML = /route_/i.test(t) ? 'Run <code>supabase/route-work.sql</code> in Supabase → SQL Editor first, then tap Add to Route again.'
+                                             : 'Could not save: ' + esc(t.slice(0, 160));
+        btn.disabled = false;
+        return;
+      }
+    } catch (e) {
+      status.className = 'status-msg err'; status.textContent = 'Network error: ' + e.message; btn.disabled = false; return;
+    }
+    btn.disabled = false;
+    ['workName', 'workCompany', 'workPhone', 'workEmail', 'workAddress', 'workNotes', 'workInvoiceDesc', 'workRouteAmt1', 'workRouteAmt2']
+      .forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('workRouteNo').checked = true;
+    document.getElementById('workJobRes').checked = true;
+    syncCompanyRow();
+    status.className = 'status-msg ok';
+    status.innerHTML = 'Added to the route. <button type="button" class="link-btn link-btn-mint" onclick="switchTab(\'route\')">Open Route</button>';
+  }
+
+  async function loadRoute() {
+    const body = document.getElementById('routeBody');
+    if (!prosKey()) { body.innerHTML = '<div class="empty-state">Sign in with your network admin key first.</div>'; return; }
+    if (!routeCache.length) body.innerHTML = '<div class="spinner">Loading…</div>';
+    try {
+      await prosRpc('admin_route_fill', {});
+    } catch (e) {
+      body.innerHTML = /admin_route_fill|function/i.test(e.message)
+        ? '<div class="empty-state">Run <code>supabase/route-work.sql</code> in Supabase → SQL Editor, then open this tab again.</div>'
+        : '<div class="empty-state">Could not load the route: ' + esc(e.message) + '</div>';
+      return;
+    }
+    try {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/' + WORK_TABLE + '?select=*', { headers: sbHeaders() });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      routeCache = (await res.json()).filter(r => r.kind === 'route' || r.kind === 'route_plan');
+    } catch (e) {
+      body.innerHTML = '<div class="empty-state">Could not load the route.</div>';
+      return;
+    }
+    renderRoute();
+  }
+
+  function routeMonthName(iso) {
+    return new Date(String(iso).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  }
+
+  function routeCardHtml(r, plans) {
+    const plan = plans[r.route_plan_id];
+    const twice = plan && plan.route_freq === 'twice';
+    const b = rowToManualBooking(r);
+    const who = r.company && r.company !== r.name ? esc(r.company) + ' · ' + esc(r.name) : esc(r.name || r.company || '');
+    const visit = (twice ? (r.route_visit === 2 ? '2nd visit · ' : '1st visit · ') : '') + (ROUTE_SVC[r.route_service] || 'In and out');
+    const doneOn = r.completed && r.date ? new Date(String(r.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+    const done = r.completed
+      ? `<div class="booking-row" style="color:var(--mid);">✓ Done${doneOn ? ' ' + esc(doneOn) : ''}
+           <button type="button" class="link-btn" style="margin-left:10px;" onclick="routeUndo('${esc(String(r.id))}', this)">Undo</button></div>
+         ${invoiceStateHtml(b, Number(r.amount) || 0)}`
+      : `<div class="complete-actions route-actions" data-id="${esc(String(r.id))}">
+           <button type="button" class="link-btn link-btn-mint" onclick="routeStartComplete(this)">Mark Complete</button></div>`;
+    return `<div class="booking-card manual-card${r.completed ? ' completed route-done' : ''}">
+        <div class="booking-name">${who}</div>
+        <div class="booking-package">${esc(visit)} · ${esc(money(Number(r.amount) || 0))}</div>
+        ${r.address ? `<div class="booking-row"><a href="https://maps.apple.com/?q=${encodeURIComponent(r.address)}" target="_blank" rel="noopener">${esc(r.address)}</a></div>` : ''}
+        ${r.phone ? `<div class="booking-row"><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></div>` : ''}
+        ${r.notes ? `<div class="booking-row" style="color:var(--mid);">${esc(r.notes)}</div>` : ''}
+        ${done}
+      </div>`;
+  }
+
+  function renderRoute() {
+    const body = document.getElementById('routeBody');
+    const plans = {};
+    routeCache.filter(r => r.kind === 'route_plan').forEach(p => { plans[String(p.id)] = p; });
+    const month = adminToday.toISOString().slice(0, 7) + '-01';
+    const visits = routeCache.filter(r => r.kind === 'route');
+    const sortKey = r => (r.company || r.name || '').toLowerCase() + '|' + (r.route_visit || 1);
+    const byName = (a, b) => sortKey(a) < sortKey(b) ? -1 : 1;
+    const thisMonth = visits.filter(r => String(r.route_month).slice(0, 10) === month);
+    const open = thisMonth.filter(r => !r.completed).sort(byName);
+    const done = thisMonth.filter(r => r.completed).sort(byName);
+    const leftOver = visits.filter(r => String(r.route_month).slice(0, 10) < month && !r.completed).sort(byName);
+    const active = Object.values(plans).filter(p => p.route_active);
+    let html = '';
+    if (!active.length && !visits.length) {
+      body.innerHTML = '<div class="empty-state">No route customers yet. Add one on the Block Slots tab: Job → Commercial → Is this route work? Yes.</div>';
+      return;
+    }
+    html += `<div class="section-label">${esc(routeMonthName(month))} · ${done.length} of ${thisMonth.length} done</div>`;
+    if (leftOver.length) {
+      html += '<div class="section-label" style="margin-top:6px;">Still open from earlier months</div>' +
+              leftOver.map(r => routeCardHtml(r, plans).replace('<div class="booking-name">', `<div class="booking-row" style="color:var(--mid);">${esc(routeMonthName(r.route_month))}</div><div class="booking-name">`)).join('');
+    }
+    html += open.map(r => routeCardHtml(r, plans)).join('') || (thisMonth.length ? '<div class="empty-state">All done this month.</div>' : '');
+    html += done.map(r => routeCardHtml(r, plans)).join('');
+    html += '<div class="section-label" style="margin-top:28px;">Route customers</div>' +
+      (active.length ? active.sort(byName).map(p => {
+        const how = p.route_freq === 'twice'
+          ? 'Twice a month: ' + (ROUTE_SVC[p.route_service] || '') + ' ' + money(Number(p.amount) || 0) + ', then ' +
+            (ROUTE_SVC[p.route_service2] || '') + ' ' + money(Number(p.route_amount2 ?? p.amount) || 0)
+          : 'Once a month: ' + (ROUTE_SVC[p.route_service] || '') + ' ' + money(Number(p.amount) || 0);
+        return `<div class="booking-card"><div class="booking-name">${esc(p.company || p.name)}</div>
+          <div class="booking-row" style="color:var(--mid);">${esc(how)}</div>
+          <div class="booking-row"><button type="button" class="link-btn" onclick="routeStop('${esc(String(p.id))}', this)">Take off the route</button></div></div>`;
+      }).join('') : '<div class="empty-state">None right now.</div>');
+    body.innerHTML = html;
+  }
+
+  async function routePatch(id, patch) {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/' + WORK_TABLE + '?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+      body: JSON.stringify(patch)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  // Mark complete, then: Send invoice · Paid on site · Not now.
+  async function routeStartComplete(btn) {
+    const wrap = btn.closest('.route-actions');
+    btn.disabled = true;
+    try {
+      await routePatch(wrap.dataset.id, { completed: true, date: adminToday.toISOString().slice(0, 10) });
+    } catch (e) { alert('Could not mark complete: ' + e.message); btn.disabled = false; return; }
+    const r = routeCache.find(x => String(x.id) === wrap.dataset.id);
+    if (r) { r.completed = true; r.date = adminToday.toISOString().slice(0, 10); }
+    const card = wrap.closest('.booking-card');
+    card.classList.add('completed', 'route-done');
+    wrap.innerHTML = `<div style="font-weight:800; margin-bottom:6px;">Done. Send an invoice?</div>
+      <div class="invoice-actions" data-id="${esc(wrap.dataset.id)}" data-kind="work" data-email="${esc(r && r.email || '')}" data-amount="${esc(String(r && r.amount || 0))}" style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button type="button" class="link-btn link-btn-mint" onclick="sendInvoice(this)">Send invoice</button>
+        <button type="button" class="link-btn link-btn-mint" onclick="markPaid(this, 'work', '${esc(wrap.dataset.id)}', 'On site')">Paid on site</button>
+        <button type="button" class="link-btn" onclick="loadRoute()">Not now</button>
+      </div>`;
+  }
+
+  async function routeUndo(id, btn) {
+    btn.disabled = true;
+    try { await routePatch(id, { completed: false }); } catch (e) { alert('Could not undo: ' + e.message); btn.disabled = false; return; }
+    loadRoute();
+  }
+
+  async function routeStop(id, btn) {
+    if (!confirm('Take this customer off the route? Their cards stop showing up from next month. Cards already made stay.')) return;
+    btn.disabled = true;
+    try { await routePatch(id, { route_active: false }); } catch (e) { alert('Could not save: ' + e.message); btn.disabled = false; return; }
+    loadRoute();
+  }
+
   async function loadBookings() {
     const list = document.getElementById('bookingsList');
     list.innerHTML = '<div class="spinner">Loading bookings…</div>';
@@ -3689,7 +3952,7 @@
     const wrap = btn.closest('.mark-paid');
     wrap.innerHTML = 'Paid by: ' + PAID_METHODS.map(m =>
       `<button type="button" class="link-btn" style="margin-left:8px;" onclick="markPaid(this, '${kind}', '${esc(id)}', '${m}')">${m}</button>`).join('') +
-      ` <button type="button" class="link-btn" style="margin-left:8px; color:var(--mid);" onclick="loadBookings()">Cancel</button>`;
+      ` <button type="button" class="link-btn" style="margin-left:8px; color:var(--mid);" onclick="refreshJobLists()">Cancel</button>`;
   }
   async function markPaid(btn, kind, id, method) {
     if (!prosKey()) { alert('Sign in with your network admin key first.'); return; }
@@ -3703,7 +3966,12 @@
     } catch (e) {
       alert(/admin_mark_paid|function/i.test(e.message) ? 'Run supabase/mark-paid.sql in Supabase first.' : 'Could not save: ' + e.message);
     }
-    loadBookings();
+    refreshJobLists();
+  }
+  // Bookings and Route both show invoice / paid rows; redraw whichever is open.
+  function refreshJobLists() {
+    if (document.getElementById('panelRoute').classList.contains('active')) loadRoute();
+    else loadBookings();
   }
 
   async function sendInvoice(btn) {
@@ -3739,7 +4007,7 @@
     }
     btn.disabled = false;
     btn.textContent = label;
-    loadBookings();
+    refreshJobLists();
   }
 
   // Tapping the price swaps it for an inline input -- same pattern as the

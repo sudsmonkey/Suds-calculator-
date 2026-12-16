@@ -129,6 +129,15 @@ is in `email_optouts` (the "No more check-in emails" link, `unsubscribe.html` â†
 booking's quote answers via `homePrices()`, a third copy of the calculator's math (see PRICING.md). Stamped in
 `thanks_sent_at` / `checkin_sent_at`. Look: no header, mint cards, salmon #E78477 buttons.
 
+Route work: commercial jobs done monthly or more often (every two months or less often is not route work, for now).
+admin's "What's the time for?" form asks "Is this route work?" after Commercial; Yes asks Once / Twice a month and each
+visit's service (Outside only / In and out) and price, with no date, time or pro. Saved as a blocked_work row with
+kind `route_plan` (`supabase/route-work.sql`); opening admin's Route tab runs `admin_route_fill`, which makes that month's
+visit rows (kind `route`, `route_month` = the 1st, one per visit). Cards have no day or time and go gray when done. Mark
+Complete then asks Send invoice / Paid on site / Not now: the manual-job invoice (`send-invoice` work_id) and
+`admin_mark_paid` ('On site'), never automatic. Route rows stay out of Bookings, Block Slots' list and crm.html
+(they read kind=eq.job). Notes from the planning talk: the "Route work" Claude Doc.
+
 Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.
 Home is the white monkey face on coral; the others are one symbol on a brand colour (admin gear, portal
