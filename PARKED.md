@@ -13,7 +13,9 @@ plan to pick it up. Details live in the linked notes files.
    - Later: point the old GitHub Pages address at the new one (or turn Pages
      off) so search engines see one site. Vercel Hobby is non-commercial; Pro
      is $20/mo.
-   - Update the Google Business Profile's website link to sudsmonkey.io.
+   - Google Business Profile, next time Levi's in it: website link to
+     sudsmonkey.io, and hours Mon-Fri 8 AM-7 PM, Sat 8 AM-1 PM, Sun closed
+     (the site's structured data says the same since Dec 17).
    - Forward the old okcsuds site (GoDaddy) to sudsmonkey.io: GoDaddy → the
      domain → DNS → Forwarding → https://sudsmonkey.io, Permanent (301),
      Forward only (not masking). Email (MX) is unaffected; keep renewing the
