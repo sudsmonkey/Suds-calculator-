@@ -15,6 +15,17 @@ Always push to both: the first deploys the live site, the second keeps the featu
 
 **Development branch:** `claude/calculator-visibility-4e46v0`
 
+## Handing Levi things to deploy (his rule, Dec 17)
+
+Levi runs SQL and redeploys Edge Functions himself in the Supabase dashboard, usually from his phone. Every time:
+- One page only: the "Suds Monkey deploy page" artifact, https://claude.ai/artifact/4aDZNipvCKHsLAKTAfDXPG
+  (slug 1ceeb31b-df06-46cc-9ec8-60d837e5baa3). Republish that same artifact; never make a new one.
+- Page layout, always: a one-line "what this is for", then Step 1 SQL (Copy button → SQL Editor → Run), then
+  Step 2 the Edge Function by name (Copy button → replace all the code → Deploy). SQL first; leave out a step that isn't needed.
+- The chat message ends with the same block: "To deploy:" + the page link written out in full, "1. SQL: yes/no",
+  "2. bright-endpoint (or the function's name): yes/no", "Tell me 'Deployed' when it's done."
+- Never paste code in chat and never link .sql / .ts files (phones open them as downloads).
+
 ## Deferred work
 
 `PARKED.md` is the master list of decided-but-not-built work (Stripe go-live,
