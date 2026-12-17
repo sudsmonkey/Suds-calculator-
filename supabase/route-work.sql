@@ -32,7 +32,7 @@ create unique index if not exists blocked_work_route_visit_once
 
 create or replace function public._sm_route_label(p_service text) returns text
   language sql immutable as $$
-  select case p_service when 'outside' then 'Outside windows' else 'Inside and outside windows' end
+  select case p_service when 'outside' then 'Outside windows' else 'Window cleaning inside and out' end
 $$;
 
 -- Makes this month's visit cards for every active route customer that
