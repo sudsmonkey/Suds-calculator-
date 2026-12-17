@@ -67,13 +67,14 @@ async function db(path: string, init: RequestInit = {}) {
   if (!res.ok) throw new Error((body && body.message) || "Database error " + res.status);
   return body;
 }
-// bookings, or blocked_work for a manual job (set per request below).
-let TABLE = "bookings";
-const patchBooking = (id: string, filter: string, fields: Record<string, unknown>) =>
-  db(TABLE + "?id=eq." + encodeURIComponent(id) + filter, { method: "PATCH", body: JSON.stringify(fields) });
+// The table (bookings, or blocked_work for a manual job) is passed in on
+// every call. It used to be one shared variable, which two requests at the
+// same moment could switch under each other.
+const patchRow = (table: string, id: string, filter: string, fields: Record<string, unknown>) =>
+  db(table + "?id=eq." + encodeURIComponent(id) + filter, { method: "PATCH", body: JSON.stringify(fields) });
 // Invoice number and PDF link, saved on their own so a database that hasn't
 // run supabase/invoice-number.sql yet still invoices normally.
-const saveExtras = (id: string, inv: { number?: string; invoice_pdf?: string } | null, table = TABLE) =>
+const saveExtras = (id: string, inv: { number?: string; invoice_pdf?: string } | null, table: string) =>
   inv && (inv.number || inv.invoice_pdf)
     ? db(table + "?id=eq." + encodeURIComponent(id), {
         method: "PATCH", body: JSON.stringify({ invoice_number: inv.number ?? null, invoice_pdf: inv.invoice_pdf ?? null }),
@@ -138,7 +139,8 @@ Deno.serve(async (req) => {
   }
 
   const isWork = !!input.work_id;
-  TABLE = isWork ? "blocked_work" : "bookings";
+  const TABLE = isWork ? "blocked_work" : "bookings";
+  const patchBooking = (rid: string, filter: string, fields: Record<string, unknown>) => patchRow(TABLE, rid, filter, fields);
   const id = String((isWork ? input.work_id : input.booking_id) ?? "");
   if (!id) return json({ error: "booking_id is required" }, 400);
   if (isWork && !input.key) return json({ error: "invalid admin key" }, 401);
@@ -172,7 +174,7 @@ Deno.serve(async (req) => {
     try {
       const inv = await stripe("POST", "/invoices/" + encodeURIComponent(b.stripe_invoice_id) + "/send");
       await patchBooking(id, "", { invoice_sent_at: new Date().toISOString(), invoice_error: null });
-      await saveExtras(id, inv);
+      await saveExtras(id, inv, TABLE);
       return json({ ok: true, resent: true, invoice_url: inv.hosted_invoice_url, invoice_id: inv.id });
     } catch (e) {
       return json({ error: (e as Error).message }, 502);
@@ -180,8 +182,12 @@ Deno.serve(async (req) => {
   }
 
   if (!isAdmin && !b.job_finished_at) return json({ error: "Job isn't finished yet." }, 400);
+  // Only admin gets the invoice link back: the hosted page shows the
+  // customer's name, email and amount. The database trigger (no key) doesn't
+  // read the reply.
   if (b.stripe_invoice_id) {
-    return json({ ok: true, already: true, invoice_url: b.invoice_url, invoice_id: b.stripe_invoice_id });
+    return json(isAdmin ? { ok: true, already: true, invoice_url: b.invoice_url, invoice_id: b.stripe_invoice_id }
+                        : { ok: true, already: true });
   }
   const cents = amountCents(b.total);
   if (!cents) return json({ ok: false, skipped: "No amount on this booking to invoice." }, isAdmin ? 400 : 200);
@@ -236,8 +242,8 @@ Deno.serve(async (req) => {
       invoice_sent_at: new Date().toISOString(),
       invoice_error: null,
     });
-    await saveExtras(id, sent);
-    return json({ ok: true, invoice_url: sent.hosted_invoice_url, invoice_id: sent.id });
+    await saveExtras(id, sent, TABLE);
+    return json(isAdmin ? { ok: true, invoice_url: sent.hosted_invoice_url, invoice_id: sent.id } : { ok: true });
   } catch (e) {
     const msg = (e as Error).message;
     // A draft that never got finalized is thrown away so it can't be sent by
@@ -250,7 +256,7 @@ Deno.serve(async (req) => {
       await patchBooking(id, "", {
         stripe_invoice_id: draft.id, invoice_url: inv?.hosted_invoice_url ?? null, invoice_error: msg,
       }).catch(() => {});
-      await saveExtras(id, inv);
+      await saveExtras(id, inv, TABLE);
       return json({ error: msg + " (the invoice was made; tap Resend to send it)" }, 502);
     }
     // Free the claim so it can be tried again from admin.

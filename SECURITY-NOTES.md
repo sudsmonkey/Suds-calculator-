@@ -87,3 +87,21 @@ live and real money moves through a "Send Invoice" tap.
 
 No other stray secrets, `.env` files, or credentials found elsewhere in the
 repo as of this audit.
+
+## 4. Dec 17 review (ChatGPT's static review, checked against the code)
+
+Fixed in `supabase/security-fixes.sql` + bright-endpoint + send-invoice:
+- New-booking emails go out once per booking (`booking_notified_at` claim) and
+  at most `BOOKING_EMAILS_PER_DAY` = 3 a day to one address.
+- The hourly sweep needs `network_settings.sweep_secret`, which only the cron
+  job sends.
+- send-invoice returns the hosted invoice link only with the admin key, and
+  passes its table per request (no shared `TABLE` variable).
+- job-photos uploads only into an accepted, unfinished job's folder (20 max),
+  images only, 10 MB; consult-photos images only, 20 MB.
+- The old nested zip (an old calculator copy with the old password) is deleted.
+
+Checked, no change: RLS (read-only check run Dec 17, all locked), admin key
+(12 random characters, rotate with short-admin-key.sql), Google Maps key
+(restricted by Levi). Left on purpose (Levi): the booking price is still sent by
+the page and not re-checked by the server.

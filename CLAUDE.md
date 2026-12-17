@@ -52,7 +52,7 @@ writes invoice columns (except Mark Paid's `paid_at` / `paid_method`, through `a
 `invoiceStateHtml()` or the invoice columns.
 
 `SECURITY-NOTES.md` holds a security audit (client-side keys, admin sign-in,
-open booking reads). Read it before changing admin sign-in or the Google Maps
+open booking reads, and the Dec 17 review: once-only booking emails, the sweep secret, photo upload limits). Read it before changing admin sign-in or the Google Maps
 API key.
 
 `VENDOR-PORTAL.md` documents the Suds Monkey Network vendor portal

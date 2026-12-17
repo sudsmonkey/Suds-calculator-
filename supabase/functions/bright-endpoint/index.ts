@@ -1048,6 +1048,9 @@ async function networkAlert(type: string, payload: Record<string, unknown>) {
   return done({ error: "unknown type" }, 400);
 }
 
+// New-booking emails to one address in 24 hours (the customer's and Levi's).
+const BOOKING_EMAILS_PER_DAY = 3;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS_HEADERS });
   if (req.method !== "POST") {
@@ -1068,6 +1071,14 @@ Deno.serve(async (req) => {
   if (payload.type === "lead") return leadAlert(payload);
   if (payload.type === "confirm_sweep") {
     // The hourly sweep (pg_cron): please-confirm emails, then after-the-job ones.
+    // Only the database's own cron job knows network_settings.sweep_secret
+    // (supabase/security-fixes.sql), so nobody else can set it off.
+    const sbs = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const { data: ns } = await sbs.from("network_settings").select("sweep_secret").eq("id", 1).maybeSingle();
+    const want = String((ns as { sweep_secret?: string } | null)?.sweep_secret ?? "");
+    if (!want || String(payload.secret ?? "") !== want) {
+      return new Response(JSON.stringify({ error: "not allowed" }), { status: 401, headers: CORS_HEADERS });
+    }
     const confirm = await (await confirmSweep()).json();
     const after = await afterJobSweep().catch((e) => ({ error: String(e) }));
     return new Response(JSON.stringify({ ...confirm, after }), { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
@@ -1124,6 +1135,9 @@ Deno.serve(async (req) => {
   }
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  // Only a booking whose emails haven't gone out yet (booking_notified_at,
+  // supabase/security-fixes.sql), so sending the same details again can't
+  // re-send them.
   const { data: matches, error } = await supabase
     .from("bookings")
     .select("*")
@@ -1131,6 +1145,7 @@ Deno.serve(async (req) => {
     .eq("date_iso", date_iso)
     .eq("time", time)
     .eq("package", pkg)
+    .is("booking_notified_at", null)
     .limit(1);
 
   if (error) {
@@ -1142,6 +1157,30 @@ Deno.serve(async (req) => {
   }
 
   const booking = matches[0];
+  // Claim the send first so two quick calls can't both email.
+  const { data: claimedB } = await supabase
+    .from("bookings")
+    .update({ booking_notified_at: new Date().toISOString() })
+    .eq("id", booking.id)
+    .is("booking_notified_at", null)
+    .select("id");
+  if (!claimedB || claimedB.length === 0) {
+    return new Response(JSON.stringify({ error: "already sent" }), { status: 409, headers: CORS_HEADERS });
+  }
+  // Cap: at most BOOKING_EMAILS_PER_DAY booking emails a day to one address,
+  // so a flood of fake bookings with someone's email can't flood their inbox.
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count: recent } = await supabase
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("email", String(booking.email ?? ""))
+    .gte("booking_notified_at", since);
+  if ((recent ?? 0) > BOOKING_EMAILS_PER_DAY) {
+    console.warn("booking email cap hit", booking.id);
+    return new Response(JSON.stringify({ ok: false, skipped: "too many booking emails to this address today" }), {
+      status: 429, headers: CORS_HEADERS,
+    });
+  }
   if (booking.status === "pending") {
     // The offer deadline counts only platform hours (8 AM-7 PM), so tell the
     // customer the actual time rather than "2 hours".
