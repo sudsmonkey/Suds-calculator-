@@ -96,6 +96,11 @@ Grouped here; new CRM features go in crm.html, not admin.
   opt-in). For customers who skipped the box at booking, and old customers.
 - **Reports / Team** tiles are still "Coming soon".
 
+- **Route customer onboarding page** (Dec 17, idea): a page Levi sends a new
+  route (commercial) customer, where they fill in their own details (company,
+  contact name, phone, email, address, anything else Levi needs). It would make
+  the route plan on admin's Route tab instead of Levi typing it in.
+
 ## Merch
 
 - **Suds Monkey merch shop** on sudsmonkey.io (like Pink's merch section):
