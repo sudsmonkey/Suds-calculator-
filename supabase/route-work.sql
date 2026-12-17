@@ -55,19 +55,18 @@ begin
          _sm_route_label(s.service) || coalesce(' · ' || nullif(trim(p.invoice_desc), ''), ''),
          s.price, m, false, p.id::text, m, s.visit, s.service
     from blocked_work p
+    -- 'alternate' (once a month): in and out the first month, outside only
+    -- the next, and so on, counted from the month the customer joined.
     cross join lateral (
-      -- 'alternate' (once a month): in and out the first month, outside only
-      -- the next, and so on, counted from the month the customer joined.
+      select ((extract(year from age(m, coalesce(p.route_month, m))) * 12
+             + extract(month from age(m, coalesce(p.route_month, m))))::int % 2) as odd
+    ) g
+    cross join lateral (
       select 1 as visit,
-             case when p.route_service = 'alternate'
-                  then case when ((extract(year from age(m, coalesce(p.route_month, m))) * 12
-                                 + extract(month from age(m, coalesce(p.route_month, m))))::int % 2 = 0
-                            then 'inout' else 'outside' end
-                  else coalesce(p.route_service, 'inout') end as service,
-             case when p.route_service = 'alternate'
-                       and ((extract(year from age(m, coalesce(p.route_month, m))) * 12
-                           + extract(month from age(m, coalesce(p.route_month, m))))::int % 2 = 1
-                  then coalesce(p.route_amount2, p.amount, 0)
+             case when coalesce(p.route_service, 'inout') <> 'alternate' then coalesce(p.route_service, 'inout')
+                  when g.odd = 1 then 'outside'
+                  else 'inout' end as service,
+             case when p.route_service = 'alternate' and g.odd = 1 then coalesce(p.route_amount2, p.amount, 0)
                   else coalesce(p.amount, 0) end as price
       union all
       select 2, coalesce(p.route_service2, p.route_service, 'inout'), coalesce(p.route_amount2, p.amount, 0)
