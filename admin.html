@@ -4619,7 +4619,43 @@ ${schemaJson}
 
   init();
 </script>
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCrEnJzvM5RCL_Y_TOymjadeQdmgB1swI8&libraries=places" async defer></script>
+<script>
+  // Google Places on the manual job form: typing a business in Company offers
+  // matches; picking one fills its proper name, address and (if empty) phone.
+  // The Address box gets plain address suggestions. Biased to the OKC area.
+  function initWorkPlaces() {
+    if (!window.google || !google.maps || !google.maps.places) return;
+    const okc = new google.maps.LatLngBounds({ lat: 35.2, lng: -97.9 }, { lat: 35.8, lng: -97.1 });
+    const company = document.getElementById('workCompany');
+    const address = document.getElementById('workAddress');
+    const phone = document.getElementById('workPhone');
+    if (company) {
+      const ac = new google.maps.places.Autocomplete(company, {
+        types: ['establishment'], bounds: okc, componentRestrictions: { country: 'us' },
+        fields: ['name', 'formatted_address', 'formatted_phone_number']
+      });
+      ac.addListener('place_changed', () => {
+        const pl = ac.getPlace() || {};
+        if (pl.name) company.value = pl.name;
+        if (pl.formatted_address && address) address.value = pl.formatted_address.replace(/, USA$/, '');
+        if (pl.formatted_phone_number && phone && !phone.value.trim()) {
+          phone.value = pl.formatted_phone_number;
+          phone.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+    }
+    if (address) {
+      const aa = new google.maps.places.Autocomplete(address, {
+        types: ['address'], bounds: okc, componentRestrictions: { country: 'us' }, fields: ['formatted_address']
+      });
+      aa.addListener('place_changed', () => {
+        const pl = aa.getPlace() || {};
+        if (pl.formatted_address) address.value = pl.formatted_address.replace(/, USA$/, '');
+      });
+    }
+  }
+</script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCrEnJzvM5RCL_Y_TOymjadeQdmgB1swI8&libraries=places&callback=initWorkPlaces" async defer></script>
 <script>
   // Phone boxes, site-wide: every <input type="tel"> formats as (405) 555-1234
   // while you type or autofill fills it in. A leading +1 / 1 is dropped (no US
