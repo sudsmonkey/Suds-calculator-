@@ -26,6 +26,7 @@ Levi runs SQL and redeploys Edge Functions himself in the Supabase dashboard, us
 - The chat message ends with the same block, set apart by a line above it and nothing else in it: "To deploy:" +
   the page link written out in full, "1. SQL: yes/no", "2. bright-endpoint (or the function's name): yes/no",
   "Tell me 'Deployed' when it's done." No how-to steps in chat: Levi knows how; they're on the page.
+  Put the bare URL on its own line under the linked page name too: some views show the blue name without a working link.
 - Never paste code in chat and never link .sql / .ts files (phones open them as downloads).
 
 ## Deferred work
