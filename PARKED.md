@@ -46,7 +46,9 @@ plan to pick it up. Details live in the linked notes files.
   booking request, and the customer gets a "Confirm your booking" email to
   tap. Needs: email sent from the server (bright-endpoint or a Resend key in
   Vercel), a limit per email/phone/address so nobody can spam strangers, and
-  where terms acceptance happens (on the confirm page). Maybe an OpenAPI file
+  where terms acceptance happens (on the confirm page, Levi Dec 17: the confirm page
+  has the terms box plus the same opt-in boxes as calendar.html, text reminders
+  and marketing). Maybe an OpenAPI file
   so ChatGPT custom GPTs can call it as an action.
 
 - **Partner crews in Our Barrel** (Dec 16, idea only; Levi isn't there yet).
