@@ -3283,6 +3283,7 @@
     return `<div class="booking-card manual-card${r.completed ? ' completed route-done' : ''}">
         <div class="booking-name">${who}</div>
         <div class="booking-package">${esc(visit)} · ${esc(money(Number(r.amount) || 0))}</div>
+        ${!r.stripe_invoice_id && !r.paid_at ? `<div class="booking-row"><button type="button" class="link-btn" onclick="routeSwitch('${esc(String(r.id))}', this)">Switch to ${r.route_service === 'outside' ? 'In and out' : 'Outside only'}</button></div>` : ''}
         ${r.address ? `<div class="booking-row"><a href="https://maps.apple.com/?q=${encodeURIComponent(r.address)}" target="_blank" rel="noopener">${esc(r.address)}</a></div>` : ''}
         ${r.phone ? `<div class="booking-row"><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></div>` : ''}
         ${r.notes ? `<div class="booking-row" style="color:var(--mid);">${esc(r.notes)}</div>` : ''}
@@ -3350,6 +3351,31 @@
     return h ? h + 'h ' + (m % 60) + 'm' : m + 'm';
   }
   setInterval(() => document.querySelectorAll('.route-timer').forEach(el => { el.textContent = routeDur(el.dataset.start, null) || '0m'; }), 30000);
+  // Switch one visit between In and out / Outside only (until it's invoiced).
+  // The price defaults to the plan's price for that service; the invoice line
+  // keeps any extra text Levi typed after " · ".
+  async function routeSwitch(id, btn) {
+    const r = routeCache.find(x => String(x.id) === String(id));
+    if (!r) return;
+    const plan = routeCache.find(x => x.kind === 'route_plan' && String(x.id) === String(r.route_plan_id)) || {};
+    const to = r.route_service === 'outside' ? 'inout' : 'outside';
+    let price = null;
+    if (plan.route_service === 'alternate') price = to === 'outside' ? (plan.route_amount2 ?? plan.amount) : plan.amount;
+    else if (plan.route_service === to) price = plan.amount;
+    else if (plan.route_service2 === to) price = plan.route_amount2;
+    const typed = prompt('Price for ' + ROUTE_SVC[to] + ' this visit:', String(price ?? r.amount ?? ''));
+    if (typed === null) return;
+    const amount = parseAmount(typed);
+    if (!amount) { alert('Enter a price, like 150.'); return; }
+    const extra = String(r.invoice_desc || '').split(' · ').slice(1).join(' · ');
+    const label = to === 'outside' ? 'Outside windows' : 'Window cleaning inside and out';
+    const patch = { route_service: to, amount, invoice_desc: label + (extra ? ' · ' + extra : '') };
+    btn.disabled = true;
+    try { await routePatch(id, patch); } catch (e) { alert('Could not switch: ' + e.message); btn.disabled = false; return; }
+    Object.assign(r, patch);
+    renderRoute();
+  }
+
   async function routeStart(btn) {
     const wrap = btn.closest('.route-actions');
     btn.disabled = true;
