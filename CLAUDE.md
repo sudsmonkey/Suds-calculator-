@@ -23,6 +23,9 @@ Levi runs SQL and redeploys Edge Functions himself in the Supabase dashboard, us
 - Page layout, always: a one-line "what this is for", then Step 1 SQL (Copy button → SQL Editor → Run), then
   Step 2 the Edge Function by name (Copy button → replace all the code → Deploy). SQL first; leave out a step that isn't needed.
   Each step is a big card with a full-width salmon (#E78477) Copy button; Levi likes copying from the right-hand panel.
+  Each card has a "Done" tick (greys it, kept in localStorage), and the last card's green "Deployed ✓ Tell Claude" button
+  calls comments.sendToClaude ("Deployed: <the This time line>"), which wakes the session: read it with read_comments.
+  The page declares capabilities {comments: {}}; keep that when republishing (publish_files keeps it).
 - The chat message ends with the same block, set apart by a line above it and nothing else in it: "To deploy:" +
   the page link written out in full, "1. SQL: yes/no", "2. bright-endpoint (or the function's name): yes/no",
   "Tell me 'Deployed' when it's done." No how-to steps in chat: Levi knows how; they're on the page.
