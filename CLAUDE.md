@@ -22,6 +22,7 @@ Levi runs SQL and redeploys Edge Functions himself in the Supabase dashboard, us
   (slug 1ceeb31b-df06-46cc-9ec8-60d837e5baa3). Republish that same artifact; never make a new one.
 - Page layout, always: a one-line "what this is for", then Step 1 SQL (Copy button → SQL Editor → Run), then
   Step 2 the Edge Function by name (Copy button → replace all the code → Deploy). SQL first; leave out a step that isn't needed.
+  Each step is a big card with a full-width salmon (#E78477) Copy button; Levi likes copying from the right-hand panel.
 - The chat message ends with the same block: "To deploy:" + the page link written out in full, "1. SQL: yes/no",
   "2. bright-endpoint (or the function's name): yes/no", "Tell me 'Deployed' when it's done."
 - Never paste code in chat and never link .sql / .ts files (phones open them as downloads).
