@@ -812,13 +812,16 @@ function mBox(title: string, rows: [string, string, boolean, boolean][], icon = 
     <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 6px;"><tr>${img}<td valign="middle" style="font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:#2f7d62;font-family:Nunito,Arial,sans-serif;">${title}</td></tr></table>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${trs}</table></div>`;
 }
+// Mailing address in the footer of the after-the-job emails (thank-you,
+// route review, check-in): CAN-SPAM wants one in commercial email. Levi, Dec 17.
+const MAIL_ADDRESS = "125 NW 29th St, Oklahoma City, OK 73103";
 function mWrap(preheader: string, body: string, footerExtra = "") {
   return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#FDF9F5;">
 <div style="display:none;max-height:0;overflow:hidden;">${preheader}</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FDF9F5;"><tr><td align="center" style="padding:20px 12px;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border-radius:20px;overflow:hidden;font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;">
 <tr><td style="padding:26px 26px 8px;">${body}</td></tr>
-<tr><td align="center" style="background:#FDF9F5;padding:16px 20px;font-size:12px;color:#7C7268;">Suds Monkey Window Cleaning &middot; ${PHONE_DISPLAY} &middot; <a href="${SITE_URL}" style="color:#A6382E;">sudsmonkey.io</a>${footerExtra}</td></tr>
+<tr><td align="center" style="background:#FDF9F5;padding:16px 20px;font-size:12px;color:#7C7268;">Suds Monkey Window Cleaning &middot; ${PHONE_DISPLAY} &middot; <a href="${SITE_URL}" style="color:#A6382E;">sudsmonkey.io</a><br>${MAIL_ADDRESS}${footerExtra}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 const mSign = (first: string) => mP(`${first}<br>Levi and the Suds Monkey crew<br>${PHONE_DISPLAY} &middot; sudsmonkey.io`);
