@@ -858,6 +858,55 @@ function thanksEmail(b: Record<string, unknown>, P: Record<string, number>) {
   };
 }
 
+// ── Route customers' review ask (supabase/route-reviews.sql) ──────────
+// Every ROUTE_REVIEW_EVERY months after joining the route, the first route
+// invoice sent that month brings this email too, until Levi taps "Left a
+// review" on admin's Route tab. Rules: Levi, Dec 17.
+const ROUTE_REVIEW_EVERY = 3;
+function routeReviewEmail(v: Record<string, unknown>) {
+  const name = String(v.name ?? "").trim();
+  const company = String(v.company ?? "").trim();
+  // "Dr. Lee" stays whole; "Jamie Smith" becomes "Jamie".
+  const first = !name || name === company ? "" : /^(dr|mr|mrs|ms)\.?$/i.test(name.split(/\s+/)[0]) ? name : name.split(/\s+/)[0];
+  const place = company ? ` at ${escapeHtml(company)}` : "";
+  const body = mP(`Hi ${escapeHtml(first || "there")},`)
+    + mP(`Thanks for trusting Suds Monkey with your windows${place}. Looking after them every month is a big part of our week, and we don't take it for granted.`)
+    + mH("How are we doing?")
+    + mP("If you're happy with the work, a quick Google review would mean a lot. It's how other local businesses find a small crew like ours.")
+    + mBtn("Leave a review", REVIEW_URL)
+    + mSign("Thanks again,");
+  return {
+    subject: company ? `How are we doing, ${company}?` : "How are we doing?",
+    html: mWrap("A quick favor from your window crew.", body),
+  };
+}
+
+// _sm_route_invoice_sent posts this when a route visit's first invoice goes out.
+async function routeReview(payload: Record<string, unknown>) {
+  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const res = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+  const { data: vs } = await sb.from("blocked_work").select("*").eq("id", payload.work_id as string).eq("kind", "route");
+  const v = vs?.[0];
+  if (!v || !v.email || !v.route_plan_id || !v.route_month) return res({ skipped: "not a route visit with an email" });
+  const { data: ps } = await sb.from("blocked_work").select("*").eq("id", v.route_plan_id).eq("kind", "route_plan");
+  const p = ps?.[0];
+  if (!p || p.route_review_left || !p.route_month) return res({ skipped: "no plan, or review already left" });
+  const ym = (iso: unknown) => { const [y, m] = String(iso).slice(0, 7).split("-").map(Number); return y * 12 + m; };
+  const months = ym(v.route_month) - ym(p.route_month);
+  if (months <= 0 || months % ROUTE_REVIEW_EVERY !== 0) return res({ skipped: "not a review month", months });
+  // Claim the month on the plan, so it's asked once even if two invoices go out.
+  const month = String(v.route_month).slice(0, 10);
+  const { data: claimed } = await sb.from("blocked_work").update({ route_review_month: month })
+    .eq("id", p.id).eq("route_review_left", false)
+    .or(`route_review_month.is.null,route_review_month.lt.${month}`).select("id");
+  if (!claimed?.length) return res({ skipped: "already asked this month" });
+  const msg = routeReviewEmail({ ...v, company: v.company || p.company, name: v.name || p.name });
+  const sent = await sendEmail(String(v.email), msg.subject, msg.html);
+  if (!sent) await sb.from("blocked_work").update({ route_review_month: p.route_review_month ?? null }).eq("id", p.id);
+  return res({ ok: !!sent, sent: !!sent });
+}
+
 function checkinEmail(b: Record<string, unknown>, P: Record<string, number>) {
   const home = homePrices(b, P);
   const who = [["fn", b.first_name], ["ln", b.last_name], ["em", b.email], ["ph", b.phone], ["ad", b.address]]
@@ -1024,6 +1073,7 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ ...confirm, after }), { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
   }
   if (payload.type === "confirmed") return confirmedAlert(payload);
+  if (payload.type === "route_review") return routeReview(payload);
   if (["offer", "won", "counter", "no_pro"].includes(String(payload.type))) {
     return networkAlert(String(payload.type), payload);
   }

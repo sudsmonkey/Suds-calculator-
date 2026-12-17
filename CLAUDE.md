@@ -136,7 +136,11 @@ kind `route_plan` (`supabase/route-work.sql`); opening admin's Route tab runs `a
 visit rows (kind `route`, `route_month` = the 1st, one per visit). Cards have no day or time and go gray when done. Mark
 Complete then asks Send invoice / Paid on site / Not now: the manual-job invoice (`send-invoice` work_id) and
 `admin_mark_paid` ('On site'), never automatic. Route rows stay out of Bookings and Block Slots' list (kind=eq.job);
-crm.html reads kind=in.(job,route) and shows a route visit once it's done ("Route · " on its line). Notes from the planning talk: the "Route work" Claude Doc.
+crm.html reads kind=in.(job,route) and shows a route visit once it's done ("Route · " on its line).
+Route customers get no thank-you email (Stripe's invoice and receipt cover it), but every 3 months after joining
+(`ROUTE_REVIEW_EVERY`) the first route invoice sent that month triggers `routeReviewEmail` (`supabase/route-reviews.sql`:
+`_sm_route_invoice_sent` → bright-endpoint `routeReview`, claimed in the plan's `route_review_month`), until Levi taps
+"Left a review ✓" on the Route tab (`route_review_left`). Notes from the planning talk: the "Route work" Claude Doc.
 
 Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.

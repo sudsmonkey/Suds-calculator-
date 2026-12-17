@@ -3303,7 +3303,8 @@
           : 'Once a month: ' + (ROUTE_SVC[p.route_service] || '') + ' ' + money(Number(p.amount) || 0);
         return `<div class="booking-card"><div class="booking-name">${esc(p.company || p.name)}</div>
           <div class="booking-row" style="color:var(--mid);">${esc(how)}</div>
-          <div class="booking-row"><button type="button" class="link-btn" onclick="routeStop('${esc(String(p.id))}', this)">Take off the route</button></div></div>`;
+          <div class="booking-row" style="color:var(--mid);">${p.route_review_left ? 'Review left ✓ (no more review emails)' : 'Review email every 3 months until they leave one'}</div>
+          <div class="booking-row">${p.route_review_left ? '' : `<button type="button" class="link-btn link-btn-mint" style="margin-right:14px;" onclick="routeReviewLeft('${esc(String(p.id))}', this)">Left a review ✓</button>`}<button type="button" class="link-btn" onclick="routeStop('${esc(String(p.id))}', this)">Take off the route</button></div></div>`;
       }).join('') : '<div class="empty-state">None right now.</div>');
     body.innerHTML = html;
   }
@@ -3314,7 +3315,7 @@
       headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
       body: JSON.stringify(patch)
     });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res.ok) throw new Error((await res.text().catch(() => '')).slice(0, 160) || 'HTTP ' + res.status);
   }
 
   // Mark complete, then: Send invoice · Paid on site · Not now.
@@ -3339,6 +3340,15 @@
   async function routeUndo(id, btn) {
     btn.disabled = true;
     try { await routePatch(id, { completed: false }); } catch (e) { alert('Could not undo: ' + e.message); btn.disabled = false; return; }
+    loadRoute();
+  }
+
+  // Stops the quarterly review email (route-reviews.sql, bright-endpoint routeReview).
+  async function routeReviewLeft(id, btn) {
+    if (!confirm('They left a review? Their review emails stop.')) return;
+    btn.disabled = true;
+    try { await routePatch(id, { route_review_left: true }); }
+    catch (e) { alert(/route_review/i.test(e.message) ? 'Run supabase/route-reviews.sql in Supabase first.' : 'Could not save: ' + e.message); btn.disabled = false; return; }
     loadRoute();
   }
 
