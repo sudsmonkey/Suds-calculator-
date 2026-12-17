@@ -709,24 +709,24 @@
             <div class="field-inline">
               <div class="field-row" style="flex:1;">
                 <label for="workRouteSvc1" id="workRouteSvc1Label">Service</label>
-                <select id="workRouteSvc1"><option value="inout">In and out</option><option value="outside">Outside only</option></select>
+                <select id="workRouteSvc1" onchange="syncWorkForm()"><option value="inout">In and out</option><option value="outside">Outside only</option><option value="alternate" id="workRouteAltOpt">Alternate</option></select>
               </div>
               <div class="field-row" style="flex:1;">
-                <label for="workRouteAmt1">Price</label>
+                <label for="workRouteAmt1" id="workRouteAmt1Label">Price</label>
                 <input type="text" id="workRouteAmt1" placeholder="$150" inputmode="decimal">
               </div>
             </div>
             <div class="field-inline" id="workRouteVisit2" hidden>
-              <div class="field-row" style="flex:1;">
+              <div class="field-row" style="flex:1;" id="workRouteSvc2Row">
                 <label for="workRouteSvc2">2nd visit</label>
                 <select id="workRouteSvc2"><option value="outside">Outside only</option><option value="inout">In and out</option></select>
               </div>
               <div class="field-row" style="flex:1;">
-                <label for="workRouteAmt2">Price</label>
+                <label for="workRouteAmt2" id="workRouteAmt2Label">Price</label>
                 <input type="text" id="workRouteAmt2" placeholder="$80" inputmode="decimal">
               </div>
             </div>
-            <div style="font-size:11px; color:var(--mid); margin:-4px 0 12px;">No date or time: each month it shows up as a card on the Route tab.</div>
+            <div style="font-size:11px; color:var(--mid); margin:-4px 0 12px;" id="workRouteNote">No date or time: each month it shows up as a card on the Route tab.</div>
           </div>
         </div>
         <div class="field-row">
@@ -2446,8 +2446,18 @@
     const route = isRouteEntry();
     const twice = document.getElementById('workFreqTwice').checked;
     document.getElementById('workRouteHow').hidden = !route;
-    document.getElementById('workRouteVisit2').hidden = !(route && twice);
+    // Alternate (once a month only): in and out one month, outside only the next.
+    const altOpt = document.getElementById('workRouteAltOpt');
+    altOpt.hidden = altOpt.disabled = twice;
+    if (twice && document.getElementById('workRouteSvc1').value === 'alternate') document.getElementById('workRouteSvc1').value = 'inout';
+    const alt = !twice && document.getElementById('workRouteSvc1').value === 'alternate';
+    document.getElementById('workRouteVisit2').hidden = !(route && (twice || alt));
+    document.getElementById('workRouteSvc2Row').style.display = alt ? 'none' : '';
     document.getElementById('workRouteSvc1Label').textContent = twice ? '1st visit' : 'Service';
+    document.getElementById('workRouteAmt1Label').textContent = alt ? 'In and out price' : 'Price';
+    document.getElementById('workRouteAmt2Label').textContent = alt ? 'Outside only price' : 'Price';
+    document.getElementById('workRouteNote').textContent = (alt ? 'In and out this month, outside only next month, and so on. ' : '') +
+      'No date or time: each month it shows up as a card on the Route tab.';
     document.getElementById('workWhenRows').style.display = route ? 'none' : '';
     if (route) {
       document.getElementById('workAmountRow').style.display = 'none';
@@ -3181,7 +3191,9 @@
     const amt1 = parseAmount(v('workRouteAmt1')), amt2 = parseAmount(v('workRouteAmt2'));
     if (!name && !company) { status.className = 'status-msg err'; status.textContent = 'Add a name or company first.'; return; }
     if (!amt1) { status.className = 'status-msg err'; status.textContent = 'Add the price per visit.'; return; }
+    const alt = !twice && document.getElementById('workRouteSvc1').value === 'alternate';
     if (twice && !amt2) { status.className = 'status-msg err'; status.textContent = 'Add the 2nd visit\'s price.'; return; }
+    if (alt && !amt2) { status.className = 'status-msg err'; status.textContent = 'Add the outside only price.'; return; }
     const month = adminToday.toISOString().slice(0, 7) + '-01';
     const row = {
       kind: 'route_plan', name: name || company, date: month, time: null, amount: amt1, job_type: 'commercial',
@@ -3189,8 +3201,8 @@
       notes: v('workNotes') || null, invoice_desc: v('workInvoiceDesc') || null,
       route_freq: twice ? 'twice' : 'monthly', route_month: month, route_active: true,
       route_service: document.getElementById('workRouteSvc1').value,
-      route_service2: twice ? document.getElementById('workRouteSvc2').value : null,
-      route_amount2: twice ? amt2 : null
+      route_service2: twice ? document.getElementById('workRouteSvc2').value : alt ? 'outside' : null,
+      route_amount2: twice || alt ? amt2 : null
     };
     const btn = document.getElementById('workAddBtn');
     btn.disabled = true;
@@ -3255,12 +3267,19 @@
     const who = r.company && r.company !== r.name ? esc(r.company) + ' · ' + esc(r.name) : esc(r.name || r.company || '');
     const visit = (twice ? (r.route_visit === 2 ? '2nd visit · ' : '1st visit · ') : '') + (ROUTE_SVC[r.route_service] || 'In and out');
     const doneOn = r.completed && r.date ? new Date(String(r.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+    const onSite = routeDur(r.job_started_at, r.job_finished_at);
+    const startedAt = r.job_started_at ? new Date(r.job_started_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
     const done = r.completed
-      ? `<div class="booking-row" style="color:var(--mid);">✓ Done${doneOn ? ' ' + esc(doneOn) : ''}
+      ? `<div class="booking-row" style="color:var(--mid);">✓ Done${doneOn ? ' ' + esc(doneOn) : ''}${onSite ? ' · ' + esc(onSite) + ' on site' : ''}
            <button type="button" class="link-btn" style="margin-left:10px;" onclick="routeUndo('${esc(String(r.id))}', this)">Undo</button></div>
          ${invoiceStateHtml(b, Number(r.amount) || 0)}`
+      : r.job_started_at
+      ? `<div class="complete-actions route-actions" data-id="${esc(String(r.id))}">
+           <div class="booking-row" style="font-weight:800;">⏱ Started ${esc(startedAt)} · <span class="route-timer" data-start="${esc(r.job_started_at)}">${esc(routeDur(r.job_started_at, null) || '0m')}</span></div>
+           <button type="button" class="link-btn link-btn-mint" onclick="routeStartComplete(this)">Stop</button></div>`
       : `<div class="complete-actions route-actions" data-id="${esc(String(r.id))}">
-           <button type="button" class="link-btn link-btn-mint" onclick="routeStartComplete(this)">Mark Complete</button></div>`;
+           <button type="button" class="link-btn link-btn-mint" onclick="routeStart(this)">Start</button>
+           <button type="button" class="link-btn" style="margin-left:10px;" onclick="routeStartComplete(this)">Mark complete without timer</button></div>`;
     return `<div class="booking-card manual-card${r.completed ? ' completed route-done' : ''}">
         <div class="booking-name">${who}</div>
         <div class="booking-package">${esc(visit)} · ${esc(money(Number(r.amount) || 0))}</div>
@@ -3301,6 +3320,8 @@
         const how = p.route_freq === 'twice'
           ? 'Twice a month: ' + (ROUTE_SVC[p.route_service] || '') + ' ' + money(Number(p.amount) || 0) + ', then ' +
             (ROUTE_SVC[p.route_service2] || '') + ' ' + money(Number(p.route_amount2 ?? p.amount) || 0)
+          : p.route_service === 'alternate'
+          ? 'Once a month, alternating: In and out ' + money(Number(p.amount) || 0) + ', then Outside only ' + money(Number(p.route_amount2 ?? p.amount) || 0)
           : 'Once a month: ' + (ROUTE_SVC[p.route_service] || '') + ' ' + money(Number(p.amount) || 0);
         return `<div class="booking-card"><div class="booking-name">${esc(p.company || p.name)}</div>
           <div class="booking-row" style="color:var(--mid);">${esc(how)}</div>
@@ -3319,15 +3340,45 @@
     if (!res.ok) throw new Error((await res.text().catch(() => '')).slice(0, 160) || 'HTTP ' + res.status);
   }
 
-  // Mark complete, then: Send invoice · Paid on site · Not now.
+  // Route timer: Start stamps job_started_at, Stop (routeStartComplete) stamps
+  // job_finished_at; the done card shows the time on site.
+  function routeDur(a, b) {
+    if (!a) return '';
+    const ms = (b ? new Date(b) : new Date()) - new Date(a);
+    if (!(ms >= 0)) return '';
+    const m = Math.round(ms / 60000), h = Math.floor(m / 60);
+    return h ? h + 'h ' + (m % 60) + 'm' : m + 'm';
+  }
+  setInterval(() => document.querySelectorAll('.route-timer').forEach(el => { el.textContent = routeDur(el.dataset.start, null) || '0m'; }), 30000);
+  async function routeStart(btn) {
+    const wrap = btn.closest('.route-actions');
+    btn.disabled = true;
+    const now = new Date().toISOString();
+    try { await routePatch(wrap.dataset.id, { job_started_at: now }); }
+    catch (e) {
+      alert(/job_started_at/.test(e.message) ? 'Run the new route SQL from the deploy page first.' : 'Could not start: ' + e.message);
+      btn.disabled = false; return;
+    }
+    const r = routeCache.find(x => String(x.id) === wrap.dataset.id);
+    if (r) r.job_started_at = now;
+    renderRoute();
+  }
+
+  // Stop (or Mark complete without timer), then: Send invoice · Paid on site · Not now.
   async function routeStartComplete(btn) {
     const wrap = btn.closest('.route-actions');
     btn.disabled = true;
     try {
-      await routePatch(wrap.dataset.id, { completed: true, date: adminToday.toISOString().slice(0, 10) });
-    } catch (e) { alert('Could not mark complete: ' + e.message); btn.disabled = false; return; }
+      const r0 = routeCache.find(x => String(x.id) === wrap.dataset.id);
+      const patch = { completed: true, date: adminToday.toISOString().slice(0, 10) };
+      if (r0 && r0.job_started_at) patch.job_finished_at = new Date().toISOString();
+      await routePatch(wrap.dataset.id, patch);
+      if (r0) Object.assign(r0, patch);
+    } catch (e) {
+      alert(/job_finished_at|job_started_at/.test(e.message) ? 'Run the new route SQL from the deploy page first.' : 'Could not mark complete: ' + e.message);
+      btn.disabled = false; return;
+    }
     const r = routeCache.find(x => String(x.id) === wrap.dataset.id);
-    if (r) { r.completed = true; r.date = adminToday.toISOString().slice(0, 10); }
     const card = wrap.closest('.booking-card');
     card.classList.add('completed', 'route-done');
     wrap.innerHTML = `<div style="font-weight:800; margin-bottom:6px;">Done. Send an invoice?</div>
@@ -3340,7 +3391,7 @@
 
   async function routeUndo(id, btn) {
     btn.disabled = true;
-    try { await routePatch(id, { completed: false }); } catch (e) { alert('Could not undo: ' + e.message); btn.disabled = false; return; }
+    try { await routePatch(id, { completed: false, job_finished_at: null }); } catch (e) { alert('Could not undo: ' + e.message); btn.disabled = false; return; }
     loadRoute();
   }
 

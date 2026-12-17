@@ -10,6 +10,8 @@
 --    the time for?" form (Commercial, then "Is this route work?" Yes).
 --    route_freq 'monthly' | 'twice', route_service / route_service2
 --    'outside' | 'inout' for visit 1 / 2, amount / route_amount2 the price.
+--    route_service 'alternate' (monthly only): in and out, then outside only
+--    the next month (amount, then route_amount2), counted from route_month.
 --  * kind 'route': one row per visit per month (route_month = the 1st),
 --    made by admin_route_fill when the Route tab opens. date = the 1st
 --    until it's done, then the day it was marked complete. No time, and no
@@ -25,6 +27,9 @@ alter table public.blocked_work add column if not exists route_service  text;
 alter table public.blocked_work add column if not exists route_service2 text;
 alter table public.blocked_work add column if not exists route_amount2  numeric;
 alter table public.blocked_work add column if not exists route_active   boolean not null default true;
+-- Route timer (Dec 17): Start / Stop on the Route tab.
+alter table public.blocked_work add column if not exists job_started_at timestamptz;
+alter table public.blocked_work add column if not exists job_finished_at timestamptz;
 
 -- One card per visit per month, however many times the tab is opened.
 create unique index if not exists blocked_work_route_visit_once
@@ -51,7 +56,19 @@ begin
          s.price, m, false, p.id::text, m, s.visit, s.service
     from blocked_work p
     cross join lateral (
-      select 1 as visit, coalesce(p.route_service, 'inout') as service, coalesce(p.amount, 0) as price
+      -- 'alternate' (once a month): in and out the first month, outside only
+      -- the next, and so on, counted from the month the customer joined.
+      select 1 as visit,
+             case when p.route_service = 'alternate'
+                  then case when ((extract(year from age(m, coalesce(p.route_month, m))) * 12
+                                 + extract(month from age(m, coalesce(p.route_month, m))))::int % 2 = 0
+                            then 'inout' else 'outside' end
+                  else coalesce(p.route_service, 'inout') end as service,
+             case when p.route_service = 'alternate'
+                       and ((extract(year from age(m, coalesce(p.route_month, m))) * 12
+                           + extract(month from age(m, coalesce(p.route_month, m))))::int % 2 = 1
+                  then coalesce(p.route_amount2, p.amount, 0)
+                  else coalesce(p.amount, 0) end as price
       union all
       select 2, coalesce(p.route_service2, p.route_service, 'inout'), coalesce(p.route_amount2, p.amount, 0)
        where p.route_freq = 'twice'

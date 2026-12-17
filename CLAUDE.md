@@ -150,8 +150,11 @@ Route work: commercial jobs done monthly or more often (every two months or less
 admin's "What's the time for?" form asks "Is this route work?" after Commercial; Yes asks Once / Twice a month and each
 visit's service (Outside only / In and out) and price, with no date, time or pro. Saved as a blocked_work row with
 kind `route_plan` (`supabase/route-work.sql`); opening admin's Route tab runs `admin_route_fill`, which makes that month's
-visit rows (kind `route`, `route_month` = the 1st, one per visit). Cards have no day or time and go gray when done. Mark
-Complete then asks Send invoice / Paid on site / Not now: the manual-job invoice (`send-invoice` work_id) and
+visit rows (kind `route`, `route_month` = the 1st, one per visit). Once a month can also be Alternate (`route_service`
+'alternate': in and out, then outside only the next month, prices `amount` / `route_amount2`, counted from `route_month`).
+Cards have no day or time and go gray when done. Each card has Start / Stop (`routeStart`, stamps `job_started_at` /
+`job_finished_at` on the visit; the done card shows time on site) or "Mark complete without timer". Stop
+then asks Send invoice / Paid on site / Not now: the manual-job invoice (`send-invoice` work_id) and
 `admin_mark_paid` ('On site'), never automatic. Route rows stay out of Bookings and Block Slots' list (kind=eq.job);
 crm.html reads kind=in.(job,route) and shows a route visit once it's done ("Route · " on its line).
 Route customers get no thank-you email (Stripe's invoice and receipt cover it), but every 3 months after joining
