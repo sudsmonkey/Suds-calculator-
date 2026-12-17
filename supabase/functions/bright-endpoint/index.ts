@@ -870,7 +870,7 @@ function routeReviewEmail(v: Record<string, unknown>) {
   const first = !name || name === company ? "" : /^(dr|mr|mrs|ms)\.?$/i.test(name.split(/\s+/)[0]) ? name : name.split(/\s+/)[0];
   const place = company ? ` at ${escapeHtml(company)}` : "";
   const body = mP(`Hi ${escapeHtml(first || "there")},`)
-    + mP(`Thanks for trusting Suds Monkey with your windows${place}. Looking after them every month is a big part of our week, and we don't take it for granted.`)
+    + mP(`Thanks for trusting Suds Monkey with your windows${place}.`)
     + mH("How are we doing?")
     + mP("If you're happy with the work, a quick Google review would mean a lot. It's how other local businesses find a small crew like ours.")
     + mBtn("Leave a review", REVIEW_URL)
