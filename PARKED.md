@@ -75,9 +75,6 @@ plan to pick it up. Details live in the linked notes files.
   Business Profile, Yelp, Nextdoor etc. too, and they go in the `HomeAndConstructionBusiness` block (edit the
   generator in admin.html's Reviews tab too, see SEO-BACKLOG.md). Ties the
   profiles together as one business for Google and AI answer tools.
-- **Business hours** in the home page's structured data don't match Saturday
-  8 AM or the FAQ's 8–7 reply window. Levi treats hours as a separate thing.
-
 ## CRM (`crm.html`)
 
 Grouped here; new CRM features go in crm.html, not admin.
