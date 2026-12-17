@@ -53,13 +53,13 @@ What's still open:
   who knows a booking's email, date, time and package (no once-only flag).
   Much harder to exploit now that bookings can't be read. Anyone can still
   insert a booking with a made-up price; it shows up in admin like any other.
-- **Old passwords are public:** `Lux13lux31` (below) and `Sudscal` (in the
+- **Old passwords are public:** the old admin password (below) and the old calculator password (in the
   old `suds-calculator3 (1).zip`). Neither unlocks anything now; change them
   anywhere they were reused.
 
 The old notes, for history:
 
-`ADMIN_PASSWORD = 'Lux13lux31'` in `admin.html`, hardcoded in plaintext,
+`ADMIN_PASSWORD = '(old password, removed)'` in `admin.html`, hardcoded in plaintext,
 visible to anyone who views source on the live site or browses this public
 repo. Unlike the two above, this one is *supposed* to be secret — it's the
 only barrier in front of:
@@ -81,7 +81,7 @@ live and real money moves through a "Send Invoice" tap.
 - Move the check server-side (a Supabase Edge Function that verifies the
   password and returns a session token, rather than comparing a hardcoded
   string in the browser)
-- At minimum, treat `Lux13lux31` as burned (visible in a public repo) and
+- At minimum, treat the old admin password as burned (visible in a public repo) and
   rotate it to something not reused anywhere else, even if the mechanism
   stays client-side for now
 
