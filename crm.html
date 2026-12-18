@@ -486,6 +486,7 @@
   let customers = [];   // grouped from jobs
   let invFilter = 'due';
   let custCat = 'all';  // Customers tabs: all / residential / route / commercial
+  let custTypes = null; // customer key -> type Levi set (supabase/customer-types.sql); null = not set up yet
   let backfillTried = false;  // once per page load
 
   const sbHeaders = extra => Object.assign({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, extra || {});
@@ -611,6 +612,7 @@
       jobs = bookings.map(fromBooking).concat(work.map(fromWork))
         .filter(j => j.status !== 'cancelled' && j.status !== 'canceled');
       jobs.forEach(j => { j.state = invoiceState(j); });
+      await loadCustTypes();
       buildCustomers();
       renderHome(); renderCustomers(); renderInvoices(); renderSchedule();
       loadExpenses();
@@ -621,6 +623,35 @@
       document.getElementById('custList').innerHTML = document.getElementById('invList').innerHTML = document.getElementById('schedList').innerHTML =
         '<div class="empty">Couldn\'t load your data. Check your connection and tap ↻.</div>';
     }
+  }
+
+  async function loadCustTypes() {
+    try {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_rows', { method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ p_key: adminKey(), p_table: 'customer_types' }) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      custTypes = {}; (await res.json()).forEach(r => { custTypes[r.id] = r.cat; });
+    } catch (e) { custTypes = null; }
+  }
+  const CAT_NAMES = { residential: 'Residential', route: 'Route', commercial: 'Commercial' };
+  function custTypeHtml(c) {
+    const btns = Object.keys(CAT_NAMES).map(k =>
+      `<button class="pill-btn${c.cat === k ? ' primary' : ''}" onclick="setCustType(this,'${esc(c.key)}','${k}')">${CAT_NAMES[k]}</button>`).join(' ');
+    const note = custTypes === null ? 'Run the customer types SQL from the deploy page to save a type.'
+      : c.setCat ? `Set by you. <a href="#" onclick="setCustType(this,'${esc(c.key)}',null);return false">Go back to automatic</a> (${CAT_NAMES[c.autoCat]})`
+      : 'Picked automatically from their jobs. Tap one to change it.';
+    return `<div class="contact-btns" id="custTypeBtns">${btns}</div><div class="row-sub" style="margin-top:8px;white-space:normal">${note}</div>`;
+  }
+  async function setCustType(btn, key, cat) {
+    if (custTypes === null) { alert('Run the customer types SQL from the deploy page first.'); return; }
+    btn.disabled = true;
+    try {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_set_customer_type', { method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ p_key: adminKey(), p_id: key, p_cat: cat }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'HTTP ' + res.status);
+      if (cat) custTypes[key] = cat; else delete custTypes[key];
+      buildCustomers(); renderCustomers(); openCustomer(key);
+    } catch (e) { alert('Could not save the type: ' + e.message); btn.disabled = false; }
   }
 
   // One customer per email, else phone, else name.
@@ -648,7 +679,10 @@
       c.owed = c.jobs.filter(j => ['unpaid', 'overdue', 'ready', 'pending'].includes(j.state)).reduce((s, j) => s + j.amount, 0);
       c.overdue = c.jobs.some(j => j.state === 'overdue');
       // Route beats commercial beats residential: a route customer's one-off jobs stay with them.
-      c.cat = c.jobs.some(j => j.cat === 'route') ? 'route' : c.jobs.some(j => j.cat === 'commercial') ? 'commercial' : 'residential';
+      // A type Levi set on the customer's card (customer_types) wins over that guess.
+      c.autoCat = c.jobs.some(j => j.cat === 'route') ? 'route' : c.jobs.some(j => j.cat === 'commercial') ? 'commercial' : 'residential';
+      c.setCat = (custTypes && custTypes[c.key]) || '';
+      c.cat = c.setCat || c.autoCat;
       return c;
     });
   }
@@ -859,6 +893,8 @@
       </div>
       <div class="sheet-body">
         ${contact ? `<div class="contact-btns">${contact}</div>` : ''}
+        <div class="section-label">Type</div>
+        ${custTypeHtml(c)}
         <div class="section-label">Details</div>
         <div class="kv">
           ${c.phone ? `<div><span>Phone</span><span>${esc(prettyPhone(c.phone))}</span></div>` : ''}

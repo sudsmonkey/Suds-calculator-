@@ -34,11 +34,11 @@ alter table public.expenses enable row level security;
 alter table public.expense_receipts enable row level security;
 revoke all on public.expenses, public.expense_receipts from anon, authenticated;
 
--- admin_rows & co. may now reach expenses too (same list as before, plus expenses).
+-- admin_rows & co. may now reach expenses too (and customer_types, from customer-types.sql).
 create or replace function public._sm_admin_table(p_table text) returns void
   language plpgsql immutable as $$
 begin
-  if p_table is null or p_table not in ('bookings', 'blocked_slots', 'blocked_work', 'ticker_jobs', 'expenses') then
+  if p_table is null or p_table not in ('bookings', 'blocked_slots', 'blocked_work', 'ticker_jobs', 'expenses', 'customer_types') then
     raise exception 'table not allowed: %', p_table;
   end if;
 end $$;
