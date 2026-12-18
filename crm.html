@@ -91,6 +91,8 @@
   /* Invoices: ALL / DUE / PAID */
   .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .seg-btn { background: var(--light); border: 2px solid transparent; border-radius: 10px; padding: 10px 4px; text-align: center; cursor: pointer; color: var(--ink); }
+  .seg4 { grid-template-columns: repeat(4, 1fr); }
+  .seg4 .seg-name { font-size: 13px; letter-spacing: .02em; }
   .seg-btn.active { border-color: var(--mid); background: var(--white); }
   .seg-name { font-weight: 900; font-size: 15px; letter-spacing: .04em; }
   .seg-total { font-size: 13px; color: var(--mid); margin-top: 2px; }
@@ -255,6 +257,7 @@
 
   <!-- Customers -->
   <div class="panel" id="panel-customers">
+    <div class="seg seg4" id="custSeg"></div>
     <div class="stats" id="custStats"></div>
     <div class="toolbar">
       <input class="search" id="custSearch" placeholder="Search name, email, phone, address" oninput="renderCustomers()">
@@ -482,6 +485,7 @@
   let jobs = [];        // every job, both sources, normalized
   let customers = [];   // grouped from jobs
   let invFilter = 'due';
+  let custCat = 'all';  // Customers tabs: all / residential / route / commercial
   let backfillTried = false;  // once per page load
 
   const sbHeaders = extra => Object.assign({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, extra || {});
@@ -552,6 +556,8 @@
   function fromBooking(r) {
     return {
       kind: 'booking', id: r.id,
+      // consult.html books 'Site Visit' / 'Phone Consultation'; residential books a package
+      cat: (r.company || /site visit|consult|commercial/i.test(r.package || '')) ? 'commercial' : 'residential',
       name: withCompany([r.first_name, r.last_name].filter(Boolean).join(' ').trim(), r.company),
       email: r.email || '', phone: r.phone || '', address: r.address || '',
       date: r.date_iso || '', time: r.time || '', what: r.package || 'Booking',
@@ -565,7 +571,8 @@
   }
   function fromWork(r) {
     return {
-      kind: 'work', id: r.id, name: withCompany(r.name || '', r.company), email: r.email || '', phone: r.phone || '', address: r.address || '',
+      kind: 'work', id: r.id, name: withCompany(r.name || '', r.company),
+      cat: r.kind === 'route' ? 'route' : (r.job_type === 'commercial' || r.company) ? 'commercial' : 'residential', email: r.email || '', phone: r.phone || '', address: r.address || '',
       date: r.date || '', time: r.time || '',
       what: (r.kind === 'route' ? 'Route · ' : '') + (r.invoice_desc || (r.job_type ? r.job_type + ' job' : 'Manual job')),
       addOns: '', amount: Number(r.amount) || 0, completed: !!r.completed, status: r.tentative ? 'penciled' : '', created: r.created_at || '',
@@ -640,6 +647,8 @@
       c.spent = c.jobs.filter(j => j.state === 'paid').reduce((s, j) => s + j.amount, 0);
       c.owed = c.jobs.filter(j => ['unpaid', 'overdue', 'ready', 'pending'].includes(j.state)).reduce((s, j) => s + j.amount, 0);
       c.overdue = c.jobs.some(j => j.state === 'overdue');
+      // Route beats commercial beats residential: a route customer's one-off jobs stay with them.
+      c.cat = c.jobs.some(j => j.cat === 'route') ? 'route' : c.jobs.some(j => j.cat === 'commercial') ? 'commercial' : 'residential';
       return c;
     });
   }
@@ -671,14 +680,20 @@
   function renderCustomers() {
     const q = document.getElementById('custSearch').value.trim().toLowerCase();
     const sort = document.getElementById('custSort').value;
-    const repeat = customers.filter(c => c.jobs.length > 1).length;
-    const upcoming = customers.filter(c => c.nextDate).length;
+    const CATS = [['all', 'All'], ['residential', 'Residential'], ['route', 'Route'], ['commercial', 'Commercial']];
+    const inCat = c => custCat === 'all' || c.cat === custCat;
+    document.getElementById('custSeg').innerHTML = CATS.map(([k, label]) =>
+      `<button class="seg-btn ${custCat === k ? 'active' : ''}" onclick="custCat='${k}';renderCustomers()">
+        <div class="seg-name">${label}</div><div class="seg-total">${customers.filter(c => k === 'all' || c.cat === k).length}</div></button>`).join('');
+    const shownCust = customers.filter(inCat);
+    const repeat = shownCust.filter(c => c.jobs.length > 1).length;
+    const upcoming = shownCust.filter(c => c.nextDate).length;
     document.getElementById('custStats').innerHTML = `
-      <div class="stat"><div class="stat-label">Customers</div><div class="stat-value">${customers.length}</div></div>
+      <div class="stat"><div class="stat-label">Customers</div><div class="stat-value">${shownCust.length}</div></div>
       <div class="stat"><div class="stat-label">Repeat</div><div class="stat-value">${repeat}</div><div class="stat-sub">2+ jobs</div></div>
       <div class="stat"><div class="stat-label">Booked ahead</div><div class="stat-value">${upcoming}</div></div>`;
 
-    let list = customers.filter(c => !q || [c.name, c.email, c.phone, c.address].join(' ').toLowerCase().includes(q)
+    let list = shownCust.filter(c => !q || [c.name, c.email, c.phone, c.address].join(' ').toLowerCase().includes(q)
       || (digits(q).length >= 3 && digits(c.phone).includes(digits(q))));
     const by = {
       recent: (a, b) => (b.latestDate || '').localeCompare(a.latestDate || ''),
