@@ -26,6 +26,8 @@ begin
 end $$;
 
 -- Set one customer's type; p_cat null goes back to automatic.
+-- customer-hide.sql replaces this function (it keeps a hidden flag): if you run this
+-- file again, run customer-hide.sql after it.
 create or replace function public.admin_set_customer_type(p_key text, p_id text, p_cat text) returns boolean
   language plpgsql security definer set search_path = public as $$
 begin
