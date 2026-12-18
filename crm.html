@@ -733,10 +733,11 @@
     if (!list.length) { el.innerHTML = `<div class="empty">${q ? 'No customers match that.' : 'No customers yet.'}</div>`; return; }
     el.innerHTML = list.map(c => {
       const sub = c.nextDate ? 'Next: ' + shortDate(c.nextDate) : c.lastDate ? 'Last job: ' + shortDate(c.lastDate) : (c.phone || c.email);
-      // No money or job count on the row (Levi, Dec 18): that's on the customer's card when you tap in.
+      // No total or job count on the row (Levi, Dec 18): that's on the customer's card. Only what they owe, in coral under the name.
+      const owedNote = c.owed ? `<div class="row-sub" style="color:var(--orange);font-weight:800">${money(c.owed)} ${c.overdue ? 'overdue' : 'owed'}</div>` : '';
       return `<div class="row" onclick="openCustomer('${esc(c.key)}')">
           <div class="avatar">${esc(initials(c.name))}</div>
-          <div class="row-main"><div class="row-title">${esc(c.name)}</div><div class="row-sub">${esc(sub)}${c.address ? ' · ' + esc(c.address) : ''}</div></div></div>`;
+          <div class="row-main"><div class="row-title">${esc(c.name)}</div><div class="row-sub">${esc(sub)}${c.address ? ' · ' + esc(c.address) : ''}</div>${owedNote}</div></div>`;
     }).join('');
   }
 
