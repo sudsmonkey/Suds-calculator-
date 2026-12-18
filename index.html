@@ -1068,7 +1068,8 @@ body.game-open .barrel-pin { position: static; }
      entire page horizontally. */
   .glass-pair-photo > * { min-width: 0; }
   .glass-pair-photo .glass-scroll { margin: 0; }
-  .glass-pair-photo .testi-grid { grid-template-columns: 1fr; }
+  .glass-pair-photo .testi-grid { grid-template-columns: 1fr 1fr; gap: 16px; }   /* side by side (Levi, Dec 18) */
+  .glass-pair-photo .testi-quote { -webkit-line-clamp: 9; line-clamp: 9; }
 
   /* One Time Cleans / Regular Maintenance: same shape, no gallery -- just
      sit them side by side (.glass-pair-text). */
