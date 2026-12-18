@@ -258,7 +258,6 @@
   <!-- Customers -->
   <div class="panel" id="panel-customers">
     <div class="seg seg4" id="custSeg"></div>
-    <div class="stats" id="custStats"></div>
     <div class="toolbar">
       <input class="search" id="custSearch" placeholder="Search name, email, phone, address" oninput="renderCustomers()">
       <select class="search" id="custSort" onchange="renderCustomers()">
@@ -720,13 +719,6 @@
       `<button class="seg-btn ${custCat === k ? 'active' : ''}" onclick="custCat='${k}';renderCustomers()">
         <div class="seg-name">${label}</div><div class="seg-total">${customers.filter(c => k === 'all' || c.cat === k).length}</div></button>`).join('');
     const shownCust = customers.filter(inCat);
-    const repeat = shownCust.filter(c => c.jobs.length > 1).length;
-    const upcoming = shownCust.filter(c => c.nextDate).length;
-    document.getElementById('custStats').innerHTML = `
-      <div class="stat"><div class="stat-label">Customers</div><div class="stat-value">${shownCust.length}</div></div>
-      <div class="stat"><div class="stat-label">Repeat</div><div class="stat-value">${repeat}</div><div class="stat-sub">2+ jobs</div></div>
-      <div class="stat"><div class="stat-label">Booked ahead</div><div class="stat-value">${upcoming}</div></div>`;
-
     let list = shownCust.filter(c => !q || [c.name, c.email, c.phone, c.address].join(' ').toLowerCase().includes(q)
       || (digits(q).length >= 3 && digits(c.phone).includes(digits(q))));
     const by = {
