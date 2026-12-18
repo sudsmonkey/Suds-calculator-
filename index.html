@@ -1087,6 +1087,17 @@ body.game-open .barrel-pin { position: static; }
   .testi-quote { font-size: 15px; -webkit-line-clamp: 4; line-clamp: 4; }
   .testi-name { font-size: 15px; }
 }
+/* Laptop: a taller truck photo, framed low so the whole truck, the dogs and
+   some grass in front show (this has to come after .truck-band's own 216px,
+   or that wins). Laptop hero: bigger, more spread-out headline; buttons as is. */
+@media (min-width: 900px) {
+  .truck-band { height: 560px; }
+  .truck-band-photo { background-position: center 70%; }
+  .hero-slide:nth-of-type(4) { background-position: center 80%; }   /* the truck slide */
+  .hero { height: 540px; }
+  .hero-eyebrow { font-size: 20px; letter-spacing: 0.18em; margin-bottom: 18px; }
+  .hero h1 { font-size: 92px; line-height: 1.02; letter-spacing: 0.01em; margin-bottom: 34px; }
+}
 </style>
 <script>
   // Funnel tracking (see FUNNEL.md). One row per step in Supabase
