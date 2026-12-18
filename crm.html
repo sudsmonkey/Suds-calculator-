@@ -703,6 +703,9 @@
       const latest = c.jobs[0] || { date: c.contact ? String(c.contact.created_at || '').slice(0, 10) : '' };
       const pick = f => (c.jobs.find(j => j[f]) || {})[f] || (c.contact ? fromContact(c.contact)[f] : '') || '';
       c.name = pick('name') || 'Unnamed'; c.email = pick('email'); c.phone = pick('phone'); c.address = pick('address');
+      // Businesses show as just the company ("Zima Cleaning", Levi Dec 18); who to talk to is the Contact line on their card.
+      const who = contactOf(c); c.person = who.person; c.company = who.company;
+      if (c.company) c.name = c.company;
       c.lastDate = (c.jobs.find(j => j.completed) || {}).date || '';
       c.nextDate = c.jobs.filter(j => !j.completed && j.date).map(j => j.date).sort()[0] || '';
       c.latestDate = latest.date;
@@ -758,7 +761,7 @@
       `<button class="seg-btn ${custCat === k ? 'active' : ''}" onclick="custCat='${k}';renderCustomers()">
         <div class="seg-name">${label}</div><div class="seg-total">${pool.filter(c => k === 'all' || c.cat === k).length}</div></button>`).join('');
     const shownCust = pool.filter(inCat);
-    let list = shownCust.filter(c => !q || [c.name, c.email, c.phone, c.address].join(' ').toLowerCase().includes(q)
+    let list = shownCust.filter(c => !q || [c.name, c.person, c.email, c.phone, c.address].join(' ').toLowerCase().includes(q)
       || (digits(q).length >= 3 && digits(c.phone).includes(digits(q))));
     const by = {
       recent: (a, b) => (b.latestDate || '').localeCompare(a.latestDate || ''),
@@ -938,6 +941,7 @@
         <div class="section-label">Details</div>
         <div class="kv">
           <div><span>Type</span><span>${CAT_NAMES[c.cat]}</span></div>
+          ${c.company && c.person ? `<div><span>Contact</span><span>${esc(c.person)}</span></div>` : ''}
           ${c.phone ? `<div><span>Phone</span><span>${esc(prettyPhone(c.phone))}</span></div>` : ''}
           ${c.email ? `<div><span>Email</span><span>${esc(c.email)}</span></div>` : ''}
           ${c.address ? `<div><span>Address</span><span>${esc(c.address)}</span></div>` : ''}
