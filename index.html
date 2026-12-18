@@ -1068,8 +1068,16 @@ body.game-open .barrel-pin { position: static; }
      entire page horizontally. */
   .glass-pair-photo > * { min-width: 0; }
   .glass-pair-photo .glass-scroll { margin: 0; }
-  .glass-pair-photo .testi-grid { grid-template-columns: 1fr 1fr; gap: 16px; }   /* side by side (Levi, Dec 18) */
-  .glass-pair-photo .testi-quote { -webkit-line-clamp: 9; line-clamp: 9; }
+  /* Reviews in one row across both columns (Levi, Dec 18): Saucee under the
+     Commercial text, Renee under the CTA + photos, so the text column has no
+     empty box under it. .comm-zone steps out of the grid (display: contents)
+     so its pin and its reviews become this grid's own row 1 / row 2. */
+  .glass-pair-photo .comm-zone { display: contents; }
+  .glass-pair-photo > .glass-section { grid-column: 1; grid-row: 1; }
+  .glass-pair-photo .comm-pin { grid-column: 2; grid-row: 1; min-width: 0; }
+  .glass-pair-photo .comm-zone > .comm-reviews { grid-column: 1 / -1; grid-row: 2; min-width: 0; padding-top: 0 !important; }
+  .glass-pair-photo .testi-grid { grid-template-columns: 1fr 1fr; column-gap: 56px; }
+  .glass-pair-photo .testi-quote { -webkit-line-clamp: 6; line-clamp: 6; }
 
   /* One Time Cleans / Regular Maintenance: same shape, no gallery -- just
      sit them side by side (.glass-pair-text). */
@@ -1418,7 +1426,7 @@ body.game-open .barrel-pin { position: static; }
     </div>
 
     <!-- Commercial review snap-ins -->
-    <div style="padding: 28px 0 36px;">
+    <div class="comm-reviews" style="padding: 28px 0 36px;">
       <div class="section-tag" style="margin-bottom:14px;">What businesses say</div>
       <div class="testi-grid">
         <div class="testi-card">
