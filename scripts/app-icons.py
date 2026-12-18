@@ -98,3 +98,39 @@ def maskable(im,bg,k):
   out.paste(im.resize((s,s),Image.LANCZOS),((512-s)//2,(512-s)//2))
   out.save(f'app-icons/{k}-maskable-512.png')
 maskable(icons[2][2],MINT,'portal')
+
+# Browser-tab icon (favicon): just the monkey face, coral, on a clear background.
+# favicon.ico at the root (16/32/48) plus app-icons/favicon-32.png and -192.png.
+def face_only():
+  # every shape inside the face outline (eyes, nose, smile) stays; the bubbles outside go
+  w,h=m.size; mp=m.load(); seen=[[False]*w for _ in range(h)]; comps=[]
+  for y0 in range(h):
+    for x0 in range(w):
+      if seen[y0][x0] or mp[x0,y0]<60: continue
+      st=[(x0,y0)]; seen[y0][x0]=True; comp=[]
+      while st:
+        x,y=st.pop(); comp.append((x,y))
+        for nx,ny in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+          if 0<=nx<w and 0<=ny<h and not seen[ny][nx] and mp[nx,ny]>=60: seen[ny][nx]=True; st.append((nx,ny))
+      comps.append(comp)
+  big=max(comps,key=len); bx=[p[0] for p in big]; by=[p[1] for p in big]
+  x1,x2,y1,y2=min(bx),max(bx),min(by),max(by)
+  rows={}
+  for x,y in big: lo,hi=rows.get(y,(x,x)); rows[y]=(min(lo,x),max(hi,x))
+  keep=Image.new('L',m.size,0); kp=keep.load()
+  for c in comps:
+    cx=sum(p[0] for p in c)/len(c); cy=int(sum(p[1] for p in c)/len(c))
+    if c is big or (cy in rows and rows[cy][0]<cx<rows[cy][1]):
+      for x,y in c: kp[x,y]=255
+  from PIL import ImageFilter
+  keep=keep.filter(ImageFilter.MaxFilter(5))   # keep each shape's soft edge
+  out=Image.composite(m,Image.new('L',m.size,0),keep)
+  return out.crop((x1-3,y1-3,x2+4,y2+4))
+FACE=face_only()
+def favicon(size):
+  fm=FACE; side=max(fm.size); pad=int(side*.04)
+  sq=Image.new('L',(side+2*pad,side+2*pad),0); sq.paste(fm,((side+2*pad-fm.size[0])//2,(side+2*pad-fm.size[1])//2))
+  out=Image.new('RGBA',sq.size,CORAL+(0,)); out.putalpha(sq)
+  return out.resize((size,size),Image.LANCZOS)
+favicon(32).save('app-icons/favicon-32.png'); favicon(192).save('app-icons/favicon-192.png')
+favicon(48).save('favicon.ico',sizes=[(16,16),(32,32),(48,48)])

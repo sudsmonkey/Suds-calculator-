@@ -174,7 +174,8 @@ Home screen icons: index, admin, portal, crm and game each have their own `apple
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.
 Home is the white monkey face on coral; the others are one symbol on a brand colour (admin gear, portal
 squeegee, CRM scoreboard bars, game controller). Drawn by `scripts/app-icons.py`. iPhone keeps the old
-icon until the page is removed and added to the home screen again.
+icon until the page is removed and added to the home screen again. Browser-tab icon (favicon) on every page: the
+monkey face alone, coral on clear (`favicon.ico` + `app-icons/favicon-32/192.png`), drawn by the same script.
 
 Pro portal app: `portal.webmanifest` + `portal-sw.js` make portal.html installable, and its
 "Turn on job alerts" card saves a push address (`supabase/push.sql`) that bright-endpoint pushes to
