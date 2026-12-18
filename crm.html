@@ -640,8 +640,9 @@
   // Type is set in Edit contact info (tap the initials), saved with the rest on Save.
   function custTypePick(c) {
     if (custTypes === null) return '<div class="row-sub" style="white-space:normal">Run the customer types SQL from the deploy page to set a type.</div>';
-    const on = c.setCat || '';
-    const btns = [['', 'Automatic (' + CAT_NAMES[c.autoCat] + ')']].concat(Object.entries(CAT_NAMES)).map(([k, n]) =>
+    // Just the three, with their current type picked (Levi, Dec 18: no "Automatic" choice).
+    const on = c.cat;
+    const btns = Object.entries(CAT_NAMES).map(([k, n]) =>
       `<button type="button" class="pill-btn${on === k ? ' primary' : ''}" data-cat="${k}" onclick="pickCustType(this)">${esc(n)}</button>`).join(' ');
     return `<div class="contact-btns" id="ctType" data-cat="${on}">${btns}</div>`;
   }
@@ -957,7 +958,9 @@
       const newKey = custKey({ email, phone, name: company ? (name ? company + ' (' + name + ')' : company) : name });
       const typeBox = document.getElementById('ctType');
       if (typeBox && custTypes) {
-        const want = typeBox.dataset.cat || null, had = custTypes[key] || null;
+        const c = customers.find(x => x.key === key);
+        const picked = typeBox.dataset.cat, had = custTypes[key] || null;
+        const want = c && picked === c.cat ? had : picked;   // untouched: keep what was saved (or nothing)
         const setType = (k, cat) => fetch(SUPABASE_URL + '/rest/v1/rpc/admin_set_customer_type', { method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ p_key: adminKey(), p_id: k, p_cat: cat }) }).then(r => { if (!r.ok) throw new Error('type HTTP ' + r.status); });
         if (newKey !== key && had) await setType(key, null);

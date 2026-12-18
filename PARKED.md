@@ -102,6 +102,11 @@ Grouped here; new CRM features go in crm.html, not admin.
   route (commercial) customer, where they fill in their own details (company,
   contact name, phone, email, address, anything else Levi needs). It would make
   the route plan on admin's Route tab instead of Levi typing it in.
+- **Send a new customer a contact card** (Dec 18, idea): from the CRM, send a
+  new (not-yet) customer a link to a blank contact card, the same fields as
+  Edit contact info (name, company, phone, email, address); what they fill in
+  becomes their CRM customer. Close cousin of the route onboarding page above:
+  build them as one thing.
 
 ## Processing fees on Expenses
 Fill the Expenses tab's `fees` category automatically: stripe-webhook reads each paid invoice's Stripe fee
