@@ -118,8 +118,11 @@ manual job with job_type commercial) is Commercial, else Residential. A type Lev
 Commercial with the current one picked, `custTypePick`; the card only shows it; saved only when changed) wins: saved by customer key in `customer_types` (`supabase/customer-types.sql`,
 `admin_set_customer_type`; null = back to automatic). Tapping the initials or name on a customer's card opens Edit contact info (`editContact` / `saveContact`): name, company, phone,
 email, address, type, saved to every bookings and blocked_work row with their customer key (route plans too) through admin_update; a new email
-moves their Type to the new key. List rows show no money or job count, only a coral "$X owed" under the name. customer-types.sql and expenses.sql both redefine `_sm_admin_table`:
-keep their table lists the same. Each invoice shows Stripe's number with View and PDF links
+moves their Type to the new key. List rows show no money or job count, only a coral "$X owed" under the name. Properties (`propsHtml`, commercial/route customers, or any with 2+ addresses):
+saved service addresses in `customer_sites` (`supabase/customer-sites.sql`, by customer key; moved on an email change) plus any other
+address from their jobs (`sitesOf`). "+ Add job" / "Add job here" (`addJob` / `saveJob`) inserts a blocked_work `kind: 'job'` row like
+admin's manual job (contact info, company, property address, date, optional 8 AM / 1 PM, invoice line, price, notes; a past date = completed;
+never sent to a pro). customer-types.sql, expenses.sql and customer-sites.sql all redefine `_sm_admin_table`: keep the three lists the same. Each invoice shows Stripe's number with View and PDF links
 (`invoice_number` / `invoice_pdf`, `supabase/invoice-number.sql`). Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
 Expenses tile (`#expenses`, `supabase/expenses.sql`): private `expenses` table (amount, `spent_on`, `category` from
 `EXP_CATS`: travel, supplies, tools, vehicle, insurance, software, marketing, other; `fees` is kept for Stripe processing fees,

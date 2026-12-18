@@ -489,6 +489,7 @@
   let customers = [];   // grouped from jobs
   let invFilter = 'due';
   let custCat = 'all';  // Customers tabs: all / residential / route / commercial
+  let custSites = null; // saved properties (supabase/customer-sites.sql); null = not set up yet
   let custTypes = null; // customer key -> type Levi set (supabase/customer-types.sql); null = not set up yet
   let backfillTried = false;  // once per page load
 
@@ -615,7 +616,7 @@
       jobs = bookings.map(fromBooking).concat(work.map(fromWork))
         .filter(j => j.status !== 'cancelled' && j.status !== 'canceled');
       jobs.forEach(j => { j.state = invoiceState(j); });
-      await loadCustTypes();
+      await Promise.all([loadCustTypes(), loadCustSites()]);
       buildCustomers();
       renderHome(); renderCustomers(); renderInvoices(); renderSchedule();
       loadExpenses();
@@ -635,6 +636,23 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       custTypes = {}; (await res.json()).forEach(r => { custTypes[r.id] = r.cat; });
     } catch (e) { custTypes = null; }
+  }
+  async function loadCustSites() {
+    try { custSites = await expRpc('admin_rows', { p_table: 'customer_sites' }); } catch (e) { custSites = null; }
+  }
+  // Their name and company as stored (not the "Company (Name)" display name).
+  function contactOf(c) {
+    const j = c.jobs[0], r = j.raw || {};
+    return { person: j.kind === 'booking' ? [r.first_name, r.last_name].filter(Boolean).join(' ') : (r.name || ''),
+             company: r.company || c.jobs.map(x => (x.raw || {}).company).find(Boolean) || '' };
+  }
+  // Properties: the ones Levi saved, then any other address from their jobs.
+  const normAddr = a => String(a || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function sitesOf(c) {
+    const saved = (custSites || []).filter(x => x.cust_key === c.key).map(x => ({ id: x.id, label: x.label || '', address: x.address }));
+    const seen = new Set(saved.map(x => normAddr(x.address)));
+    c.jobs.forEach(j => { const n = normAddr(j.address); if (n && !seen.has(n)) { seen.add(n); saved.push({ id: '', label: '', address: j.address }); } });
+    return saved;
   }
   const CAT_NAMES = { residential: 'Residential', route: 'Route', commercial: 'Commercial' };
   // Type is set in Edit contact info (tap the initials), saved with the rest on Save.
@@ -854,6 +872,7 @@
       c.email ? `<a class="pill-btn" href="mailto:${esc(c.email)}">Email</a>` : '',
       c.address ? `<a class="pill-btn" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(c.address)}">Map</a>` : ''
     ].join('');
+    const multiSite = sitesOf(c).length > 1;   // several properties: say which one each job was at
     const jobHtml = c.jobs.map(j => {
       let actions = '';
       actions += invoiceLinks(j, 'pill-btn');
@@ -865,6 +884,7 @@
           <div class="job-top">
             <div><div class="row-title" style="white-space:normal">${esc(j.what)}</div>
               <div class="row-sub">${esc(shortDate(j.date))}${j.time ? ' · ' + esc(j.time) : ''}${j.kind === 'work' ? ' · manual job' : ''}</div>
+              ${multiSite && j.address ? `<div class="row-sub" style="white-space:normal">📍 ${esc(j.address)}</div>` : ''}
               ${j.addOns ? `<div class="row-sub" style="white-space:normal">Add-ons: ${esc(j.addOns)}</div>` : ''}</div>
             <div class="row-right"><div class="amount">${j.amount ? money(j.amount) : '—'}</div>${badge(j.state)}</div>
           </div>
@@ -895,21 +915,151 @@
           ${c.nextDate ? `<div><span>Next job</span><span>${esc(shortDate(c.nextDate))}</span></div>` : ''}
           ${c.lastDate ? `<div><span>Last job</span><span>${esc(shortDate(c.lastDate))}</span></div>` : ''}
         </div>
+        ${propsHtml(c)}
         <div class="section-label">Jobs &amp; invoices</div>
+        <div class="job-actions" style="margin:0 0 10px"><button class="pill-btn primary" onclick="addJob('${esc(c.key)}')">+ Add job</button></div>
         ${jobHtml}
       </div>`;
     document.getElementById('sheet').classList.add('open');
     document.getElementById('sheetBg').classList.add('open');
     document.getElementById('sheet').dataset.key = key;
   }
+  // ── Properties and Add job (supabase/customer-sites.sql) ──
+  // Commercial and route customers get a Properties list: saved service addresses plus any
+  // address from their jobs. "Add job here" opens Add job with that property picked.
+  function propsHtml(c) {
+    const sites = sitesOf(c);
+    if (c.cat === 'residential' && sites.length < 2) return '';
+    const k = esc(c.key);
+    const list = sites.map((x, i) => `<div class="job">
+        <div class="row-title" style="white-space:normal">${esc(x.label || x.address)}</div>
+        ${x.label ? `<div class="row-sub" style="white-space:normal">${esc(x.address)}</div>` : ''}
+        ${x.id ? '' : '<div class="row-sub">From a past job</div>'}
+        <div class="job-actions">
+          <button class="pill-btn primary" onclick="addJob('${k}', ${i})">Add job here</button>
+          <a class="pill-btn" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(x.address)}">Map</a>
+          ${custSites === null ? '' : `<button class="pill-btn" onclick="editSite('${k}', ${i})">${x.id ? 'Edit' : 'Name it'}</button>`}
+        </div></div>`).join('');
+    return `<div class="section-label">Properties</div>
+      ${list || '<div class="row-sub" style="margin-bottom:8px">No service addresses yet.</div>'}
+      ${custSites === null ? '<div class="row-sub" style="white-space:normal;margin-bottom:8px">Run the properties SQL from the deploy page to save more.</div>'
+        : `<div class="job-actions" style="margin:0 0 4px"><button class="pill-btn" onclick="editSite('${k}', -1)">+ Add property</button></div>`}`;
+  }
+  function sheetForm(title, sub, back, body) {
+    document.getElementById('sheet').innerHTML = `
+      <div class="sheet-head">
+        <div><div class="row-title">${title}</div>${sub ? `<div class="row-sub">${sub}</div>` : ''}</div>
+        <button class="close" onclick="${back}" aria-label="Back">✕</button>
+      </div>
+      <div class="sheet-body">${body}</div>`;
+  }
+  function editSite(key, i) {
+    const c = customers.find(x => x.key === key); if (!c) return;
+    const x = i >= 0 ? sitesOf(c)[i] : { id: '', label: '', address: '' };
+    const back = `openCustomer('${esc(key)}')`;
+    sheetForm(x.id ? 'Edit property' : 'Add property', esc(c.name), back, `
+      <div class="section-label">Name (optional)</div>
+      <input class="field" id="siteLabel" value="${esc(x.label)}" placeholder="e.g. Main St office">
+      <div class="section-label">Service address</div>
+      <input class="field" id="siteAddr" value="${esc(x.address)}" placeholder="Street, city">
+      <div class="err" id="siteErr"></div>
+      <div class="exp-actions">
+        ${x.id ? `<button class="btn ghost" onclick="deleteSite(this,'${esc(key)}','${esc(x.id)}')">Remove</button>` : `<button class="btn ghost" onclick="${back}">Cancel</button>`}
+        <button class="btn" onclick="saveSite(this,'${esc(key)}','${esc(x.id)}')">Save</button>
+      </div>`);
+  }
+  async function saveSite(btn, key, id) {
+    const label = document.getElementById('siteLabel').value.trim(), address = document.getElementById('siteAddr').value.trim();
+    const err = document.getElementById('siteErr'); err.textContent = '';
+    if (!address) { err.textContent = 'Enter the address.'; return; }
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const row = { label: label || null, address };
+      if (id) await expRpc('admin_update', { p_table: 'customer_sites', p_ids: [id], p_patch: row });
+      else await expRpc('admin_insert', { p_table: 'customer_sites', p_rows: Object.assign({ cust_key: key }, row) });
+      await loadCustSites(); openCustomer(key);
+    } catch (e) { err.textContent = 'Couldn\'t save: ' + e.message; btn.disabled = false; btn.textContent = 'Save'; }
+  }
+  async function deleteSite(btn, key, id) {
+    if (!confirm('Remove this property? Jobs already done there stay as they are.')) return;
+    btn.disabled = true;
+    try { await expRpc('admin_delete', { p_table: 'customer_sites', p_ids: [id] }); await loadCustSites(); openCustomer(key); }
+    catch (e) { alert('Couldn\'t remove it: ' + e.message); btn.disabled = false; }
+  }
+
+  // Add job: a manual job (blocked_work kind 'job', like admin's "What's the time for?" form, without
+  // sending it to a pro) with their contact info and the property picked. A past date saves it as done.
+  function addJob(key, siteIdx) {
+    const c = customers.find(x => x.key === key); if (!c) return;
+    const sites = sitesOf(c), pick = siteIdx >= 0 ? siteIdx : (sites.length === 1 ? 0 : -1);
+    const back = `openCustomer('${esc(key)}')`;
+    const siteChips = sites.length ? `<div class="contact-btns" id="jobSite" data-i="${pick}">${sites.map((x, i) =>
+        `<button type="button" class="pill-btn${i === pick ? ' primary' : ''}" onclick="pickJobSite(this,${i})" style="white-space:normal;text-align:left">${esc(x.label || x.address)}</button>`).join(' ')}
+        <button type="button" class="pill-btn${pick === -1 && sites.length ? '' : ''}" onclick="pickJobSite(this,-1)">Other address</button></div>` : '';
+    sheetForm('Add job', esc(c.name), back, `
+      ${sites.length ? '<div class="section-label">Property</div>' + siteChips : ''}
+      <div id="jobAddrBox" style="${sites.length && pick >= 0 ? 'display:none' : ''}">
+        <div class="section-label">${sites.length ? 'Other address' : 'Service address'}</div>
+        <input class="field" id="jobAddr" placeholder="Street, city"></div>
+      <div class="section-label">Date</div>
+      <input class="field" id="jobDate" type="date" value="${todayIso()}">
+      <div class="section-label">Time</div>
+      <select class="field" id="jobTime"><option value="">No set time</option><option>8:00 AM</option><option>1:00 PM</option></select>
+      <div class="section-label">What for (the invoice line)</div>
+      <input class="field" id="jobDesc" placeholder="e.g. Window cleaning, outside">
+      <div class="section-label">Price</div>
+      <input class="field amount-field" id="jobAmount" inputmode="decimal" placeholder="$0.00">
+      <div class="section-label">Notes (optional)</div>
+      <input class="field" id="jobNotes" placeholder="Gate code, who to ask for…">
+      <div class="row-sub" style="white-space:normal;margin-top:10px">A past date saves it as done, ready to invoice. A future one shows on admin's list and blocks that time.</div>
+      <div class="err" id="jobErr"></div>
+      <div class="exp-actions">
+        <button class="btn ghost" onclick="${back}">Cancel</button>
+        <button class="btn" onclick="saveJob(this,'${esc(key)}')">Add job</button>
+      </div>`);
+  }
+  function pickJobSite(btn, i) {
+    const box = document.getElementById('jobSite'); box.dataset.i = i;
+    box.querySelectorAll('button').forEach(b => b.classList.toggle('primary', b === btn));
+    document.getElementById('jobAddrBox').style.display = i >= 0 ? 'none' : '';
+  }
+  async function saveJob(btn, key) {
+    const c = customers.find(x => x.key === key); if (!c) return;
+    const v = id => document.getElementById(id).value.trim();
+    const err = document.getElementById('jobErr'); err.textContent = '';
+    const box = document.getElementById('jobSite'), i = box ? Number(box.dataset.i) : -1;
+    const address = i >= 0 ? sitesOf(c)[i].address : v('jobAddr');
+    const date = v('jobDate'), amount = parseAmount(v('jobAmount')), desc = v('jobDesc');
+    if (box && i < 0 && !address) { err.textContent = 'Pick a property or type the address.'; return; }
+    if (!date) { err.textContent = 'Pick the date.'; return; }
+    if (!(amount > 0)) { err.textContent = 'Enter the price.'; return; }
+    const { person, company } = contactOf(c);
+    const commercial = c.cat !== 'residential';
+    const row = { kind: 'job', date, time: v('jobTime') || null, name: person || company || c.name, amount: Math.round(amount * 100) / 100,
+      job_type: commercial ? 'commercial' : 'residential' };
+    if (commercial && company) row.company = company;
+    if (c.phone) row.phone = c.phone;
+    if (c.email) row.email = c.email;
+    if (address) row.address = address;
+    if (desc) row.invoice_desc = desc;
+    if (v('jobNotes')) row.notes = v('jobNotes');
+    if (date < todayIso()) row.completed = true;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/blocked_work', { method: 'POST',
+        headers: sbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }), body: JSON.stringify(row) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'HTTP ' + res.status);
+      await loadAll(); openCustomer(key);
+    } catch (e) { err.textContent = 'Couldn\'t save: ' + e.message; btn.disabled = false; btn.textContent = 'Add job'; }
+  }
+
   // ── Edit contact info (tap the initials on the customer card) ──
   // Saves to every row of theirs: bookings (first_name, last_name, company) and blocked_work
   // (name, company: manual jobs, route plans and route visits, done or not), so new route visits
   // and invoices pick it up. A new email moves their Type (customer_types) to the new key.
   function editContact(key) {
     const c = customers.find(x => x.key === key); if (!c) return;
-    const r = c.jobs[0].raw || {};
-    const person = c.jobs[0].kind === 'booking' ? [r.first_name, r.last_name].filter(Boolean).join(' ') : (r.name || '');
+    const { person, company } = contactOf(c);
     const f = (id, label, val, type, ph) => `<div class="section-label">${label}</div>
         <input class="field" id="${id}" type="${type}" value="${esc(val || '')}" placeholder="${ph}"${type === 'email' ? ' autocapitalize="off"' : ''}>`;
     document.getElementById('sheet').innerHTML = `
@@ -919,7 +1069,7 @@
       </div>
       <div class="sheet-body" id="contactForm">
         ${f('ctName', 'Name', person, 'text', 'First and last name')}
-        ${f('ctCompany', 'Company', r.company || '', 'text', 'Leave empty for a home customer')}
+        ${f('ctCompany', 'Company', company, 'text', 'Leave empty for a home customer')}
         ${f('ctPhone', 'Phone', c.phone, 'tel', '(405) 555-1234')}
         ${f('ctEmail', 'Email', c.email, 'email', 'name@example.com')}
         ${f('ctAddress', 'Address', c.address, 'text', 'Street, city')}
@@ -956,6 +1106,8 @@
         if (!up.ok) throw new Error((await up.json().catch(() => ({}))).message || t + ' HTTP ' + up.status);
       }
       const newKey = custKey({ email, phone, name: company ? (name ? company + ' (' + name + ')' : company) : name });
+      const moveSites = (custSites || []).filter(x => x.cust_key === key).map(x => x.id);
+      if (newKey !== key && moveSites.length) await expRpc('admin_update', { p_table: 'customer_sites', p_ids: moveSites, p_patch: { cust_key: newKey } });
       const typeBox = document.getElementById('ctType');
       if (typeBox && custTypes) {
         const c = customers.find(x => x.key === key);
