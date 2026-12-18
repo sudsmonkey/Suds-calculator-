@@ -3328,8 +3328,8 @@
           : 'Once a month: ' + (ROUTE_SVC[p.route_service] || '') + ' ' + money(Number(p.amount) || 0);
         return `<div class="booking-card"><div class="booking-name">${esc(p.company || p.name)}</div>
           <div class="booking-row" style="color:var(--mid);">${esc(how)}</div>
-          <div class="booking-row" style="color:var(--mid);">${p.route_review_left ? 'Review left ✓ (no more review emails)' : 'Review email every 3 months until they leave one'}</div>
-          <div class="booking-row">${p.route_review_left ? '' : `<button type="button" class="link-btn link-btn-mint" style="margin-right:14px;" onclick="routeReviewLeft('${esc(String(p.id))}', this)">Left a review ✓</button>`}<button type="button" class="link-btn" onclick="routeStop('${esc(String(p.id))}', this)">Take off the route</button></div></div>`;
+          <div class="booking-row" style="color:var(--mid);">${p.route_review_left ? 'Review left ✓ (no more review emails)' : 'No review yet: review email every 3 months'}</div>
+          <div class="booking-row">${p.route_review_left ? '' : `<button type="button" class="link-btn link-btn-mint" style="margin-right:14px;" onclick="routeReviewLeft('${esc(String(p.id))}', this)">Mark review left</button>`}<button type="button" class="link-btn" onclick="routeStop('${esc(String(p.id))}', this)">Take off the route</button></div></div>`;
       }).join('') : '<div class="empty-state">None right now.</div>');
     body.innerHTML = html;
   }

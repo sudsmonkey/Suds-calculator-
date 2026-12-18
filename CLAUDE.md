@@ -163,7 +163,7 @@ crm.html reads kind=in.(job,route) and shows a route visit once it's done ("Rout
 Route customers get no thank-you email (Stripe's invoice and receipt cover it), but every 3 months after joining
 (`ROUTE_REVIEW_EVERY`) the first route invoice sent that month triggers `routeReviewEmail` (`supabase/route-reviews.sql`:
 `_sm_route_invoice_sent` → bright-endpoint `routeReview`, claimed in the plan's `route_review_month`), until Levi taps
-"Left a review ✓" on the Route tab (`route_review_left`). Notes from the planning talk: the "Route work" Claude Doc.
+"Mark review left" on the Route tab (`route_review_left`). Notes from the planning talk: the "Route work" Claude Doc.
 
 Home screen icons: index, admin, portal, crm and game each have their own `apple-touch-icon`
 (`app-icons/<name>-180.png`, plus a `-512` copy) and `apple-mobile-web-app-title`, right after `<title>`.
