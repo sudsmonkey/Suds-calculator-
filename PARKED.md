@@ -103,6 +103,10 @@ Grouped here; new CRM features go in crm.html, not admin.
   contact name, phone, email, address, anything else Levi needs). It would make
   the route plan on admin's Route tab instead of Levi typing it in.
 
+## Processing fees on Expenses
+Fill the Expenses tab's `fees` category automatically: stripe-webhook reads each paid invoice's Stripe fee
+(the charge's balance transaction) and saves it as an expense. Levi wants it, Dec 18.
+
 ## Merch
 
 - **Suds Monkey merch shop** on sudsmonkey.io (like Pink's merch section):

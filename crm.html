@@ -179,6 +179,34 @@
   .job-top { display: flex; justify-content: space-between; gap: 10px; }
   .job-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .err { color: var(--orange); font-size: 12px; font-weight: 700; margin-top: 4px; }
+
+  /* Expenses (supabase/expenses.sql) */
+  #expStats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #expStats .stat { padding: 10px; cursor: default; }
+  #expStats .stat-value { font-size: 18px; }
+  .year-bar { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 12px; }
+  .year-bar button { background: var(--light); border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 18px; font-weight: 900; color: var(--ink); cursor: pointer; }
+  .year-bar span { font-size: 20px; font-weight: 900; color: var(--dark); min-width: 60px; text-align: center; }
+  .add-exp { display: block; width: 100%; margin: 4px 0 16px; padding: 14px; font-size: 16px; }
+  .cat-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 14px; cursor: pointer; }
+  .cat-row:first-child { border-top: none; }
+  .cat-row.on { background: var(--light); }
+  .cat-row b { font-weight: 900; }
+  .cat-bar { height: 4px; background: var(--light); border-radius: 2px; margin-top: 5px; overflow: hidden; }
+  .cat-bar i { display: block; height: 100%; background: var(--orange); border-radius: 2px; }
+  .cats { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 14px; }
+  .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sheet { overflow-x: hidden; }
+  .chip { border: 1.5px solid var(--border); background: var(--white); color: var(--ink); border-radius: 12px; padding: 11px 10px; font-size: 14px; font-weight: 800; cursor: pointer; text-align: left; }
+  .chip-hint { font-size: 12px; font-weight: 700; margin-top: 2px; opacity: .75; white-space: normal; }
+  .chip.on { border-color: var(--orange); background: var(--orange); color: #fff; }
+  .field { width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 16px; color: var(--ink); background: var(--white); outline: none; }
+  .field:focus { border-color: var(--orange); }
+  .amount-field { font-size: 26px; font-weight: 900; }
+  .receipt-img { display: block; max-width: 100%; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 8px; }
+  .exp-actions { display: flex; gap: 10px; margin-top: 22px; }
+  .exp-actions .btn { flex: 1; padding: 14px; font-size: 16px; }
+  .btn.ghost { background: var(--light); color: var(--ink); flex: 0 0 auto; }
 </style>
 </head>
 <body>
@@ -236,6 +264,17 @@
       </select>
     </div>
     <div class="list" id="custList"><div class="empty">Loading…</div></div>
+  </div>
+
+  <!-- Expenses -->
+  <div class="panel" id="panel-expenses">
+    <div class="year-bar"><button onclick="expYearMove(-1)" aria-label="Last year">‹</button><span id="expYear"></span><button onclick="expYearMove(1)" aria-label="Next year">›</button></div>
+    <div class="stats" id="expStats"></div>
+    <button class="btn add-exp" onclick="openExpense()">+ Add expense</button>
+    <div class="section-label">By category</div>
+    <div class="cats" id="expCats"></div>
+    <div class="section-label" id="expListLabel">Expenses</div>
+    <div class="list" id="expList"><div class="empty">Loading…</div></div>
   </div>
 
   <!-- Schedule -->
@@ -494,7 +533,7 @@
 
   // Home tile grid, then one screen per tile. The hash keeps the phone's
   // back button working (#invoices → back → home).
-  const VIEWS = { home: 'Suds Monkey CRM', invoices: 'My Invoices', customers: 'Customers', schedule: 'Schedule' };
+  const VIEWS = { home: 'Suds Monkey CRM', invoices: 'My Invoices', customers: 'Customers', schedule: 'Schedule', expenses: 'Expenses' };
   function go(name) { if (name === 'home') { if (location.hash) history.back(); } else location.hash = name; }
   function showView() {
     const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
@@ -565,6 +604,7 @@
       jobs.forEach(j => { j.state = invoiceState(j); });
       buildCustomers();
       renderHome(); renderCustomers(); renderInvoices(); renderSchedule();
+      loadExpenses();
       backfillNumbers();
       document.getElementById('syncLabel').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     } catch (e) {
@@ -698,6 +738,7 @@
     const tiles = [
       ['customers', 'customers', 'Customers', customers.length + ' total', 0],
       ['invoices', 'invoices', 'Invoices', money(jobs.filter(INV.due).reduce((s, j) => s + j.amount, 0)) + ' due', due],
+      ['expenses', 'expenses', 'Expenses', expenses ? money(expTotal(new Date().getFullYear())) + ' this year' : 'Track spending', 0],
       [null, 'quotes', 'Quotes', 'Coming soon', 0],
       [null, 'reports', 'Reports', 'Coming soon', 0],
       [null, 'team', 'Team', 'Coming soon', 0]
@@ -874,6 +915,168 @@
     const key = document.getElementById('sheet').dataset.key;
     await loadAll();
     if (key) openCustomer(key);
+  }
+
+  // ── Expenses (supabase/expenses.sql) ──
+  // Private table, reached with the admin key through admin_rows / admin_insert /
+  // admin_update / admin_delete. Receipt photos are shrunk to a JPEG here and kept
+  // in their own table (admin_expense_receipt_set / admin_expense_receipt).
+  // Income = jobs paid in that year (paid_at), so Kept = income − expenses.
+  const EXP_CATS = [
+    ['travel', 'Travel', 'Gas, hotels, meals out of town'],
+    ['supplies', 'Supplies', 'Rubber, mops, soap, towels'],
+    ['tools', 'Tools & equipment', 'Ladders, poles, water-fed'],
+    ['vehicle', 'Vehicle', 'Fuel, repairs, upkeep'],
+    ['insurance', 'Insurance', 'Liability, vehicle, all of it'],
+    ['software', 'Software & subscriptions', 'Apps, domain, hosting, phone'],
+    ['marketing', 'Marketing', 'Flyers, signs, ads'],
+    ['other', 'Other', 'Anything else']
+  ];
+  const catName = k => (EXP_CATS.find(c => c[0] === k) || [k, k === 'fees' ? 'Processing fees' : 'Other'])[1];
+  let expenses = null;          // null = not loaded (or expenses.sql not run yet)
+  let expYear = new Date().getFullYear();
+  let expCat = '';              // category filter on the list
+  let expReceipt;               // undefined = unchanged, null = remove, string = new photo
+
+  async function expRpc(fn, args) {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(Object.assign({ p_key: adminKey() }, args))
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((data && data.message) || ('HTTP ' + res.status));
+    return data;
+  }
+  async function loadExpenses() {
+    try { expenses = await expRpc('admin_rows', { p_table: 'expenses' }); }
+    catch (e) { expenses = null; }
+    renderExpenses(); renderHome();
+  }
+  const expIn = y => (expenses || []).filter(x => String(x.spent_on).slice(0, 4) === String(y));
+  const expTotal = y => expIn(y).reduce((s, x) => s + Number(x.amount), 0);
+  const incomeIn = y => jobs.filter(j => j.paidAt && String(j.paidAt).slice(0, 4) === String(y)).reduce((s, j) => s + j.amount, 0);
+  function expYearMove(d) { expYear += d; expCat = ''; renderExpenses(); }
+  function expPickCat(k) { expCat = expCat === k ? '' : k; renderExpenses(); }
+
+  function renderExpenses() {
+    document.getElementById('expYear').textContent = expYear;
+    const list = document.getElementById('expList');
+    if (expenses === null) {
+      document.getElementById('expStats').innerHTML = document.getElementById('expCats').innerHTML = '';
+      list.innerHTML = '<div class="empty">Expenses aren\'t set up yet. Run the expenses SQL from the deploy page, then tap ↻.</div>';
+      return;
+    }
+    const mine = expIn(expYear), spent = expTotal(expYear), income = incomeIn(expYear), kept = income - spent;
+    document.getElementById('expStats').innerHTML = `
+      <div class="stat"><div class="stat-label">Income</div><div class="stat-value">${money(income)}</div><div class="stat-sub">paid jobs</div></div>
+      <div class="stat"><div class="stat-label">Expenses</div><div class="stat-value">${money(spent)}</div><div class="stat-sub">${mine.length} item${mine.length === 1 ? '' : 's'}</div></div>
+      <div class="stat"><div class="stat-label">Kept</div><div class="stat-value" style="color:${kept < 0 ? 'var(--orange)' : 'var(--dark-mint)'}">${kept < 0 ? '−' : ''}${money(Math.abs(kept))}</div><div class="stat-sub">before taxes</div></div>`;
+    const byCat = {};
+    mine.forEach(x => { byCat[x.category] = (byCat[x.category] || 0) + Number(x.amount); });
+    const cats = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a]);
+    const top = cats.length ? byCat[cats[0]] : 0;
+    document.getElementById('expCats').innerHTML = cats.length ? cats.map(k => `
+      <div class="cat-row${expCat === k ? ' on' : ''}" onclick="expPickCat('${k}')">
+        <div style="flex:1"><b>${esc(catName(k))}</b><div class="cat-bar"><i style="width:${Math.round(byCat[k] / top * 100)}%"></i></div></div>
+        <b>${money(byCat[k])}</b></div>`).join('')
+      : '<div class="cat-row" style="cursor:default;color:var(--mid)">Nothing spent in ' + expYear + ' yet.</div>';
+    const shown = mine.filter(x => !expCat || x.category === expCat)
+      .sort((a, b) => String(b.spent_on).localeCompare(String(a.spent_on)) || String(b.created_at).localeCompare(String(a.created_at)));
+    document.getElementById('expListLabel').textContent = expCat ? catName(expCat) + ' · tap the category again for all' : 'Expenses';
+    list.innerHTML = shown.length ? shown.map(x => `
+      <div class="row" onclick="openExpense('${esc(x.id)}')">
+        <div class="row-main"><div class="row-title">${esc(x.note || catName(x.category))}${x.has_receipt ? ' 📎' : ''}</div>
+          <div class="row-sub">${esc(shortDate(String(x.spent_on)))} · ${esc(catName(x.category))}</div></div>
+        <div class="row-right"><div class="amount">${money(Number(x.amount))}</div></div></div>`).join('')
+      : '<div class="empty">No expenses yet. Tap + Add expense.</div>';
+  }
+
+  function openExpense(id) {
+    const x = id ? (expenses || []).find(e => e.id === id) : null;
+    if (!x && expenses === null) { alert('Run the expenses SQL from the deploy page first.'); return; }
+    expReceipt = undefined;
+    const cat = x ? x.category : '';
+    document.getElementById('sheet').innerHTML = `
+      <div class="sheet-head">
+        <div><div class="row-title">${x ? 'Edit expense' : 'Add expense'}</div></div>
+        <button class="close" onclick="closeSheet()" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body" id="expForm" data-id="${x ? esc(x.id) : ''}" data-cat="${esc(cat)}">
+        <div class="section-label">Amount</div>
+        <input class="field amount-field" id="expAmount" inputmode="decimal" placeholder="$0.00" value="${x ? esc(Number(x.amount).toFixed(2)) : ''}">
+        <div class="section-label">Category</div>
+        <div class="chips">${EXP_CATS.map(([k, n, hint]) =>
+          `<button class="chip${cat === k ? ' on' : ''}" data-k="${k}" onclick="expChip(this)">${esc(n)}<div class="chip-hint">${esc(hint)}</div></button>`).join('')}</div>
+        <div class="section-label">What for</div>
+        <input class="field" id="expNote" placeholder="e.g. Squeegee rubber, Tulsa hotel" value="${x ? esc(x.note || '') : ''}">
+        <div class="section-label">Date</div>
+        <input class="field" id="expDate" type="date" value="${esc(x ? String(x.spent_on) : todayIso())}">
+        <div class="section-label">Receipt</div>
+        <div id="expReceiptBox">${x && x.has_receipt ? '<div class="row-sub">Loading receipt…</div>' : ''}</div>
+        <label class="pill-btn" style="display:inline-block">📷 ${x && x.has_receipt ? 'Replace photo' : 'Add receipt photo'}
+          <input type="file" accept="image/*" hidden onchange="expPhoto(this)"></label>
+        <div class="err" id="expErr"></div>
+        <div class="exp-actions">
+          ${x ? '<button class="btn ghost" onclick="deleteExpense(this)">Delete</button>' : ''}
+          <button class="btn" onclick="saveExpense(this)">${x ? 'Save' : 'Add expense'}</button>
+        </div>
+      </div>`;
+    document.getElementById('sheet').classList.add('open');
+    document.getElementById('sheetBg').classList.add('open');
+    if (!x) setTimeout(() => document.getElementById('expAmount').focus(), 250);
+    if (x && x.has_receipt) expRpc('admin_expense_receipt', { p_id: x.id }).then(img => {
+      const box = document.getElementById('expReceiptBox');
+      if (box && expReceipt === undefined) box.innerHTML = img ? expReceiptHtml(img) : '';
+    }).catch(() => { const box = document.getElementById('expReceiptBox'); if (box) box.innerHTML = '<div class="err">Couldn\'t load the receipt.</div>'; });
+  }
+  const expReceiptHtml = img => `<a href="${esc(img)}" target="_blank" rel="noopener"><img class="receipt-img" src="${esc(img)}" alt="Receipt"></a>
+    <button class="pill-btn" style="margin-bottom:8px" onclick="expRemovePhoto()">Remove photo</button> `;
+  function expChip(b) {
+    document.querySelectorAll('#expForm .chip').forEach(c => c.classList.toggle('on', c === b));
+    document.getElementById('expForm').dataset.cat = b.dataset.k;
+  }
+  function expRemovePhoto() { expReceipt = null; document.getElementById('expReceiptBox').innerHTML = '<div class="row-sub">Photo will be removed when you save.</div>'; }
+  // Shrink to 1400px on the long side, JPEG: a phone photo ends up ~200–400 KB.
+  function expPhoto(input) {
+    const file = input.files && input.files[0]; if (!file) return;
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      expReceipt = c.toDataURL('image/jpeg', 0.72);
+      URL.revokeObjectURL(url);
+      document.getElementById('expReceiptBox').innerHTML = expReceiptHtml(expReceipt);
+    };
+    img.onerror = () => { document.getElementById('expErr').textContent = 'That photo couldn\'t be read. Try another.'; };
+    img.src = url;
+  }
+  async function saveExpense(btn) {
+    const form = document.getElementById('expForm'), err = document.getElementById('expErr');
+    const amount = parseAmount(document.getElementById('expAmount').value);
+    const category = form.dataset.cat, spent_on = document.getElementById('expDate').value;
+    err.textContent = '';
+    if (!(amount > 0)) { err.textContent = 'Enter the amount.'; return; }
+    if (!category) { err.textContent = 'Pick a category.'; return; }
+    if (!spent_on) { err.textContent = 'Pick the date.'; return; }
+    const row = { amount: Math.round(amount * 100) / 100, category, spent_on, note: document.getElementById('expNote').value.trim() || null };
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      let id = form.dataset.id;
+      if (id) await expRpc('admin_update', { p_table: 'expenses', p_ids: [id], p_patch: row });
+      else id = (await expRpc('admin_insert', { p_table: 'expenses', p_rows: row }))[0].id;
+      if (expReceipt !== undefined) await expRpc('admin_expense_receipt_set', { p_id: id, p_image: expReceipt });
+      expYear = Number(spent_on.slice(0, 4));
+      closeSheet(); await loadExpenses();
+    } catch (e) {
+      err.textContent = 'Couldn\'t save: ' + e.message; btn.disabled = false; btn.textContent = form.dataset.id ? 'Save' : 'Add expense';
+    }
+  }
+  async function deleteExpense(btn) {
+    if (!confirm('Delete this expense?')) return;
+    btn.disabled = true;
+    try { await expRpc('admin_delete', { p_table: 'expenses', p_ids: [document.getElementById('expForm').dataset.id] }); closeSheet(); await loadExpenses(); }
+    catch (e) { document.getElementById('expErr').textContent = 'Couldn\'t delete: ' + e.message; btn.disabled = false; }
   }
 
   // Already signed in (here or on admin): check the saved key still works.

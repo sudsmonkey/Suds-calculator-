@@ -137,6 +137,12 @@ ICONS['goals'] = f'''
 cx, cy = 24, 36
 a1, a2 = arc_pt(cx, cy, 13.5, 160), arc_pt(cx, cy, 13.5, 75)
 t1, t2 = arc_pt(cx, cy, 14.5, 32), arc_pt(cx, cy, 11.5, 32)
+ICONS['expenses'] = f'''
+<path d="M8 15h30a3.5 3.5 0 0 1 3.5 3.5V38a3.5 3.5 0 0 1-3.5 3.5H10A3.5 3.5 0 0 1 6.5 38V12.5A3.5 3.5 0 0 1 10 9h22v6" {S}/>
+<path d="M31 24.5h10.5v8H31a4 4 0 0 1 0-8z" fill="{K}" {SO}/>
+<circle cx="31.5" cy="28.5" r="1.6" fill="{F}"/>
+<path d="M12 9.2l17-3.7 1.6 3.5" {ml(W + .2)}/>'''
+
 ICONS['dashboard'] = f'''
 <path d="M5 36a19 19 0 0 1 38 0M2.5 36H8M40 36h5.5" {S}/>
 <path d="M{a1[0]:.2f} {a1[1]:.2f}A13.5 13.5 0 0 1 {a2[0]:.2f} {a2[1]:.2f}" {cl(M, 3.4)}/>
@@ -147,7 +153,7 @@ ICONS['dashboard'] = f'''
 LABELS = {'schedule': 'Schedule', 'customers': 'Customers', 'invoices': 'Invoices', 'quotes': 'Quotes',
           'jobs': 'Jobs', 'payments': 'Payments', 'reports': 'Reports', 'routes': 'Routes',
           'marketing': 'Marketing', 'referrals': 'Referrals', 'services': 'Services', 'settings': 'Settings',
-          'equipment': 'Equipment', 'team': 'Team', 'goals': 'Goals', 'dashboard': 'Dashboard'}
+          'equipment': 'Equipment', 'team': 'Team', 'goals': 'Goals', 'dashboard': 'Dashboard', 'expenses': 'Expenses'}
 
 def svg(name, size=48):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="{size}" height="{size}">{ICONS[name].strip()}</svg>'
