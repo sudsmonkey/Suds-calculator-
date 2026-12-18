@@ -154,8 +154,9 @@ visit rows (kind `route`, `route_month` = the 1st, one per visit). Once a month 
 'alternate': in and out, then outside only the next month, prices `amount` / `route_amount2`, counted from `route_month`).
 Cards have no day or time and go gray when done. Each card has Start / Stop (`routeStart`, stamps `job_started_at` /
 `job_finished_at` on the visit; the done card shows time on site) or "Mark complete without timer", and until invoiced a "Switch to In and out / Outside only" link (`routeSwitch`:
-price prompt defaults to the plan's price for that service, invoice line keeps its " · " extra; just that visit,
-except on an Alternate plan, where ⇄ flips the plan's order too: `route_service` 'alternate' ↔ 'alternate_out'). Stop
+⇄ then This visit only / From now on (`routeSwitchDo`); price prompt defaults to the plan's price for that service,
+invoice line keeps its " · " extra; From now on updates the plan too, and on an Alternate plan flips its order:
+`route_service` 'alternate' ↔ 'alternate_out'). Stop
 then asks Send invoice / Paid on site / Not now: the manual-job invoice (`send-invoice` work_id) and
 `admin_mark_paid` ('On site'), never automatic. Route rows stay out of Bookings and Block Slots' list (kind=eq.job);
 crm.html reads kind=in.(job,route) and shows a route visit once it's done ("Route · " on its line).

@@ -3353,29 +3353,41 @@
     return h ? h + 'h ' + (m % 60) + 'm' : m + 'm';
   }
   setInterval(() => document.querySelectorAll('.route-timer').forEach(el => { el.textContent = routeDur(el.dataset.start, null) || '0m'; }), 30000);
-  // Switch one visit between In and out / Outside only (until it's invoiced).
-  // The price defaults to the plan's price for that service; the invoice line
-  // keeps any extra text Levi typed after " · ".
-  async function routeSwitch(id, btn) {
+  // ⇄ on a visit card (until it's invoiced): switch between In and out and
+  // Outside only, "This visit only" or "From now on". The invoice line keeps
+  // any extra text Levi typed after " · ".
+  //  * Alternating plan: prices are the plan's two prices. From now on flips
+  //    the plan's order ('alternate' starts in and out, 'alternate_out'
+  //    starts outside only), so next month follows on from this one.
+  //  * Other plans: asks the price (the plan's price for that service if it
+  //    has one). From now on changes that visit's service and price on the plan.
+  function routeSwitch(id, btn) {
+    const r = routeCache.find(x => String(x.id) === String(id));
+    if (!r) return;
+    const to = r.route_service === 'outside' ? 'inout' : 'outside';
+    const row = btn.closest('.booking-row');
+    row.innerHTML = `<span style="font-weight:800; margin-right:8px;">⇄ ${esc(ROUTE_SVC[to])}:</span>
+      <button type="button" class="link-btn link-btn-mint" style="margin-right:12px;" onclick="routeSwitchDo('${esc(String(id))}', false, this)">This visit only</button>
+      <button type="button" class="link-btn link-btn-mint" style="margin-right:12px;" onclick="routeSwitchDo('${esc(String(id))}', true, this)">From now on</button>
+      <button type="button" class="link-btn" onclick="renderRoute()">Cancel</button>`;
+  }
+
+  async function routeSwitchDo(id, forGood, btn) {
     const r = routeCache.find(x => String(x.id) === String(id));
     if (!r) return;
     const plan = routeCache.find(x => x.kind === 'route_plan' && String(x.id) === String(r.route_plan_id)) || {};
     const to = r.route_service === 'outside' ? 'inout' : 'outside';
     const alt = /^alternate/.test(plan.route_service || '');
+    const visit2 = plan.route_freq === 'twice' && r.route_visit === 2;
     let amount;
     if (alt) {
-      // Alternating customer: flip the whole order (route_service 'alternate'
-      // starts in and out, 'alternate_out' starts outside only), so next month
-      // follows on from this one. Prices are the plan's two prices.
       const pIn = Number(plan.amount) || 0, pOut = Number(plan.route_amount2 ?? plan.amount) || 0;
       amount = to === 'outside' ? pOut : pIn;
-      const next = to === 'outside' ? 'In and out ' + money(pIn) : 'Outside only ' + money(pOut);
-      if (!confirm('Flip the order?\n\nThis month: ' + ROUTE_SVC[to] + ' ' + money(amount) + '\nNext month: ' + next + ', and so on.')) return;
     } else {
       let price = null;
       if (plan.route_service === to) price = plan.amount;
       else if (plan.route_service2 === to) price = plan.route_amount2;
-      const typed = prompt('Price for ' + ROUTE_SVC[to] + ' this visit:', String(price ?? r.amount ?? ''));
+      const typed = prompt('Price for ' + ROUTE_SVC[to] + (forGood ? ' from now on:' : ' this visit:'), String(price ?? r.amount ?? ''));
       if (typed === null) return;
       amount = parseAmount(typed);
       if (!amount) { alert('Enter a price, like 150.'); return; }
@@ -3383,14 +3395,16 @@
     const extra = String(r.invoice_desc || '').split(' · ').slice(1).join(' · ');
     const label = to === 'outside' ? 'Outside windows' : 'Window cleaning inside and out';
     const patch = { route_service: to, amount, invoice_desc: label + (extra ? ' · ' + extra : '') };
+    let planPatch = null;
+    if (forGood && plan.id != null) {
+      planPatch = alt ? { route_service: plan.route_service === 'alternate' ? 'alternate_out' : 'alternate' }
+                : visit2 ? { route_service2: to, route_amount2: amount }
+                : { route_service: to, amount };
+    }
     btn.disabled = true;
     try {
       await routePatch(id, patch);
-      if (alt) {
-        const flipped = plan.route_service === 'alternate' ? 'alternate_out' : 'alternate';
-        await routePatch(plan.id, { route_service: flipped });
-        plan.route_service = flipped;
-      }
+      if (planPatch) { await routePatch(plan.id, planPatch); Object.assign(plan, planPatch); }
     } catch (e) { alert('Could not switch: ' + e.message); btn.disabled = false; return; }
     Object.assign(r, patch);
     renderRoute();
