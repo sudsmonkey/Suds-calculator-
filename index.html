@@ -1106,10 +1106,11 @@ body.game-open .barrel-pin { position: static; }
   .truck-band-photo { background-position: center 70%; }
   .hero-slide:nth-of-type(4) { background-position: center 80%; }   /* the truck slide */
   .hero { height: 540px; }
-  /* Laptop trial (Levi, Dec 18): pin just the picture. The photo stays still in
+  /* Laptop (Levi kept it, Dec 18): pin just the picture. The photo stays still in
      the window while the hero's words and the rest of the page scroll normally,
      so nothing is covered. background-attachment: fixed needs no transform on
-     .hero, hence the reset. Delete these two lines to undo. */
+     .hero, hence the reset. Don't pin the whole .hero on laptop: it
+     covered How it works. */
   .hero { -webkit-transform: none; transform: none; will-change: auto; }
   .hero-slide { background-attachment: fixed; background-size: cover; }
   .hero-eyebrow { font-size: 28px; letter-spacing: 0.16em; margin-bottom: 16px; }
