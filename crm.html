@@ -733,14 +733,10 @@
     if (!list.length) { el.innerHTML = `<div class="empty">${q ? 'No customers match that.' : 'No customers yet.'}</div>`; return; }
     el.innerHTML = list.map(c => {
       const sub = c.nextDate ? 'Next: ' + shortDate(c.nextDate) : c.lastDate ? 'Last job: ' + shortDate(c.lastDate) : (c.phone || c.email);
-      // One figure on the right, always the same meaning (Levi, Dec 18): all their jobs added up, and how many.
-      // Anything still owed is a small coral note under the name, not a swap of the main figure.
-      const right = `<div class="amount">${money(c.total)}</div><div class="row-sub">${c.jobs.length} job${c.jobs.length === 1 ? '' : 's'}</div>`;
-      const owedNote = c.owed ? `<div class="row-sub" style="color:var(--orange);font-weight:800">${money(c.owed)} ${c.overdue ? 'overdue' : 'owed'}</div>` : '';
+      // No money or job count on the row (Levi, Dec 18): that's on the customer's card when you tap in.
       return `<div class="row" onclick="openCustomer('${esc(c.key)}')">
           <div class="avatar">${esc(initials(c.name))}</div>
-          <div class="row-main"><div class="row-title">${esc(c.name)}</div><div class="row-sub">${esc(sub)}${c.address ? ' · ' + esc(c.address) : ''}</div>${owedNote}</div>
-          <div class="row-right">${right}</div></div>`;
+          <div class="row-main"><div class="row-title">${esc(c.name)}</div><div class="row-sub">${esc(sub)}${c.address ? ' · ' + esc(c.address) : ''}</div></div></div>`;
     }).join('');
   }
 
