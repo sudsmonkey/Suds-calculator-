@@ -141,6 +141,10 @@
   .amount { font-weight: 900; font-size: 15px; }
   .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--light); color: var(--dark);
     display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; flex-shrink: 0; }
+  /* The customer card's initials open the contact editor (editContact). */
+  button.avatar.edit { border: 0; cursor: pointer; position: relative; font-family: inherit; }
+  button.avatar.edit::after { content: '✎'; position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%;
+    background: var(--orange); color: #fff; font-size: 10px; line-height: 17px; text-align: center; }
 
   .badge { display: inline-block; border-radius: 50px; padding: 2px 9px; font-size: 11px; font-weight: 900; margin-top: 3px; }
   .b-paid { background: rgba(158,217,192,.35); color: var(--dark-mint); }
@@ -555,7 +559,7 @@
   const withCompany = (name, company) => company ? (name ? company + ' (' + name + ')' : company) : name;
   function fromBooking(r) {
     return {
-      kind: 'booking', id: r.id,
+      kind: 'booking', id: r.id, raw: r,
       // consult.html books 'Site Visit' / 'Phone Consultation'; residential books a package
       cat: (r.company || /site visit|consult|commercial/i.test(r.package || '')) ? 'commercial' : 'residential',
       name: withCompany([r.first_name, r.last_name].filter(Boolean).join(' ').trim(), r.company),
@@ -571,7 +575,7 @@
   }
   function fromWork(r) {
     return {
-      kind: 'work', id: r.id, name: withCompany(r.name || '', r.company),
+      kind: 'work', id: r.id, raw: r, name: withCompany(r.name || '', r.company),
       cat: r.kind === 'route' ? 'route' : (r.job_type === 'commercial' || r.company) ? 'commercial' : 'residential', email: r.email || '', phone: r.phone || '', address: r.address || '',
       date: r.date || '', time: r.time || '',
       what: (r.kind === 'route' ? 'Route · ' : '') + (r.invoice_desc || (r.job_type ? r.job_type + ' job' : 'Manual job')),
@@ -879,7 +883,7 @@
     }).join('');
     document.getElementById('sheet').innerHTML = `
       <div class="sheet-head">
-        <div class="avatar">${esc(initials(c.name))}</div>
+        <button class="avatar edit" onclick="editContact('${esc(c.key)}')" aria-label="Edit contact info">${esc(initials(c.name))}</button>
         <div><div class="row-title">${esc(c.name)}</div><div class="row-sub">Customer since ${esc(shortDate(c.jobs[c.jobs.length - 1].date))}</div></div>
         <button class="close" onclick="closeSheet()" aria-label="Close">✕</button>
       </div>
@@ -905,6 +909,69 @@
     document.getElementById('sheetBg').classList.add('open');
     document.getElementById('sheet').dataset.key = key;
   }
+  // ── Edit contact info (tap the initials on the customer card) ──
+  // Saves to every row of theirs: bookings (first_name, last_name, company) and blocked_work
+  // (name, company: manual jobs, route plans and route visits, done or not), so new route visits
+  // and invoices pick it up. A new email moves their Type (customer_types) to the new key.
+  function editContact(key) {
+    const c = customers.find(x => x.key === key); if (!c) return;
+    const r = c.jobs[0].raw || {};
+    const person = c.jobs[0].kind === 'booking' ? [r.first_name, r.last_name].filter(Boolean).join(' ') : (r.name || '');
+    const f = (id, label, val, type, ph) => `<div class="section-label">${label}</div>
+        <input class="field" id="${id}" type="${type}" value="${esc(val || '')}" placeholder="${ph}"${type === 'email' ? ' autocapitalize="off"' : ''}>`;
+    document.getElementById('sheet').innerHTML = `
+      <div class="sheet-head">
+        <div><div class="row-title">Edit contact info</div><div class="row-sub">Changes all ${c.jobs.length === 1 ? 'of their jobs' : c.jobs.length + ' of their jobs'}</div></div>
+        <button class="close" onclick="openCustomer('${esc(key)}')" aria-label="Back">✕</button>
+      </div>
+      <div class="sheet-body" id="contactForm">
+        ${f('ctName', 'Name', person, 'text', 'First and last name')}
+        ${f('ctCompany', 'Company', r.company || '', 'text', 'Leave empty for a home customer')}
+        ${f('ctPhone', 'Phone', c.phone, 'tel', '(405) 555-1234')}
+        ${f('ctEmail', 'Email', c.email, 'email', 'name@example.com')}
+        ${f('ctAddress', 'Address', c.address, 'text', 'Street, city')}
+        <div class="err" id="ctErr"></div>
+        <div class="exp-actions">
+          <button class="btn ghost" onclick="openCustomer('${esc(key)}')">Cancel</button>
+          <button class="btn" onclick="saveContact(this,'${esc(key)}')">Save</button>
+        </div>
+      </div>`;
+  }
+  async function saveContact(btn, key) {
+    const v = id => document.getElementById(id).value.trim();
+    const name = v('ctName'), company = v('ctCompany'), phone = v('ctPhone'), email = v('ctEmail'), address = v('ctAddress');
+    const err = document.getElementById('ctErr'); err.textContent = '';
+    if (!name && !company) { err.textContent = 'Enter a name.'; return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'That email doesn\'t look right.'; return; }
+    btn.disabled = true; btn.textContent = 'Saving…';
+    const sp = name.indexOf(' ');
+    const both = { phone: phone || null, email: email || null, address: address || null, company: company || null };
+    const tables = [
+      ['bookings', fromBooking, Object.assign({ first_name: sp < 0 ? name : name.slice(0, sp), last_name: sp < 0 ? '' : name.slice(sp + 1).trim() }, both)],
+      ['blocked_work', fromWork, Object.assign({ name: name || null }, both)]
+    ];
+    try {
+      for (const [t, map, patch] of tables) {
+        const res = await fetch(SUPABASE_URL + '/rest/v1/' + t + '?select=*', { headers: sbHeaders() });
+        if (!res.ok) throw new Error(t + ' HTTP ' + res.status);
+        const ids = (await res.json()).filter(r => custKey(map(r)) === key).map(r => String(r.id));
+        if (!ids.length) continue;
+        const up = await fetch(SUPABASE_URL + '/rest/v1/' + t + '?id=in.(' + ids.join(',') + ')',
+          { method: 'PATCH', headers: sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(patch) });
+        if (!up.ok) throw new Error((await up.json().catch(() => ({}))).message || t + ' HTTP ' + up.status);
+      }
+      const newKey = custKey({ email, phone, name: company ? (name ? company + ' (' + name + ')' : company) : name });
+      if (newKey !== key && custTypes && custTypes[key]) {
+        const cat = custTypes[key];
+        for (const [k, c2] of [[newKey, cat], [key, null]])
+          await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_set_customer_type', { method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ p_key: adminKey(), p_id: k, p_cat: c2 }) });
+      }
+      await loadAll();
+      openCustomer(customers.some(x => x.key === newKey) ? newKey : key);
+    } catch (e) { err.textContent = 'Couldn\'t save: ' + e.message; btn.disabled = false; btn.textContent = 'Save'; }
+  }
+
   function closeSheet() {
     document.getElementById('sheet').classList.remove('open');
     document.getElementById('sheetBg').classList.remove('open');
