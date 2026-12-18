@@ -3283,7 +3283,7 @@
     return `<div class="booking-card manual-card${r.completed ? ' completed route-done' : ''}">
         <div class="booking-name">${who}</div>
         <div class="booking-package">${esc(visit)} · ${esc(money(Number(r.amount) || 0))}</div>
-        ${!r.stripe_invoice_id && !r.paid_at ? `<div class="booking-row"><button type="button" class="link-btn" onclick="routeSwitch('${esc(String(r.id))}', this)">Switch to ${r.route_service === 'outside' ? 'In and out' : 'Outside only'}</button></div>` : ''}
+        ${!r.stripe_invoice_id && !r.paid_at ? `<div class="booking-row"><button type="button" class="link-btn" onclick="routeSwitch('${esc(String(r.id))}', this)">⇄ Switch to ${r.route_service === 'outside' ? 'In and out' : 'Outside only'}</button></div>` : ''}
         ${r.address ? `<div class="booking-row"><a href="https://maps.apple.com/?q=${encodeURIComponent(r.address)}" target="_blank" rel="noopener">${esc(r.address)}</a></div>` : ''}
         ${r.phone ? `<div class="booking-row"><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></div>` : ''}
         ${r.notes ? `<div class="booking-row" style="color:var(--mid);">${esc(r.notes)}</div>` : ''}
@@ -3323,6 +3323,8 @@
             (ROUTE_SVC[p.route_service2] || '') + ' ' + money(Number(p.route_amount2 ?? p.amount) || 0)
           : p.route_service === 'alternate'
           ? 'Once a month, alternating: In and out ' + money(Number(p.amount) || 0) + ', then Outside only ' + money(Number(p.route_amount2 ?? p.amount) || 0)
+          : p.route_service === 'alternate_out'
+          ? 'Once a month, alternating: Outside only ' + money(Number(p.route_amount2 ?? p.amount) || 0) + ', then In and out ' + money(Number(p.amount) || 0)
           : 'Once a month: ' + (ROUTE_SVC[p.route_service] || '') + ' ' + money(Number(p.amount) || 0);
         return `<div class="booking-card"><div class="booking-name">${esc(p.company || p.name)}</div>
           <div class="booking-row" style="color:var(--mid);">${esc(how)}</div>
@@ -3359,19 +3361,37 @@
     if (!r) return;
     const plan = routeCache.find(x => x.kind === 'route_plan' && String(x.id) === String(r.route_plan_id)) || {};
     const to = r.route_service === 'outside' ? 'inout' : 'outside';
-    let price = null;
-    if (plan.route_service === 'alternate') price = to === 'outside' ? (plan.route_amount2 ?? plan.amount) : plan.amount;
-    else if (plan.route_service === to) price = plan.amount;
-    else if (plan.route_service2 === to) price = plan.route_amount2;
-    const typed = prompt('Price for ' + ROUTE_SVC[to] + ' this visit:', String(price ?? r.amount ?? ''));
-    if (typed === null) return;
-    const amount = parseAmount(typed);
-    if (!amount) { alert('Enter a price, like 150.'); return; }
+    const alt = /^alternate/.test(plan.route_service || '');
+    let amount;
+    if (alt) {
+      // Alternating customer: flip the whole order (route_service 'alternate'
+      // starts in and out, 'alternate_out' starts outside only), so next month
+      // follows on from this one. Prices are the plan's two prices.
+      const pIn = Number(plan.amount) || 0, pOut = Number(plan.route_amount2 ?? plan.amount) || 0;
+      amount = to === 'outside' ? pOut : pIn;
+      const next = to === 'outside' ? 'In and out ' + money(pIn) : 'Outside only ' + money(pOut);
+      if (!confirm('Flip the order?\n\nThis month: ' + ROUTE_SVC[to] + ' ' + money(amount) + '\nNext month: ' + next + ', and so on.')) return;
+    } else {
+      let price = null;
+      if (plan.route_service === to) price = plan.amount;
+      else if (plan.route_service2 === to) price = plan.route_amount2;
+      const typed = prompt('Price for ' + ROUTE_SVC[to] + ' this visit:', String(price ?? r.amount ?? ''));
+      if (typed === null) return;
+      amount = parseAmount(typed);
+      if (!amount) { alert('Enter a price, like 150.'); return; }
+    }
     const extra = String(r.invoice_desc || '').split(' · ').slice(1).join(' · ');
     const label = to === 'outside' ? 'Outside windows' : 'Window cleaning inside and out';
     const patch = { route_service: to, amount, invoice_desc: label + (extra ? ' · ' + extra : '') };
     btn.disabled = true;
-    try { await routePatch(id, patch); } catch (e) { alert('Could not switch: ' + e.message); btn.disabled = false; return; }
+    try {
+      await routePatch(id, patch);
+      if (alt) {
+        const flipped = plan.route_service === 'alternate' ? 'alternate_out' : 'alternate';
+        await routePatch(plan.id, { route_service: flipped });
+        plan.route_service = flipped;
+      }
+    } catch (e) { alert('Could not switch: ' + e.message); btn.disabled = false; return; }
     Object.assign(r, patch);
     renderRoute();
   }

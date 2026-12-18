@@ -11,7 +11,8 @@
 --    route_freq 'monthly' | 'twice', route_service / route_service2
 --    'outside' | 'inout' for visit 1 / 2, amount / route_amount2 the price.
 --    route_service 'alternate' (monthly only): in and out, then outside only
---    the next month (amount, then route_amount2), counted from route_month.
+--    the next month (amount, then route_amount2), counted from route_month;
+--    'alternate_out' is the flipped order (outside only first).
 --  * kind 'route': one row per visit per month (route_month = the 1st),
 --    made by admin_route_fill when the Route tab opens. date = the 1st
 --    until it's done, then the day it was marked complete. No time, and no
@@ -57,16 +58,18 @@ begin
     from blocked_work p
     -- 'alternate' (once a month): in and out the first month, outside only
     -- the next, and so on, counted from the month the customer joined.
+    -- 'alternate_out' is the same order flipped (the Route tab's ⇄ switch).
     cross join lateral (
       select ((extract(year from age(m, coalesce(p.route_month, m))) * 12
              + extract(month from age(m, coalesce(p.route_month, m))))::int % 2) as odd
     ) g
     cross join lateral (
       select 1 as visit,
-             case when coalesce(p.route_service, 'inout') <> 'alternate' then coalesce(p.route_service, 'inout')
-                  when g.odd = 1 then 'outside'
+             case when coalesce(p.route_service, 'inout') not in ('alternate', 'alternate_out') then coalesce(p.route_service, 'inout')
+                  when (g.odd = 1) <> (p.route_service = 'alternate_out') then 'outside'
                   else 'inout' end as service,
-             case when p.route_service = 'alternate' and g.odd = 1 then coalesce(p.route_amount2, p.amount, 0)
+             case when p.route_service in ('alternate', 'alternate_out')
+                       and (g.odd = 1) <> (p.route_service = 'alternate_out') then coalesce(p.route_amount2, p.amount, 0)
                   else coalesce(p.amount, 0) end as price
       union all
       select 2, coalesce(p.route_service2, p.route_service, 'inout'), coalesce(p.route_amount2, p.amount, 0)
