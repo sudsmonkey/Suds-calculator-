@@ -637,24 +637,17 @@
     } catch (e) { custTypes = null; }
   }
   const CAT_NAMES = { residential: 'Residential', route: 'Route', commercial: 'Commercial' };
-  function custTypeHtml(c) {
-    const btns = Object.keys(CAT_NAMES).map(k =>
-      `<button class="pill-btn${c.cat === k ? ' primary' : ''}" onclick="setCustType(this,'${esc(c.key)}','${k}')">${CAT_NAMES[k]}</button>`).join(' ');
-    const note = custTypes === null ? 'Run the customer types SQL from the deploy page to save a type.'
-      : c.setCat ? `Set by you. <a href="#" onclick="setCustType(this,'${esc(c.key)}',null);return false">Go back to automatic</a> (${CAT_NAMES[c.autoCat]})`
-      : 'Picked automatically from their jobs. Tap one to change it.';
-    return `<div class="contact-btns" id="custTypeBtns">${btns}</div><div class="row-sub" style="margin-top:8px;white-space:normal">${note}</div>`;
+  // Type is set in Edit contact info (tap the initials), saved with the rest on Save.
+  function custTypePick(c) {
+    if (custTypes === null) return '<div class="row-sub" style="white-space:normal">Run the customer types SQL from the deploy page to set a type.</div>';
+    const on = c.setCat || '';
+    const btns = [['', 'Automatic (' + CAT_NAMES[c.autoCat] + ')']].concat(Object.entries(CAT_NAMES)).map(([k, n]) =>
+      `<button type="button" class="pill-btn${on === k ? ' primary' : ''}" data-cat="${k}" onclick="pickCustType(this)">${esc(n)}</button>`).join(' ');
+    return `<div class="contact-btns" id="ctType" data-cat="${on}">${btns}</div>`;
   }
-  async function setCustType(btn, key, cat) {
-    if (custTypes === null) { alert('Run the customer types SQL from the deploy page first.'); return; }
-    btn.disabled = true;
-    try {
-      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_set_customer_type', { method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ p_key: adminKey(), p_id: key, p_cat: cat }) });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'HTTP ' + res.status);
-      if (cat) custTypes[key] = cat; else delete custTypes[key];
-      buildCustomers(); renderCustomers(); openCustomer(key);
-    } catch (e) { alert('Could not save the type: ' + e.message); btn.disabled = false; }
+  function pickCustType(btn) {
+    const box = document.getElementById('ctType'); box.dataset.cat = btn.dataset.cat;
+    box.querySelectorAll('button').forEach(b => b.classList.toggle('primary', b === btn));
   }
 
   // One customer per email, else phone, else name.
@@ -884,15 +877,14 @@
     document.getElementById('sheet').innerHTML = `
       <div class="sheet-head">
         <button class="avatar edit" onclick="editContact('${esc(c.key)}')" aria-label="Edit contact info">${esc(initials(c.name))}</button>
-        <div><div class="row-title">${esc(c.name)}</div><div class="row-sub">Customer since ${esc(shortDate(c.jobs[c.jobs.length - 1].date))}</div></div>
+        <div style="cursor:pointer" onclick="editContact('${esc(c.key)}')"><div class="row-title">${esc(c.name)} <span style="color:var(--orange);font-size:14px">✎</span></div><div class="row-sub">Customer since ${esc(shortDate(c.jobs[c.jobs.length - 1].date))}</div></div>
         <button class="close" onclick="closeSheet()" aria-label="Close">✕</button>
       </div>
       <div class="sheet-body">
         ${contact ? `<div class="contact-btns">${contact}</div>` : ''}
-        <div class="section-label">Type</div>
-        ${custTypeHtml(c)}
         <div class="section-label">Details</div>
         <div class="kv">
+          <div><span>Type</span><span>${CAT_NAMES[c.cat]}</span></div>
           ${c.phone ? `<div><span>Phone</span><span>${esc(prettyPhone(c.phone))}</span></div>` : ''}
           ${c.email ? `<div><span>Email</span><span>${esc(c.email)}</span></div>` : ''}
           ${c.address ? `<div><span>Address</span><span>${esc(c.address)}</span></div>` : ''}
@@ -930,6 +922,8 @@
         ${f('ctPhone', 'Phone', c.phone, 'tel', '(405) 555-1234')}
         ${f('ctEmail', 'Email', c.email, 'email', 'name@example.com')}
         ${f('ctAddress', 'Address', c.address, 'text', 'Street, city')}
+        <div class="section-label">Type</div>
+        ${custTypePick(c)}
         <div class="err" id="ctErr"></div>
         <div class="exp-actions">
           <button class="btn ghost" onclick="openCustomer('${esc(key)}')">Cancel</button>
@@ -961,11 +955,13 @@
         if (!up.ok) throw new Error((await up.json().catch(() => ({}))).message || t + ' HTTP ' + up.status);
       }
       const newKey = custKey({ email, phone, name: company ? (name ? company + ' (' + name + ')' : company) : name });
-      if (newKey !== key && custTypes && custTypes[key]) {
-        const cat = custTypes[key];
-        for (const [k, c2] of [[newKey, cat], [key, null]])
-          await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_set_customer_type', { method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ p_key: adminKey(), p_id: k, p_cat: c2 }) });
+      const typeBox = document.getElementById('ctType');
+      if (typeBox && custTypes) {
+        const want = typeBox.dataset.cat || null, had = custTypes[key] || null;
+        const setType = (k, cat) => fetch(SUPABASE_URL + '/rest/v1/rpc/admin_set_customer_type', { method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ p_key: adminKey(), p_id: k, p_cat: cat }) }).then(r => { if (!r.ok) throw new Error('type HTTP ' + r.status); });
+        if (newKey !== key && had) await setType(key, null);
+        if (newKey !== key ? want : want !== had) await setType(newKey, want);
       }
       await loadAll();
       openCustomer(customers.some(x => x.key === newKey) ? newKey : key);

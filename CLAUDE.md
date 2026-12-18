@@ -114,10 +114,10 @@ email, then phone, then name, and sends/resends invoices through `send-invoice` 
 admin (never writes invoice columns). Invoices: ALL / DUE / PAID totals, list grouped by job date;
 DUE includes finished jobs not invoiced yet. Customers has All / Residential / Route / Commercial tabs (`custCat`): a customer
 with any route visit is Route, else any commercial job (a company, a consult.html Site Visit / Phone Consultation, or a
-manual job with job_type commercial) is Commercial, else Residential. A type Levi sets on the customer's card (Type: Residential / Route /
-Commercial, `setCustType`) wins: saved by customer key in `customer_types` (`supabase/customer-types.sql`,
-`admin_set_customer_type`; null = back to automatic). Tapping the initials on a customer's card opens Edit contact info (`editContact` / `saveContact`): name, company, phone,
-email, address, saved to every bookings and blocked_work row with their customer key (route plans too) through admin_update; a new email
+manual job with job_type commercial) is Commercial, else Residential. A type Levi sets in the customer's Edit contact info (Type: Automatic / Residential / Route /
+Commercial, `custTypePick`; the card only shows it) wins: saved by customer key in `customer_types` (`supabase/customer-types.sql`,
+`admin_set_customer_type`; null = back to automatic). Tapping the initials or name on a customer's card opens Edit contact info (`editContact` / `saveContact`): name, company, phone,
+email, address, type, saved to every bookings and blocked_work row with their customer key (route plans too) through admin_update; a new email
 moves their Type to the new key. List rows show no money or job count, only a coral "$X owed" under the name. customer-types.sql and expenses.sql both redefine `_sm_admin_table`:
 keep their table lists the same. Each invoice shows Stripe's number with View and PDF links
 (`invoice_number` / `invoice_pdf`, `supabase/invoice-number.sql`). Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
