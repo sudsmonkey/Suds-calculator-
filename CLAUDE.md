@@ -180,6 +180,9 @@ formatted as (405) 555-1234 by the same inline snippet just before `</body>` (`s
 leading +1/1 is dropped). Use `type="tel"` for any new phone field and it's covered. calendar and
 consult won't book without all 10 digits.
 
+Versions: production versions are P1, P2…: a git tag plus `versions/P<n>/` phone screenshots and a row in
+`versions/README.md`. Levi says when to cut the next one.
+
 ## Architecture
 
 Four standalone HTML files — all CSS and JS are inlined. No framework, no bundler, no shared modules.
