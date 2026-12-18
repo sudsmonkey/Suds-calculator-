@@ -20,7 +20,7 @@ revoke all on public.customer_types from anon, authenticated;
 create or replace function public._sm_admin_table(p_table text) returns void
   language plpgsql immutable as $$
 begin
-  if p_table is null or p_table not in ('bookings', 'blocked_slots', 'blocked_work', 'ticker_jobs', 'expenses', 'customer_types', 'customer_sites') then
+  if p_table is null or p_table not in ('bookings', 'blocked_slots', 'blocked_work', 'ticker_jobs', 'expenses', 'customer_types', 'customer_sites', 'customer_contacts') then
     raise exception 'table not allowed: %', p_table;
   end if;
 end $$;

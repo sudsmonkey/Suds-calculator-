@@ -489,6 +489,7 @@
   let customers = [];   // grouped from jobs
   let invFilter = 'due';
   let custCat = 'all';  // Customers tabs: all / residential / route / commercial
+  let custContacts = null; // customers added by hand, no job yet (supabase/customer-contacts.sql); null = not set up yet
   let custSites = null; // saved properties (supabase/customer-sites.sql); null = not set up yet
   let custHidden = new Set(); // customers Levi deleted: hidden from the list, jobs kept (supabase/customer-hide.sql)
   let showHidden = false;
@@ -618,7 +619,7 @@
       jobs = bookings.map(fromBooking).concat(work.map(fromWork))
         .filter(j => j.status !== 'cancelled' && j.status !== 'canceled');
       jobs.forEach(j => { j.state = invoiceState(j); });
-      await Promise.all([loadCustTypes(), loadCustSites()]);
+      await Promise.all([loadCustTypes(), loadCustSites(), loadCustContacts()]);
       buildCustomers();
       renderHome(); renderCustomers(); renderInvoices(); renderSchedule();
       loadExpenses();
@@ -639,11 +640,16 @@
       custTypes = {}; custHidden = new Set(); (await res.json()).forEach(r => { if (r.cat) custTypes[r.id] = r.cat; if (r.hidden) custHidden.add(r.id); });
     } catch (e) { custTypes = null; }
   }
+  async function loadCustContacts() {
+    try { custContacts = await expRpc('admin_rows', { p_table: 'customer_contacts' }); } catch (e) { custContacts = null; }
+  }
+  const fromContact = r => ({ name: withCompany(r.name || '', r.company), email: r.email || '', phone: r.phone || '', address: r.address || '' });
   async function loadCustSites() {
     try { custSites = await expRpc('admin_rows', { p_table: 'customer_sites' }); } catch (e) { custSites = null; }
   }
   // Their name and company as stored (not the "Company (Name)" display name).
   function contactOf(c) {
+    if (!c.jobs.length) return { person: (c.contact || {}).name || '', company: (c.contact || {}).company || '' };
     const j = c.jobs[0], r = j.raw || {};
     return { person: j.kind === 'booking' ? [r.first_name, r.last_name].filter(Boolean).join(' ') : (r.name || ''),
              company: r.company || c.jobs.map(x => (x.raw || {}).company).find(Boolean) || '' };
@@ -653,7 +659,7 @@
   function sitesOf(c) {
     const saved = (custSites || []).filter(x => x.cust_key === c.key).map(x => ({ id: x.id, label: x.label || '', address: x.address }));
     const seen = new Set(saved.map(x => normAddr(x.address)));
-    c.jobs.forEach(j => { const n = normAddr(j.address); if (n && !seen.has(n)) { seen.add(n); saved.push({ id: '', label: '', address: j.address }); } });
+    c.jobs.concat(c.contacts || []).forEach(j => { const n = normAddr(j.address); if (n && !seen.has(n)) { seen.add(n); saved.push({ id: '', label: '', address: j.address }); } });
     return saved;
   }
   const CAT_NAMES = { residential: 'Residential', route: 'Route', commercial: 'Commercial' };
@@ -684,10 +690,18 @@
       if (!map.has(k)) map.set(k, { key: k, jobs: [] });
       map.get(k).jobs.push(j);
     });
+    // Customers added by hand ("Add new"): their own customer until a job with the same key joins them.
+    (custContacts || []).forEach(r => {
+      const k = custKey(fromContact(r));
+      if (!map.has(k)) map.set(k, { key: k, jobs: [] });
+      map.get(k).contacts = (map.get(k).contacts || []).concat(r);
+    });
     customers = [...map.values()].map(c => {
       c.jobs.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      const latest = c.jobs[0];
-      const pick = f => (c.jobs.find(j => j[f]) || {})[f] || '';
+      c.contacts = c.contacts || [];
+      c.contact = c.contacts[0] || null;
+      const latest = c.jobs[0] || { date: c.contact ? String(c.contact.created_at || '').slice(0, 10) : '' };
+      const pick = f => (c.jobs.find(j => j[f]) || {})[f] || (c.contact ? fromContact(c.contact)[f] : '') || '';
       c.name = pick('name') || 'Unnamed'; c.email = pick('email'); c.phone = pick('phone'); c.address = pick('address');
       c.lastDate = (c.jobs.find(j => j.completed) || {}).date || '';
       c.nextDate = c.jobs.filter(j => !j.completed && j.date).map(j => j.date).sort()[0] || '';
@@ -698,7 +712,7 @@
       c.overdue = c.jobs.some(j => j.state === 'overdue');
       // Route beats commercial beats residential: a route customer's one-off jobs stay with them.
       // A type Levi set on the customer's card (customer_types) wins over that guess.
-      c.autoCat = c.jobs.some(j => j.cat === 'route') ? 'route' : c.jobs.some(j => j.cat === 'commercial') ? 'commercial' : 'residential';
+      c.autoCat = c.jobs.some(j => j.cat === 'route') ? 'route' : (c.jobs.some(j => j.cat === 'commercial') || (!c.jobs.length && c.contact && c.contact.company)) ? 'commercial' : 'residential';
       c.setCat = (custTypes && custTypes[c.key]) || '';
       c.hidden = custHidden.has(c.key);
       c.cat = c.setCat || c.autoCat;
@@ -754,8 +768,15 @@
     };
     list.sort(by[sort]);
     const el = document.getElementById('custList');
+    if (!list.length && !showHidden && !q) { el.innerHTML = `<div class="row" onclick="addCustomer()">
+          <div class="avatar" style="background:var(--orange);color:#fff;font-size:22px">+</div>
+          <div class="row-main"><div class="row-title" style="color:var(--orange)">Add new</div><div class="row-sub">A customer with no job yet</div></div></div>` + hiddenLink; return; }
     if (!list.length) { el.innerHTML = `<div class="empty">${q ? 'No customers match that.' : showHidden ? 'No hidden customers here.' : 'No customers yet.'}</div>` + hiddenLink; return; }
-    el.innerHTML = (showHidden ? '<div class="empty" style="padding:14px">Hidden customers. Their jobs and invoices are kept. Tap one to bring them back.</div>' : '') + list.map(c => {
+    // "Add new" is always the top row, on every tab (Levi, Dec 18); its Type starts on the tab you're on.
+    const addRow = showHidden ? '' : `<div class="row" onclick="addCustomer()">
+          <div class="avatar" style="background:var(--orange);color:#fff;font-size:22px">+</div>
+          <div class="row-main"><div class="row-title" style="color:var(--orange)">Add new</div><div class="row-sub">A customer with no job yet</div></div></div>`;
+    el.innerHTML = addRow + (showHidden ? '<div class="empty" style="padding:14px">Hidden customers. Their jobs and invoices are kept. Tap one to bring them back.</div>' : '') + list.map(c => {
       const sub = c.nextDate ? 'Next: ' + shortDate(c.nextDate) : c.lastDate ? 'Last job: ' + shortDate(c.lastDate) : (c.phone || c.email);
       // No total or job count on the row (Levi, Dec 18): that's on the customer's card. Only what they owe, in coral under the name.
       const owedNote = c.owed ? `<div class="row-sub" style="color:var(--orange);font-weight:800">${money(c.owed)} ${c.overdue ? 'overdue' : 'owed'}</div>` : '';
@@ -906,7 +927,7 @@
     document.getElementById('sheet').innerHTML = `
       <div class="sheet-head">
         <button class="avatar edit" onclick="editContact('${esc(c.key)}')" aria-label="Edit contact info">${esc(initials(c.name))}</button>
-        <div style="cursor:pointer" onclick="editContact('${esc(c.key)}')"><div class="row-title">${esc(c.name)} <span style="color:var(--orange);font-size:14px">✎</span></div><div class="row-sub">Customer since ${esc(shortDate(c.jobs[c.jobs.length - 1].date))}</div></div>
+        <div style="cursor:pointer" onclick="editContact('${esc(c.key)}')"><div class="row-title">${esc(c.name)} <span style="color:var(--orange);font-size:14px">✎</span></div><div class="row-sub">${c.jobs.length ? 'Customer since ' + esc(shortDate(c.jobs[c.jobs.length - 1].date)) : 'Added ' + esc(shortDate(String((c.contact || {}).created_at || '').slice(0, 10))) + ' · no jobs yet'}</div></div>
         <button class="close" onclick="closeSheet()" aria-label="Close">✕</button>
       </div>
       <div class="sheet-body">
@@ -945,7 +966,7 @@
     const list = sites.map((x, i) => `<div class="job">
         <div class="row-title" style="white-space:normal">${esc(x.label || x.address)}</div>
         ${x.label ? `<div class="row-sub" style="white-space:normal">${esc(x.address)}</div>` : ''}
-        ${x.id ? '' : '<div class="row-sub">From a past job</div>'}
+        ${x.id ? '' : `<div class="row-sub">${c.jobs.some(j => normAddr(j.address) === normAddr(x.address)) ? 'From a past job' : 'Their address'}</div>`}
         <div class="job-actions">
           <button class="pill-btn primary" onclick="addJob('${k}', ${i})">Add job here</button>
           <a class="pill-btn" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(x.address)}">Map</a>
@@ -1094,6 +1115,56 @@
         ${c.hidden ? '' : `<div style="text-align:center;margin-top:22px"><a href="#" style="color:var(--orange);font-weight:800" onclick="hideCustomer(this,'${esc(key)}',true);return false">Delete customer</a></div>`}
       </div>`;
   }
+  // ── Add new customer (customer_contacts) ──
+  function addCustomer() {
+    if (custContacts === null) { alert('Run the add-customers SQL from the deploy page first.'); return; }
+    const cat = custCat === 'all' ? 'residential' : custCat;
+    const f = (id, label, type, ph) => `<div class="section-label">${label}</div>
+        <input class="field" id="${id}" type="${type}" placeholder="${ph}"${type === 'email' ? ' autocapitalize="off"' : ''}>`;
+    document.getElementById('sheet').innerHTML = `
+      <div class="sheet-head">
+        <div><div class="row-title">Add new customer</div></div>
+        <button class="close" onclick="closeSheet()" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body">
+        ${f('ctName', 'Name', 'text', 'First and last name')}
+        ${f('ctCompany', 'Company', 'text', 'Leave empty for a home customer')}
+        ${f('ctPhone', 'Phone', 'tel', '(405) 555-1234')}
+        ${f('ctEmail', 'Email', 'email', 'name@example.com')}
+        ${f('ctAddress', 'Address', 'text', 'Street, city')}
+        <div class="section-label">Type</div>
+        <div class="contact-btns" id="ctType" data-cat="${cat}">${Object.entries(CAT_NAMES).map(([k, n]) =>
+          `<button type="button" class="pill-btn${k === cat ? ' primary' : ''}" data-cat="${k}" onclick="pickCustType(this)">${n}</button>`).join(' ')}</div>
+        <div class="err" id="ctErr"></div>
+        <div class="exp-actions">
+          <button class="btn ghost" onclick="closeSheet()">Cancel</button>
+          <button class="btn" onclick="saveNewCustomer(this)">Add customer</button>
+        </div>
+      </div>`;
+    document.getElementById('sheet').classList.add('open');
+    document.getElementById('sheetBg').classList.add('open');
+    setTimeout(() => document.getElementById('ctName').focus(), 250);
+  }
+  async function saveNewCustomer(btn) {
+    const v = id => document.getElementById(id).value.trim();
+    const row = { name: v('ctName') || null, company: v('ctCompany') || null, phone: v('ctPhone') || null, email: v('ctEmail') || null, address: v('ctAddress') || null };
+    const cat = document.getElementById('ctType').dataset.cat;
+    const err = document.getElementById('ctErr'); err.textContent = '';
+    if (!row.name && !row.company) { err.textContent = 'Enter a name.'; return; }
+    if (row.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) { err.textContent = 'That email doesn\'t look right.'; return; }
+    const key = custKey(fromContact(row));
+    const same = customers.find(x => x.key === key);
+    if (same) { err.innerHTML = `${esc(same.name)} is already a customer with that ${key[0] === 'e' ? 'email' : key[0] === 'p' ? 'phone' : 'name'}. <a href="#" onclick="openCustomer('${esc(key)}');return false">Open them</a>`; return; }
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      await expRpc('admin_insert', { p_table: 'customer_contacts', p_rows: row });
+      if (custTypes && cat !== (row.company ? 'commercial' : 'residential'))
+        await expRpc('admin_set_customer_type', { p_id: key, p_cat: cat });
+      await loadAll();
+      openCustomer(key);
+    } catch (e) { err.textContent = 'Couldn\'t save: ' + e.message; btn.disabled = false; btn.textContent = 'Add customer'; }
+  }
+
   // "Delete customer" hides them (Levi, Dec 18): jobs, invoices and payments stay, so Income and Invoices don't change.
   async function hideCustomer(btn, key, hide) {
     const c = customers.find(x => x.key === key); if (!c) return;
@@ -1134,6 +1205,9 @@
           { method: 'PATCH', headers: sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(patch) });
         if (!up.ok) throw new Error((await up.json().catch(() => ({}))).message || t + ' HTTP ' + up.status);
       }
+      const cIds = ((customers.find(x => x.key === key) || {}).contacts || []).map(x => x.id);
+      if (cIds.length) await expRpc('admin_update', { p_table: 'customer_contacts', p_ids: cIds,
+        p_patch: { name: name || null, company: company || null, phone: phone || null, email: email || null, address: address || null } });
       const newKey = custKey({ email, phone, name: company ? (name ? company + ' (' + name + ')' : company) : name });
       const moveSites = (custSites || []).filter(x => x.cust_key === key).map(x => x.id);
       if (newKey !== key && moveSites.length) await expRpc('admin_update', { p_table: 'customer_sites', p_ids: moveSites, p_patch: { cust_key: newKey } });

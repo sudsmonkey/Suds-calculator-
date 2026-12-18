@@ -125,7 +125,10 @@ their jobs and invoices stay in Invoices and Income. "Hidden customers (N)" unde
 saved service addresses in `customer_sites` (`supabase/customer-sites.sql`, by customer key; moved on an email change) plus any other
 address from their jobs (`sitesOf`). "+ Add job" / "Add job here" (`addJob` / `saveJob`) inserts a blocked_work `kind: 'job'` row like
 admin's manual job (contact info, company, property address, date, optional 8 AM / 1 PM, invoice line, price, notes; a past date = completed;
-never sent to a pro). customer-types.sql, expenses.sql and customer-sites.sql all redefine `_sm_admin_table`: keep the three lists the same. Each invoice shows Stripe's number with View and PDF links
+never sent to a pro). "Add new" is always the top row of the Customers list, on every tab (`addCustomer` / `saveNewCustomer`, Type starts on the tab you're on):
+saves a `customer_contacts` row (`supabase/customer-contacts.sql`) that is its own customer until a job with the same customer key joins it
+(`buildCustomers` merges them; Edit contact info updates the row too; its address shows under Properties).
+customer-types.sql, expenses.sql, customer-sites.sql and customer-contacts.sql all redefine `_sm_admin_table`: keep the four lists the same. Each invoice shows Stripe's number with View and PDF links
 (`invoice_number` / `invoice_pdf`, `supabase/invoice-number.sql`). Unpaid 14+ days after sending = Overdue (`OVERDUE_DAYS`).
 Expenses tile (`#expenses`, `supabase/expenses.sql`): private `expenses` table (amount, `spent_on`, `category` from
 `EXP_CATS`: travel, supplies, tools, vehicle, insurance, software, marketing, other; `fees` is kept for Stripe processing fees,
