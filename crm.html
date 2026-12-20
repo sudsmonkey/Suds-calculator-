@@ -192,6 +192,8 @@
   .year-bar button { background: var(--light); border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 18px; font-weight: 900; color: var(--ink); cursor: pointer; }
   .year-bar span { font-size: 20px; font-weight: 900; color: var(--dark); min-width: 60px; text-align: center; }
   .add-exp { display: block; width: 100%; margin: 4px 0 16px; padding: 14px; font-size: 16px; }
+  .row.cat-on { background: var(--light); }
+  .row.cat-item { padding-left: 28px; background: var(--light); }
   .cat-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 14px; cursor: pointer; }
   .cat-row:first-child { border-top: none; }
   .cat-row.on { background: var(--light); }
@@ -277,8 +279,6 @@
     <button class="btn add-exp" onclick="openExpense()">+ Add expense</button>
     <div class="section-label" id="expListLabel">Latest</div>
     <div class="list" id="expList"><div class="empty">Loading…</div></div>
-    <div class="section-label">By category</div>
-    <div class="cats" id="expCats"></div>
   </div>
 
   <!-- Schedule -->
@@ -1307,7 +1307,7 @@
     document.getElementById('expYear').textContent = expYear;
     const list = document.getElementById('expList');
     if (expenses === null) {
-      document.getElementById('expStats').innerHTML = document.getElementById('expCats').innerHTML = '';
+      document.getElementById('expStats').innerHTML = '';
       list.innerHTML = '<div class="empty">Expenses aren\'t set up yet. Run the expenses SQL from the deploy page, then tap ↻.</div>';
       return;
     }
@@ -1325,17 +1325,22 @@
         <div class="row-right"><div class="amount">${money(Number(x.amount))}</div></div></div>`;
     const sorted = mine.slice().sort(newest);
     document.getElementById('expListLabel').textContent = 'Latest';
-    list.innerHTML = sorted.length ? sorted.slice(0, 3).map(expRow).join('') : '<div class="empty">No expenses yet. Tap + Add expense.</div>';
     const byCat = {}, countCat = {};
     mine.forEach(x => { byCat[x.category] = (byCat[x.category] || 0) + Number(x.amount); countCat[x.category] = (countCat[x.category] || 0) + 1; });
-    const cats = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a]);
-    const top = cats.length ? byCat[cats[0]] : 0;
-    document.getElementById('expCats').innerHTML = cats.length ? cats.map(k => `
-      <div class="cat-row${expCat === k ? ' on' : ''}" onclick="expPickCat('${k}')">
-        <div style="flex:1"><b>${esc(catName(k))}</b> <span class="row-sub">· ${countCat[k]}</span><div class="cat-bar"><i style="width:${Math.round(byCat[k] / top * 100)}%"></i></div></div>
-        <b>${money(byCat[k])}</b> <span style="color:var(--mid);margin-left:6px">${expCat === k ? '▾' : '›'}</span></div>
-      ${expCat === k ? `<div class="list" style="margin:0 0 10px">${sorted.filter(x => x.category === k).map(expRow).join('')}</div>` : ''}`).join('')
-      : '<div class="cat-row" style="cursor:default;color:var(--mid)">Nothing spent in ' + expYear + ' yet.</div>';
+    // One list (Levi, Dec 20): the latest 3 expenses, then every category in the
+    // same row format, Other always last. Tapping a category opens its expenses under it.
+    const keys = EXP_CATS.map(c => c[0]).filter(k => k !== 'other');
+    Object.keys(byCat).forEach(k => { if (!keys.includes(k) && k !== 'other') keys.push(k); });
+    keys.push('other');
+    const catRow = k => { const n = countCat[k] || 0, open = n && expCat === k; return `
+      <div class="row${open ? ' cat-on' : ''}"${n ? ` onclick="expPickCat('${k}')"` : ' style="cursor:default"'}>
+        <div class="row-main"><div class="row-title">${esc(catName(k))}</div>
+          <div class="row-sub">${n ? n + ' expense' + (n === 1 ? '' : 's') : 'None yet'}</div></div>
+        <div class="row-right"><div class="amount"${n ? '' : ' style="color:var(--mid)"'}>${money(byCat[k] || 0)}</div></div>
+        <span style="color:var(--mid);visibility:${n ? 'visible' : 'hidden'}">${open ? '▾' : '›'}</span></div>
+      ${open ? sorted.filter(x => x.category === k).map(expRow).join('').replace(/class="row"/g, 'class="row cat-item"') : ''}`; };
+    list.innerHTML = (sorted.length ? sorted.slice(0, 3).map(expRow).join('') : '<div class="empty">No expenses yet. Tap + Add expense.</div>')
+      + keys.map(catRow).join('');
   }
 
   function openExpense(id) {

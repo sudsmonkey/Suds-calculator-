@@ -134,7 +134,7 @@ Expenses tile (`#expenses`, `supabase/expenses.sql`): private `expenses` table (
 `EXP_CATS`: travel, supplies, tools, vehicle, insurance, software, marketing, other; `fees` is kept for Stripe processing fees,
 not built yet), reached with the admin key through admin_rows & co. (expenses.sql adds it to `_sm_admin_table`'s list) and
 receipt photos shrunk to a JPEG in `expense_receipts` (`admin_expense_receipt_set` / `admin_expense_receipt`). Year view:
-Income (jobs paid that year), Expenses, Kept, then the Latest 3 expenses, then one row per category (total, count); tapping a category
+Income (jobs paid that year), Expenses, Kept, then one list: the Latest 3 expenses, then every category as a row in the same format (total, count; Other always last); tapping a category
 opens its expenses under it (`expCat`).
 Not linked from any public page; `noindex`. Tile icons are `icons/*.svg`, drawn by `scripts/icons.py`
 (after the ChatGPT set Levi picked: 48px grid, thin #A6382E outline `W`, small coral/mint accents); edit the script and re-run it,
