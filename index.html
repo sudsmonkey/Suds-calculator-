@@ -868,7 +868,7 @@ body.game-open .barrel-pin { position: static; }
 }
 .testi-name { font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 900; color: var(--dark); }
 /* Start-your-quote card: sits in the reviews stack in place of a third review. */
-.start-zone { padding: 10px 0 36px; }
+.start-zone { padding: 10px 0 36px; position: relative; z-index: 41; background: var(--cream); }
 @media (min-width: 900px) { .start-zone { padding-top: 14px; } }
 .start-card { border: 1.5px solid #F0A9A5; box-shadow: 0 2px 14px rgba(245,110,100,0.10); }
 .start-title { font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 900; color: var(--dark); line-height: 1.2; }
@@ -1343,7 +1343,7 @@ body.game-open .barrel-pin { position: static; }
     </div>
 
 
-    <!-- Packages pin over the reviews below, releasing at Commercial. -->
+    <!-- Packages pin over the reviews below; "Let's get your price" then slides over them. -->
     <div class="pkg-zone">
     <div style="padding: 16px 20px 0;">
       <div class="section-tag">Our Packages</div>
@@ -1392,10 +1392,10 @@ body.game-open .barrel-pin { position: static; }
       <!-- Google Business Profile's "Get more reviews" link (also the thank-you email's Leave a review). -->
       <div class="review-cta"><a href="https://g.page/r/CfzTM0fSodQqEAE/review" target="_blank" rel="noopener">Leave us a Google review</a></div>
     </div>
-    </div><!-- /.pkg-zone -->
-
-    <!-- Outside .pkg-zone so the package pin ends here: this card pushes the
-         mini cards up and off instead of sliding underneath them. -->
+    <!-- Last thing inside .pkg-zone (Levi, Dec 20): the mini cards stay pinned
+         and this card slides up over them (z-index above .pkg-pin, opaque).
+         It's taller than the pin, so by the time the zone ends and the pin
+         lets go, the cards are fully covered. -->
     <div class="start-zone">
       <div class="testi-grid">
         <!-- Start-your-quote card (Dec 2026): the calculator's first question,
@@ -1414,6 +1414,8 @@ body.game-open .barrel-pin { position: static; }
         </div>
       </div>
     </div>
+
+    </div><!-- /.pkg-zone -->
 
     <!-- Wrapping div, desktop-only layout hook: pairs the pitch with its own
          CTA+gallery side by side at >=1024px (.glass-pair-photo). Doesn't
