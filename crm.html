@@ -275,10 +275,10 @@
     <div class="year-bar"><button onclick="expYearMove(-1)" aria-label="Last year">‹</button><span id="expYear"></span><button onclick="expYearMove(1)" aria-label="Next year">›</button></div>
     <div class="stats" id="expStats"></div>
     <button class="btn add-exp" onclick="openExpense()">+ Add expense</button>
+    <div class="section-label" id="expListLabel">Latest</div>
+    <div class="list" id="expList"><div class="empty">Loading…</div></div>
     <div class="section-label">By category</div>
     <div class="cats" id="expCats"></div>
-    <div class="section-label" id="expListLabel">Expenses</div>
-    <div class="list" id="expList"><div class="empty">Loading…</div></div>
   </div>
 
   <!-- Schedule -->
@@ -1316,24 +1316,26 @@
       <div class="stat"><div class="stat-label">Income</div><div class="stat-value">${money(income)}</div><div class="stat-sub">paid jobs</div></div>
       <div class="stat"><div class="stat-label">Expenses</div><div class="stat-value">${money(spent)}</div><div class="stat-sub">${mine.length} item${mine.length === 1 ? '' : 's'}</div></div>
       <div class="stat"><div class="stat-label">Kept</div><div class="stat-value" style="color:${kept < 0 ? 'var(--orange)' : 'var(--dark-mint)'}">${kept < 0 ? '−' : ''}${money(Math.abs(kept))}</div><div class="stat-sub">before taxes</div></div>`;
-    const byCat = {};
-    mine.forEach(x => { byCat[x.category] = (byCat[x.category] || 0) + Number(x.amount); });
+    // Latest 3 at the top, then one row per category (Levi, Dec 20); tapping a category opens its expenses under it.
+    const newest = (a, b) => String(b.spent_on).localeCompare(String(a.spent_on)) || String(b.created_at).localeCompare(String(a.created_at));
+    const expRow = x => `
+      <div class="row" onclick="openExpense('${esc(x.id)}')">
+        <div class="row-main"><div class="row-title">${esc(x.note || catName(x.category))}${x.has_receipt ? ' 📎' : ''}</div>
+          <div class="row-sub">${esc(shortDate(String(x.spent_on)))} · ${esc(catName(x.category))}</div></div>
+        <div class="row-right"><div class="amount">${money(Number(x.amount))}</div></div></div>`;
+    const sorted = mine.slice().sort(newest);
+    document.getElementById('expListLabel').textContent = 'Latest';
+    list.innerHTML = sorted.length ? sorted.slice(0, 3).map(expRow).join('') : '<div class="empty">No expenses yet. Tap + Add expense.</div>';
+    const byCat = {}, countCat = {};
+    mine.forEach(x => { byCat[x.category] = (byCat[x.category] || 0) + Number(x.amount); countCat[x.category] = (countCat[x.category] || 0) + 1; });
     const cats = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a]);
     const top = cats.length ? byCat[cats[0]] : 0;
     document.getElementById('expCats').innerHTML = cats.length ? cats.map(k => `
       <div class="cat-row${expCat === k ? ' on' : ''}" onclick="expPickCat('${k}')">
-        <div style="flex:1"><b>${esc(catName(k))}</b><div class="cat-bar"><i style="width:${Math.round(byCat[k] / top * 100)}%"></i></div></div>
-        <b>${money(byCat[k])}</b></div>`).join('')
+        <div style="flex:1"><b>${esc(catName(k))}</b> <span class="row-sub">· ${countCat[k]}</span><div class="cat-bar"><i style="width:${Math.round(byCat[k] / top * 100)}%"></i></div></div>
+        <b>${money(byCat[k])}</b> <span style="color:var(--mid);margin-left:6px">${expCat === k ? '▾' : '›'}</span></div>
+      ${expCat === k ? `<div class="list" style="margin:0 0 10px">${sorted.filter(x => x.category === k).map(expRow).join('')}</div>` : ''}`).join('')
       : '<div class="cat-row" style="cursor:default;color:var(--mid)">Nothing spent in ' + expYear + ' yet.</div>';
-    const shown = mine.filter(x => !expCat || x.category === expCat)
-      .sort((a, b) => String(b.spent_on).localeCompare(String(a.spent_on)) || String(b.created_at).localeCompare(String(a.created_at)));
-    document.getElementById('expListLabel').textContent = expCat ? catName(expCat) + ' · tap the category again for all' : 'Expenses';
-    list.innerHTML = shown.length ? shown.map(x => `
-      <div class="row" onclick="openExpense('${esc(x.id)}')">
-        <div class="row-main"><div class="row-title">${esc(x.note || catName(x.category))}${x.has_receipt ? ' 📎' : ''}</div>
-          <div class="row-sub">${esc(shortDate(String(x.spent_on)))} · ${esc(catName(x.category))}</div></div>
-        <div class="row-right"><div class="amount">${money(Number(x.amount))}</div></div></div>`).join('')
-      : '<div class="empty">No expenses yet. Tap + Add expense.</div>';
   }
 
   function openExpense(id) {
