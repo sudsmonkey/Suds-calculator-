@@ -768,6 +768,18 @@
   .lead-cancel { display: block; width: 100%; margin-top: 8px; padding: 10px; border: none; background: none; color: #7C7268; font: 700 14px 'Nunito', sans-serif; cursor: pointer; }
   .lead-done { text-align: center; padding: 18px 4px 6px; }
   .lead-done .lead-check { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: #9ED9C0; color: #1f4d3b; font-size: 28px; display: flex; align-items: center; justify-content: center; }
+
+  /* Price check: a small coral bubble by the price opens Seems low / fair / high, each with a short reply. */
+  .pulse-ico { position: absolute; margin-left: 5px; top: 4px; width: 16px; height: 16px; border-radius: 50%; border: 0; padding: 0; background: var(--orange); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(166,56,46,0.3); }
+  .pulse-ico.on { background: var(--dark); }
+  .pulse { text-align: center; max-height: 0; overflow: hidden; opacity: 0; transition: max-height 0.25s, opacity 0.25s, margin 0.25s; }
+  .pulse.open { max-height: 90px; opacity: 1; margin: -4px auto 18px; }
+  .pulse-btns { display: flex; gap: 6px; justify-content: center; }
+  .pulse-btns button { font: 800 12.5px 'Nunito', sans-serif; color: var(--dark); background: #fff; border: 1.5px solid var(--border); border-radius: 999px; padding: 6px 12px; cursor: pointer; transition: all 0.15s; }
+  .pulse-btns button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .pulse-btns button.dim { opacity: 0.45; }
+  .pulse-reply { font: 900 14px 'Nunito', sans-serif; color: #2A7A5A; max-height: 0; overflow: hidden; opacity: 0; transition: all 0.25s; }
+  .pulse.done .pulse-reply { max-height: 30px; opacity: 1; margin-top: 9px; }
 </style>
 <script>
   // Funnel tracking (see FUNNEL.md). One row per step in Supabase
@@ -1145,8 +1157,16 @@
     </div>
     <div class="pkg-body">
       <div class="pkg-name">Light Lemur</div>
-      <div class="pkg-amount" id="amount-lemur"><span class="dollar">$</span><span id="lemurPrice">120</span></div>
+      <div class="pkg-amount" id="amount-lemur"><span class="dollar">$</span><span id="lemurPrice">120</span><button type="button" class="pulse-ico" aria-label="Tell us about this price"><svg viewBox="0 0 24 24" width="9" height="9" aria-hidden="true"><path fill="#fff" d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4.5 3.5V16H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg></button></div>
       <div class="member-price"><span class="lock">🔒</span>Member price: <span class="member-amt">$<span id="lemurMemberPrice">96</span></span> — unlocks after your first service</div>
+      <div class="pulse">
+        <div class="pulse-btns">
+          <button type="button" data-v="low">Seems low</button>
+          <button type="button" data-v="fair">Seems fair</button>
+          <button type="button" data-v="high">Seems high</button>
+        </div>
+        <div class="pulse-reply" aria-live="polite"></div>
+      </div>
       <ul class="pkg-features">
         <li>A clean swing through the outside</li>
         <li>Exterior glass only</li>
@@ -1167,8 +1187,16 @@
     </div>
     <div class="pkg-body">
       <div class="pkg-name">Gorilla Grande</div>
-      <div class="pkg-amount" id="amount-gorilla"><span class="dollar">$</span><span id="gorillaPrice">150</span></div>
+      <div class="pkg-amount" id="amount-gorilla"><span class="dollar">$</span><span id="gorillaPrice">150</span><button type="button" class="pulse-ico" aria-label="Tell us about this price"><svg viewBox="0 0 24 24" width="9" height="9" aria-hidden="true"><path fill="#fff" d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4.5 3.5V16H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg></button></div>
       <div class="member-price"><span class="lock">🔒</span>Member price: <span class="member-amt">$<span id="gorillaMemberPrice">120</span></span> — unlocks after your first service</div>
+      <div class="pulse">
+        <div class="pulse-btns">
+          <button type="button" data-v="low">Seems low</button>
+          <button type="button" data-v="fair">Seems fair</button>
+          <button type="button" data-v="high">Seems high</button>
+        </div>
+        <div class="pulse-reply" aria-live="polite"></div>
+      </div>
       <ul class="pkg-features">
         <li>Strength meets sparkle</li>
         <li>Interior &amp; exterior glass</li>
@@ -1189,8 +1217,16 @@
     </div>
     <div class="pkg-body">
       <div class="pkg-name">Silverback Supreme</div>
-      <div class="pkg-amount" id="amount-silver"><span class="dollar">$</span><span id="silverPrice">210</span></div>
+      <div class="pkg-amount" id="amount-silver"><span class="dollar">$</span><span id="silverPrice">210</span><button type="button" class="pulse-ico" aria-label="Tell us about this price"><svg viewBox="0 0 24 24" width="9" height="9" aria-hidden="true"><path fill="#fff" d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4.5 3.5V16H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg></button></div>
       <div class="member-price"><span class="lock">🔒</span>Member price: <span class="member-amt">$<span id="silverMemberPrice">168</span></span> — unlocks after your first service</div>
+      <div class="pulse">
+        <div class="pulse-btns">
+          <button type="button" data-v="low">Seems low</button>
+          <button type="button" data-v="fair">Seems fair</button>
+          <button type="button" data-v="high">Seems high</button>
+        </div>
+        <div class="pulse-reply" aria-live="polite"></div>
+      </div>
       <ul class="pkg-features">
         <li>The alpha clean. Period.</li>
         <li>Interior &amp; exterior glass</li>
@@ -2483,6 +2519,22 @@ let currentPkg = null;
       if (t && t.type === 'tel' && !t.getAttribute('inputmode')) t.setAttribute('inputmode', 'tel');
     });
   })();
+</script>
+<script>
+// Price check bubbles on the package cards (see .pulse-ico in the styles).
+(function(){
+  const R = { low: "Well, we'll still take it.", fair: "We think so too.", high: "We'll make sure it's worth it." };
+  document.querySelectorAll('.pkg').forEach(c => {
+    const i = c.querySelector('.pulse-ico'), p = c.querySelector('.pulse');
+    if (!i || !p) return;
+    i.addEventListener('click', () => { p.classList.toggle('open'); i.classList.toggle('on'); });
+    p.querySelectorAll('.pulse-btns button').forEach(b => b.addEventListener('click', () => {
+      p.querySelectorAll('.pulse-btns button').forEach(x => { x.classList.toggle('on', x === b); x.classList.toggle('dim', x !== b); });
+      p.querySelector('.pulse-reply').textContent = R[b.dataset.v];
+      p.classList.add('done');
+    }));
+  });
+})();
 </script>
 </body>
 </html>
