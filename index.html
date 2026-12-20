@@ -432,14 +432,28 @@ body.game-pinned .footer { position: relative; z-index: 60; }
    than JS-toggled positioning so the browser enforces it on the compositor —
    a scroll handler always lags a fast flick, and any lag shows as a gap
    between the header and the hero. */
-.hero-zone {
+.hero-pin-wrap {
   padding-top: var(--navH, 76px);
 }
-.hero {
-  background: var(--dark);
+/* The photo layer: same box as .hero, pulled back up under it (negative
+   margin) so it takes no room of its own. Sticky inside .hero-pin-wrap, so on
+   a phone it outlasts the words and stays put until .after-hero covers it. */
+.hero-photo {
   position: sticky;
   top: var(--navH, 76px);
   z-index: 100;
+  height: 216px;
+  margin-bottom: -216px;
+  overflow: hidden;
+  background: var(--dark);
+  -webkit-transform: translate3d(0,0,0); transform: translate3d(0,0,0);
+}
+.after-hero { position: relative; z-index: 102; background: var(--cream); }
+.hero {
+  background: transparent;
+  position: sticky;
+  top: var(--navH, 76px);
+  z-index: 101;
   height: 216px;
   padding: 32px 20px 24px;
   text-align: center;
@@ -454,6 +468,7 @@ body.game-pinned .footer { position: relative; z-index: 60; }
    the photos were actually shot at. */
 @media (min-width: 900px) {
   .hero { height: 420px; display: flex; flex-direction: column; justify-content: center; }
+  .hero-photo { height: 420px; margin-bottom: -420px; }
   .truck-band { height: 380px; }
   /* The sticky pin-and-fold choreography (hero pins while the next section
      slides under it, Our Barrel hands off to the truck photo, packages/
@@ -464,6 +479,7 @@ body.game-pinned .footer { position: relative; z-index: 60; }
      empty space or (per the calendar.html zoom bug) subtle layout bugs.
      Letting everything scroll by normally instead. */
   .hero { position: relative; top: auto; }
+  .hero-photo { position: relative; top: auto; }
 }
 .hero-slide {
   position: absolute; inset: 0;
@@ -1114,6 +1130,7 @@ body.game-open .barrel-pin { position: static; }
   .truck-band-photo { background-position: center 70%; }
   .hero-slide:nth-of-type(4) { background-position: center 80%; }   /* the truck slide */
   .hero { height: 540px; }
+  .hero-photo { height: 540px; margin-bottom: -540px; -webkit-transform: none; transform: none; }
   /* Laptop (Levi kept it, Dec 18): pin just the picture. The photo stays still in
      the window while the hero's words and the rest of the page scroll normally,
      so nothing is covered. background-attachment: fixed needs no transform on
@@ -1219,14 +1236,20 @@ body.game-open .barrel-pin { position: static; }
 </header>
 
 <div id="grayscale-reveal">
-<!-- Hero — sticks until the end of .hero-zone (the divider before Residential) -->
-<div class="hero-zone">
-<section class="hero">
+<!-- Hero. The photo (.hero-photo) and the words (.hero) are separate layers
+     (Levi, Dec 20): on a phone the words pin until the end of .hero-zone (the
+     divider before Residential) and then scroll up with it, while the photo
+     stays pinned until Residential slides up over it (.after-hero). -->
+<div class="hero-pin-wrap">
+<div class="hero-photo" aria-hidden="true">
   <div class="hero-slide active" style="background-image:url('img-hero.jpg');background-image:image-set(url('img-hero.webp') type('image/webp'), url('img-hero.jpg') type('image/jpeg'))"></div>
   <div class="hero-slide" style="background-image:url('img-wash.jpg');background-image:image-set(url('img-wash.webp') type('image/webp'), url('img-wash.jpg') type('image/jpeg'))"></div>
   <div class="hero-slide" style="background-image:url('img-highrise.jpg');background-image:image-set(url('img-highrise.webp') type('image/webp'), url('img-highrise.jpg') type('image/jpeg'))"></div>
   <div class="hero-slide" style="background-image:url('web/img-truck.jpg');background-image:image-set(url('web/img-truck.webp') type('image/webp'), url('web/img-truck.jpg') type('image/jpeg'))"></div>
   <div class="hero-overlay"></div>
+</div>
+<div class="hero-zone">
+<section class="hero">
   <div class="hero-eyebrow">Oklahoma City</div>
   <h1>When Service<br>Evolves</h1>
   <div class="path-grid">
@@ -1276,7 +1299,8 @@ body.game-open .barrel-pin { position: static; }
 <div class="divider"></div>
 </div><!-- /.hero-zone -->
 
-<!-- Services -->
+<!-- Services (cream, above the pinned hero photo, so it covers it) -->
+<div class="after-hero">
 <div class="wrap">
   <div class="section">
     <div class="glass-section">
@@ -1496,6 +1520,8 @@ body.game-open .barrel-pin { position: static; }
     </div><!-- /.plan-zone -->
   </div>
 </div>
+</div><!-- /.after-hero -->
+</div><!-- /.hero-pin-wrap -->
 
 <!-- Our Barrel, pinned under the header a beat before the truck band takes
      over. Needs its own zone (see .barrel-zone) so the pin actually releases
