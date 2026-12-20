@@ -192,6 +192,7 @@
   .year-bar button { background: var(--light); border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 18px; font-weight: 900; color: var(--ink); cursor: pointer; }
   .year-bar span { font-size: 20px; font-weight: 900; color: var(--dark); min-width: 60px; text-align: center; }
   .add-exp { display: block; width: 100%; margin: 4px 0 16px; padding: 14px; font-size: 16px; }
+  .row.cat .row-title { color: var(--mid); }   /* category names in grey (Levi, Dec 20) */
   .row.cat-on { background: var(--light); }
   .row.cat-item { padding-left: 28px; background: var(--light); }
   .cat-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 14px; cursor: pointer; }
@@ -1337,7 +1338,7 @@
     Object.keys(byCat).forEach(k => { if (!keys.includes(k) && k !== 'other') keys.push(k); });
     keys.push('other');
     const catRow = k => { const n = countCat[k] || 0, open = n && expCat === k; return `
-      <div class="row${open ? ' cat-on' : ''}"${n ? ` onclick="expPickCat('${k}')"` : ' style="cursor:default"'}>
+      <div class="row cat${open ? ' cat-on' : ''}"${n ? ` onclick="expPickCat('${k}')"` : ' style="cursor:default"'}>
         <div class="row-main"><div class="row-title">${esc(catName(k))}</div>
           <div class="row-sub">${n ? n + ' expense' + (n === 1 ? '' : 's') : 'None yet'}</div></div>
         <div class="row-right"><div class="amount"${n ? '' : ' style="color:var(--mid)"'}>${money(byCat[k] || 0)}</div></div>
