@@ -76,8 +76,8 @@ footer.
    `admin.html` is deliberately absent from both — it isn't linked from
    anywhere, and naming it in a `Disallow` line would just advertise the URL
    in a file anyone can read; it carries `noindex, nofollow` in its own `<head>`
-   instead (Dec 20), like crm, portal and respond. `game.html` is left off the sitemap too — a
-   marketing toy, not something worth indexing for search intent.
+   instead (Dec 20), like crm, portal and respond. `game.html` is on the sitemap too (Levi, Dec 20;
+   it was left off before as a marketing toy).
 
 ## Outside the repo
 
