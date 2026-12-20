@@ -70,17 +70,18 @@
   .hd-brand-sub { display: block; font-family: 'Nunito', sans-serif; font-style: normal; font-weight: 900; font-size: 8px; letter-spacing: 0.22em; margin-top: 3px; /* letter-spacing adds a trailing gap after the last letter (1.76px here vs 0.68px on the line above), so centred boxes leave the visible ink 1.5px left. Nudge it back onto the wordmark's optical centre. */ position: relative; left: 1.5px; }
   .hd-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
   .hd-logo-img { display: flex; align-items: center; }
-  .hd-logo-img img { width: 62px; height: 62px; object-fit: contain; }
+  .hd-logo-img img { width: 56px; height: 56px; object-fit: contain; }
   .hd-logo-img.masked {
-    width: 62px; height: 62px;
+    width: 56px; height: 56px;
     background-color: var(--orange);
     /* logo.png is 1206x975 with the monkey face at x284-897, y96-634 and the
-       wordmark below it. Crop the mask to the face only: scale 62/614, so the
-       full image lands at 121.8x98.5 and the face fills the 62px box. */
+       wordmark below it. Crop the mask to the face only: scale 56/614, so the
+       full image lands at 110x89 and the face fills the 56px box
+       (62px until Dec 20; Levi had it shrunk a touch). */
     -webkit-mask-image: url('logo.png'); mask-image: url('logo.png');
     -webkit-mask-repeat: no-repeat;     mask-repeat: no-repeat;
-    -webkit-mask-size: 121.8px 98.5px;  mask-size: 121.8px 98.5px;
-    -webkit-mask-position: -28.7px -5.9px; mask-position: -28.7px -5.9px;
+    -webkit-mask-size: 110px 89px;  mask-size: 110px 89px;
+    -webkit-mask-position: -25.9px -5.3px; mask-position: -25.9px -5.3px;
   }
   .hd-logo-img.masked img { visibility: hidden; }
   .weather-badge {
