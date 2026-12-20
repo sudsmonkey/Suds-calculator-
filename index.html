@@ -449,6 +449,14 @@ body.game-pinned .footer { position: relative; z-index: 60; }
   -webkit-transform: translate3d(0,0,0); transform: translate3d(0,0,0);
 }
 .after-hero { position: relative; z-index: 102; background: var(--cream); }
+/* The photo's negative margin lets sticky carry it 216px past the end of
+   .hero-pin-wrap, where it showed over Our Barrel. Ending the wrap's content
+   216px early (and giving the room back as margin) stops it exactly at the
+   bottom of .after-hero, which covers it. Phone only: laptop doesn't pin it. */
+@media (max-width: 899px) {
+  .after-hero { margin-bottom: -216px; }
+  .hero-pin-wrap { margin-bottom: 216px; display: flow-root; }   /* flow-root: stop the two margins collapsing into each other */
+}
 .hero {
   background: transparent;
   position: sticky;
