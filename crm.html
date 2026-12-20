@@ -237,7 +237,7 @@
       </div>
     </div>
     <div class="top-actions">
-      <button class="icon-btn" onclick="location.reload()" title="Refresh" aria-label="Refresh">↻</button>
+      <button class="icon-btn" onclick="hardRefresh()" title="Refresh" aria-label="Refresh">↻</button>
       <button class="icon-btn" id="darkToggle" onclick="toggleDark()" title="Dark mode" aria-label="Toggle dark mode">🌙</button>
     </div>
   </div>
@@ -502,6 +502,10 @@
   const digits = s => String(s || '').replace(/\D/g, '');
   // (405) 555-1234 for any 10-digit US number, however it was saved.
   const prettyPhone = p => { const d = digits(p).replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : p; };
+
+  // ↻ loads the newest version of this page, not a copy the phone kept: a new
+  // ?v= each time means nothing cached can answer. The key stays saved.
+  function hardRefresh() { location.replace(location.pathname + '?v=' + Date.now() + location.hash); }
 
   // ── Sign-in (same key and check as admin.html) ──
   async function keyWorks(key) {
