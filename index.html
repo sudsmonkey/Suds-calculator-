@@ -1047,8 +1047,8 @@ body.game-open .barrel-pin { position: static; }
      own internal grid rather than needing a wrapper. Matched only by
      :has(.glass-scroll) so this doesn't touch Commercial/One Time
      Cleans/Regular Maintenance, whose .glass-section has no gallery. */
-  /* Dec 20 (Levi): the photo strip runs the full width of the screen under
-     the text, so a laptop shows six or more photos instead of three. Name
+  /* Dec 20 (Levi): the photo strip runs under the text, five photos wide and
+     centred (a bit past the text margins), instead of three in a half column. Name
      on the left, pitch on the right, strip edge to edge below. */
   .glass-section:has(.glass-scroll) {
     display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; align-items: center;
@@ -1057,7 +1057,8 @@ body.game-open .barrel-pin { position: static; }
   .glass-section:has(.glass-scroll) .glass-body { grid-column: 2; grid-row: 1; margin-bottom: 0; }
   .glass-section:has(.glass-scroll) .glass-scroll {
     grid-column: 1 / -1; grid-row: 2; min-width: 0;
-    width: 100vw; margin: 32px 0 0 calc(50% - 50vw);
+    --strip: min(1140px, 100vw);   /* five photos (5 × 230 − 10), centred */
+    width: var(--strip); margin: 32px 0 0 calc(50% - var(--strip) / 2);
   }
   /* 100vw counts a desktop scrollbar too; clip that sliver so the page never scrolls sideways. */
   html { overflow-x: clip; }
