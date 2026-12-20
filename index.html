@@ -1074,6 +1074,8 @@ body.game-open .barrel-pin { position: static; }
      entire page horizontally. */
   .glass-pair-photo > * { min-width: 0; }
   .glass-pair-photo .glass-scroll { margin: 0; }
+  /* Smaller commercial tiles so three fit in the column (Levi, Dec 20). */
+  .glass-pair-photo .glass-photo { flex-basis: 148px; height: 118px; }
   /* Reviews in one row across both columns (Levi, Dec 18): Saucee under the
      Commercial text, Renee under the CTA + photos, so the text column has no
      empty box under it. .comm-zone steps out of the grid (display: contents)
@@ -1953,7 +1955,7 @@ document.addEventListener('click', function(e){
   startHero();
 
   // ── Photo strip setup (shared logic for res + commercial) ─
-  const setWidth = 2070; // 9 items × (220 + 10)px
+  // Each strip measures its own tiles (commercial's are smaller on a laptop), see setupStrip.
   let activeStrip = null;
   const visibleStrips = new Set();
   const stripRatios = new Map(); // ctrl → latest intersectionRatio
@@ -2040,6 +2042,17 @@ document.addEventListener('click', function(e){
   function setupStrip(el){
     const track = el.querySelector('.glass-track');
     if(!track) return;
+
+    // One set = a third of the tiles (the track holds 3 copies). Tile size
+    // comes from the CSS, so measure it, and again if the window is resized.
+    let step = 230, setWidth = 2070;
+    function measure(){
+      const t = track.children[0]; if(!t) return;
+      const w = t.getBoundingClientRect().width + (parseFloat(getComputedStyle(t).marginRight) || 0);
+      if(w > 0){ step = w; setWidth = w * track.children.length / 3; }
+    }
+    measure();
+    window.addEventListener('resize', function(){ const r = xPos / setWidth; measure(); xPos = r * setWidth; clamp(); render(); });
 
     let xPos = setWidth;
     let autoOn = false, dir = 1, startX = 0, startY = 0, lastTouchX = 0;
@@ -2166,7 +2179,7 @@ document.addEventListener('click', function(e){
       function activateSlot(){
         var idx = Array.from(track.children).indexOf(slot);
         if(idx < 0) return;
-        var target = idx * 230 + 110 - el.offsetWidth / 2;
+        var target = idx * step + (step - 10) / 2 - el.offsetWidth / 2;
         while(target >= setWidth * 2) target -= setWidth;
         while(target < setWidth * 0.5) target += setWidth;
         inertia = 0;
