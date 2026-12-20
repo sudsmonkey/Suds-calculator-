@@ -1426,11 +1426,21 @@
     catch (e) { document.getElementById('expErr').textContent = 'Couldn\'t delete: ' + e.message; btn.disabled = false; }
   }
 
-  // Already signed in (here or on admin): check the saved key still works.
-  (async () => {
+  // Already signed in (here or on admin): open straight away, like admin.html,
+  // and check the saved key quietly. Only a key the server says is wrong
+  // signs you out; a slow or failed check leaves you in.
+  (() => {
     const k = adminKey();
     if (!k) return;
-    try { if (await keyWorks(k)) showApp(); } catch (e) { showApp(); }
+    showApp();
+    keyWorks(k).then(ok => {
+      if (ok) return;
+      try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('loginGate').classList.remove('hidden');
+      const err = document.getElementById('loginError');
+      err.textContent = 'Your saved admin key has changed. Enter the current one.'; err.classList.add('visible');
+    }).catch(() => {});
   })();
 </script>
 </body>
