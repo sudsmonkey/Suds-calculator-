@@ -60,7 +60,9 @@ run one job through, then repeat steps 1, 4 and 5 with live keys.
 4. **stripe-webhook.** Same thing, named `stripe-webhook`, code from
    `supabase/functions/stripe-webhook/index.ts`, **Verify JWT off**.
    Then in Stripe → Developers → Webhooks → Add endpoint:
-   URL `https://ykjkcegpwiqhpfcgkwro.supabase.co/functions/v1/stripe-webhook`,
+   URL: the function's own address from its page in Supabase (copy button). The live one is
+   `https://ykjkcegpwiqhpfcgkwro.supabase.co/functions/v1/rapid-function`: the dashboard
+   name is stripe-webhook but the address kept the random name (Stripe 404ed Dec 17-21),
    event `invoice.paid`. Open the endpoint and copy its **Signing secret**
    (`whsec_...`).
 5. **Secrets.** Supabase → Edge Functions → Secrets: set

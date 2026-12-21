@@ -5,7 +5,9 @@
 // admin.html's card shows "Paid ✓".
 //
 // Stripe Dashboard → Developers → Webhooks → Add endpoint:
-//   URL:    https://ykjkcegpwiqhpfcgkwro.supabase.co/functions/v1/stripe-webhook
+//   URL:    https://ykjkcegpwiqhpfcgkwro.supabase.co/functions/v1/rapid-function
+//           (the live function is named stripe-webhook in the dashboard, but its
+//           address is rapid-function; Stripe 404ed on /stripe-webhook, Dec 17-21)
 //   Events: invoice.paid
 // Then copy that endpoint's "Signing secret" (whsec_...) into the
 // STRIPE_WEBHOOK_SECRET Edge Function secret.
