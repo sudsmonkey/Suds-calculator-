@@ -1,8 +1,15 @@
 # Stripe invoicing
 
-When a pro taps **Mark complete** in the portal, the customer gets a Stripe
+When a pro taps **Mark complete** in the portal, they see "Good job, nice
+work!" with any one-off add-ons to type in (what it was + price, **Save
+add-on**), then tap **Send invoice**, and the customer gets a Stripe
 invoice by email with a payment link (card, Apple Pay, Google Pay, Cash App
-Pay). When they pay, admin's booking card shows **Paid ✓**. Admin can also
+Pay). Since Dec 21 (`supabase/pro-invoice.sql`) nothing is sent on Mark
+complete by itself: that file drops the `sm_auto_invoice` trigger, and
+`portal_send_invoice` calls `send-invoice` the same way it did. One-off
+add-ons live in their own `job_extras` table (never in `bookings.add_ons`);
+`portal_add_extra` raises the total and the pro's pay by their split, and
+`send-invoice` puts each on its own "Add-on: …" line. When they pay, admin's booking card shows **Paid ✓**. Admin can also
 send an invoice by hand (**Send Invoice**) or send it again (**Resend**).
 
 ## The pieces

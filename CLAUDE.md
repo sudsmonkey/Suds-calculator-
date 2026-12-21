@@ -44,8 +44,9 @@ meta) parked until the design passes are done. Read it before touching `<head>`
 on any page, or before re-adding the city-name list that used to sit above the
 footer on `index.html`.
 
-`STRIPE-INVOICING.md` documents Stripe invoicing: when a pro taps Mark complete,
-`supabase/stripe.sql`'s trigger calls the `send-invoice` Edge Function, which bills
+`STRIPE-INVOICING.md` documents Stripe invoicing: after Mark complete the pro sees "Good job, nice work!",
+can add one-off add-ons (`job_extras`, `portal_add_extra`, `supabase/pro-invoice.sql`) and taps Send invoice
+(`portal_send_invoice`; nothing is automatic any more), which calls the `send-invoice` Edge Function, which bills
 `bookings.total` and saves the invoice on the booking; `stripe-webhook` sets `paid_at`
 (admin shows Paid ✓). Both functions' code is in `supabase/functions/`. Admin's
 Send/Resend go through the same function with the admin key; admin.html never

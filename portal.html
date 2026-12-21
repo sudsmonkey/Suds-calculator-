@@ -133,6 +133,18 @@
   .job-timer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 14px; border-radius: 14px; background: #F3FBF7; border: 1.5px solid var(--mint); }
   .job-timer span { font-size: 13px; color: var(--mintdeep); }
   .job-timer b { font-family: 'Nunito', sans-serif; font-size: 22px; font-weight: 900; color: var(--mintdeep); font-variant-numeric: tabular-nums; }
+  /* Send-the-invoice card (supabase/pro-invoice.sql) */
+  .inv-card { border-color: var(--mint); }
+  .inv-card .gj { font-size: 20px; font-weight: 900; color: var(--dark); margin-bottom: 2px; }
+  .inv-price { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 4px; font-size: 14px; }
+  .inv-price b { font-size: 17px; color: var(--dark); }
+  .inv-extras, .inv-note { font-size: 13px; margin-top: 6px; }
+  .inv-q { font-weight: 900; margin: 14px 0 6px; }
+  .inv-add { display: flex; gap: 8px; }
+  .inv-add input { flex: 1; min-width: 0; padding: 12px; border: 1.5px solid var(--orangeborder); border-radius: 12px; font: inherit; font-size: 16px; }
+  .inv-add input[data-xamt] { flex: 0 0 90px; }
+  .send-inv-btn { display: block; width: 100%; margin-top: 14px; padding: 15px; border: 0; border-radius: 50px; background: #E78477; color: #fff; font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+  .send-inv-btn:disabled { opacity: .6; }
   .photo-step { display: none; margin-top: 12px; padding: 12px; border: 1.5px dashed var(--mint); border-radius: 14px; background: #F3FBF7; }
   .photo-step.show { display: block; }
   .photo-step p { font-size: 13px; color: var(--mintdeep); margin-bottom: 8px; }
@@ -340,6 +352,10 @@
         <div class="sec">Waiting to hear</div>
         <div id="waitingList"></div>
       </div>
+      <div id="invoiceWrap" hidden>
+        <div class="sec">Send the invoice</div>
+        <div id="invoiceList"></div>
+      </div>
       <div class="sec">Upcoming jobs</div>
       <div id="upcomingList"></div>
       <p class="fine" id="alertsOn" hidden>🔔 Job alerts are on for this phone. <button type="button" class="linkish" id="alertsOff">Turn off</button></p>
@@ -368,6 +384,7 @@
 
   let code = null;
   let jobs = [];
+  let invStates = {};     // offer id -> { state, total, extras, has_email } (supabase/pro-invoice.sql)
   const chosen = {};      // offer id -> option index the pro tapped
   const photos = {};      // offer id -> [File]
 
@@ -573,6 +590,10 @@
   async function load() {
     try {
       jobs = await rpc('portal_jobs') || [];
+      // Finished jobs still waiting for the pro to send the invoice. Until
+      // pro-invoice.sql is run this call fails and nothing extra shows.
+      invStates = {};
+      try { (await rpc('portal_invoice_states') || []).forEach(r => { invStates[r.offer_id] = r; }); } catch (e) {}
       render();
     } catch (e) {
       if (/invalid access code/i.test(e.message)) { store(CODE_KEY, null); location.replace(location.pathname); return; }
@@ -594,6 +615,9 @@
       '<div class="empty">No new offers right now. New jobs show up here.</div>';
     $('waitingWrap').hidden = !waiting.length;
     $('waitingList').innerHTML = waiting.map(waitingCard).join('');
+    const toInvoice = done.filter(j => invStates[j.id] && (invStates[j.id].state === 'none' || invStates[j.id].state === 'sending'));
+    $('invoiceWrap').hidden = !toInvoice.length;
+    $('invoiceList').innerHTML = toInvoice.map(invoiceCard).join('');
     $('upcomingList').innerHTML = upcoming.length ? upcoming.map(upcomingCard).join('') :
       '<div class="empty">Jobs you accept show up here.</div>';
     renderPayouts(done);
@@ -812,6 +836,29 @@
     '</div>';
   }
 
+  // After Mark complete (Levi, Dec 21): "Good job, nice work!", one-off
+  // add-ons (what it was + price, Save add-on, new price shows), then the pro
+  // taps Send invoice. Nothing is sent to the customer until then.
+  function invoiceCard(j) {
+    const s = invStates[j.id] || {};
+    const extras = (s.extras || []).map(x => x.description + ' ' + money(x.amount));
+    const sending = s.state === 'sending';
+    return '<div class="card inv-card" data-id="' + esc(j.id) + '">' +
+      '<div class="gj">Good job, nice work! 🎉</div>' +
+      '<div class="when-sub">' + esc(dayLabel(j.date_iso)) + ' · ' + esc(j.first_name || '') + ' · ' + esc(j.package || '') + '</div>' +
+      '<div class="inv-price"><span>Customer\'s price <b>' + esc(s.total || '') + '</b></span><span>Your pay <b>' + money(j.payout) + '</b></span></div>' +
+      (extras.length ? '<div class="inv-extras"><b>Add-ons:</b> ' + extras.map(esc).join(', ') + '</div>' : '') +
+      (sending ? '<div class="inv-note">Invoice on its way to the customer ✓</div>' :
+        !s.has_email ? '<div class="inv-note">No email on file for this customer. Levi will send this invoice.</div>' :
+        '<div class="inv-q">Any add-ons?</div>' +
+        '<div class="inv-add"><input type="text" maxlength="60" placeholder="What was it? e.g. Sunroom outside" data-xdesc>' +
+          '<input type="text" inputmode="decimal" placeholder="$0" data-xamt></div>' +
+        '<button type="button" class="screen-btn" data-xsave>Save add-on</button>' +
+        '<button type="button" class="send-inv-btn" data-sendinv>Send invoice · ' + esc(s.total || '') + '</button>') +
+      '<div class="err" data-err></div>' +
+    '</div>';
+  }
+
   function renderPayouts(done) {
     const now = Date.now();
     let held = 0, paid = 0;
@@ -961,6 +1008,34 @@
       return;
     }
 
+    if (e.target.closest('[data-xsave]')) {
+      const btn = e.target.closest('[data-xsave]');
+      const desc = card.querySelector('[data-xdesc]').value.trim();
+      const amt = parseFloat(String(card.querySelector('[data-xamt]').value).replace(/[^0-9.]/g, ''));
+      if (!desc) { cardErr(card, 'Say what the add-on was.'); return; }
+      if (!(amt > 0)) { cardErr(card, 'Enter the add-on\'s price.'); return; }
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const r = await rpc('portal_add_extra', { p_offer_id: id, p_desc: desc, p_amount: amt });
+        toast('Add-on saved. New price ' + ((r && r.total) || ''));
+        await load();
+      } catch (err) { btn.disabled = false; btn.textContent = 'Save add-on'; cardErr(card, err.message); }
+      return;
+    }
+
+    if (e.target.closest('[data-sendinv]')) {
+      const btn = e.target.closest('[data-sendinv]');
+      const s = invStates[id] || {}, j = jobs.find(x => x.id === id) || {};
+      if (!confirm('Send the invoice for ' + (s.total || 'this job') + ' to ' + (j.first_name || 'the customer') + '?')) return;
+      btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        await rpc('portal_send_invoice', { p_offer_id: id });
+        toast('Invoice sent');
+        await load();
+      } catch (err) { btn.disabled = false; btn.textContent = 'Send invoice · ' + (s.total || ''); cardErr(card, err.message); }
+      return;
+    }
+
     if (e.target.closest('[data-complete]')) {
       card.querySelector('[data-photostep]').classList.add('show');
       return;
@@ -979,8 +1054,11 @@
         btn.textContent = 'Finishing…';
         await rpc('portal_complete', { p_offer_id: id, p_photo_paths: paths });
         delete photos[id];
-        toast('Job complete. Pay releases in 3 days.');
+        toast('Good job, nice work!');
         await load();
+        // Bring up the Send invoice card for this job.
+        const inv = document.querySelector('.inv-card[data-id="' + CSS.escape(id) + '"]');
+        if (inv) inv.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } catch (err) {
         btn.disabled = false;
         btn.textContent = 'Try again';

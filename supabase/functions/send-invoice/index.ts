@@ -220,16 +220,39 @@ Deno.serve(async (req) => {
       [isWork ? "metadata[work_id]" : "metadata[booking_id]"]: id,
     });
 
-    // 3. The line: package, date and add-ons.
+    // 3. The line: package, date and add-ons. A pro's one-off add-ons
+    //    (job_extras, supabase/pro-invoice.sql) are already in the total; each
+    //    gets its own line and the package line is the rest.
     const addOns = String(b.add_ons || "").trim();
+    let extras: { description: string; amount: number }[] = [];
+    if (!isWork) {
+      try {
+        extras = (await db("job_extras?booking_id=eq." + encodeURIComponent(id) + "&select=description,amount&order=created_at"))
+          .map((x: { description: string; amount: unknown }) => ({ description: String(x.description), amount: Math.round(Number(x.amount) * 100) }))
+          .filter((x: { amount: number }) => x.amount > 0);
+      } catch { extras = []; }   // table not there yet: one line, as before
+    }
+    const extraCents = extras.reduce((n, x) => n + x.amount, 0);
+    if (extraCents >= cents) extras = [];   // the price was lowered after: keep it one line
+    const mainCents = extras.length ? cents - extraCents : cents;
     await stripe("POST", "/invoiceitems", {
       customer,
       invoice: draft.id,
-      amount: String(cents),
+      amount: String(mainCents),
       currency: "usd",
       description: lineText(pkg, when, addOns, b.invoice_desc),
       [isWork ? "metadata[work_id]" : "metadata[booking_id]"]: id,
     });
+    for (const x of extras) {
+      await stripe("POST", "/invoiceitems", {
+        customer,
+        invoice: draft.id,
+        amount: String(x.amount),
+        currency: "usd",
+        description: "Add-on: " + x.description.slice(0, 200),
+        "metadata[booking_id]": id,
+      });
+    }
 
     // 4. Finalize, 5. send.
     await stripe("POST", "/invoices/" + draft.id + "/finalize", {});
