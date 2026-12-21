@@ -3474,9 +3474,25 @@
     loadRoute();
   }
 
-  async function loadBookings() {
+  // Coming back to admin (phone unlocked, tab switched back) reloads the
+  // bookings quietly, so a job the pro finished or a Stripe payment shows up
+  // without a manual refresh (Levi, Dec 21: the first job's timer kept running
+  // and Paid didn't show until he tapped something). Skipped while a card has
+  // a box open (e.g. Move date), so nothing being typed is lost.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const panel = document.getElementById(PANEL_MAP.bookings), list = document.getElementById('bookingsList');
+    if (!panel || !panel.classList.contains('active') || !list) return;
+    if (list.querySelector('input, textarea, select')) return;
+    const q = document.getElementById('bookingSearchInput');
+    if (q && q.value.trim()) return;
+    loadBookings(true);
+  });
+
+  async function loadBookings(quiet) {
     const list = document.getElementById('bookingsList');
-    list.innerHTML = '<div class="spinner">Loading bookings…</div>';
+    const keepY = window.scrollY;
+    if (!quiet) list.innerHTML = '<div class="spinner">Loading bookings…</div>';
 
     try {
       const [notDoneRes, doneRes, manualNotDone, manualDone] = await Promise.all([
@@ -3528,7 +3544,9 @@
         emptyMessage = 'No completed bookings.';
       }
       renderBookingCards(rows, list, emptyMessage);
+      if (quiet) window.scrollTo(0, keepY);
     } catch(e) {
+      if (quiet) return;   // a failed background refresh keeps what's on screen
       list.innerHTML = '<div class="empty-state">Network error loading bookings.</div>';
     }
   }
