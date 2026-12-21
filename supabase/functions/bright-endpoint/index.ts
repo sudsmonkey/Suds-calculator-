@@ -747,7 +747,7 @@ function roundToNine(n: number) {
   const ones = r % 10;
   let p = ones <= 5 ? r - ones - 1 : r + (9 - ones);
   if (Math.floor(p / 10) % 10 === 0) p -= 10;
-  return p;
+  return p - 1; // prices end in 8 (Dec 20, 2026)
 }
 async function loadPrices(sb: any) {
   const P = { ...DEFAULT_PRICES };
