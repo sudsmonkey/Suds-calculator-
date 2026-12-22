@@ -27,6 +27,12 @@
   @view-transition { navigation: auto; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
   @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+/* After booking (Levi, Dec 21): say it's done, then the game or home. Same as calendar.html. */
+.done-links { margin: 22px auto 0; max-width: 320px; display: flex; flex-direction: column; gap: 10px; }
+.done-all { font-family: 'Nunito', sans-serif; font-weight: 900; color: #A6382E; font-size: 15px; margin: 0 0 2px; }
+.done-links a { display: block; padding: 14px; border-radius: 50px; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 16px; text-decoration: none; text-align: center; }
+.done-game { background: #E78477; color: #fff; }
+.done-home { border: 2px solid #F0A9A5; color: #A6382E; background: #fff; }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet">
 <style>
@@ -631,6 +637,11 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); -webkit-fon
       <div id="bookSuccess" style="display:none; text-align:center; padding:32px 24px; margin-top:16px; background:#E8F8F2; border-radius:20px; border:1.5px solid #9ED9C0;">
         <div style="font-size:22px; font-weight:900; color:#2A7A5A; margin-bottom:8px; font-family:'Nunito',sans-serif;">You're booked!</div>
         <div style="font-size:14px; color:#3A9A6E;">We'll confirm by email. Looking forward to connecting!</div>
+        <div class="done-links">
+          <p class="done-all">You're all set. Nothing else to do.</p>
+          <a class="done-game" href="game.html">Play our game in the meantime</a>
+          <a class="done-home" href="index.html">Back to home</a>
+        </div>
       </div>
     </div>
   </div>
