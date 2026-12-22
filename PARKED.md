@@ -108,6 +108,17 @@ Grouped here; new CRM features go in crm.html, not admin.
   becomes their CRM customer. Close cousin of the route onboarding page above:
   build them as one thing.
 
+## Pro dashboard inside the Pro Portal (Dec 21, idea)
+Pros are subcontractors, so give each one their own little business hub inside
+`portal.html`, a mini CRM like other pro apps: a dashboard with their stats (jobs done,
+earnings, time on the job), a profile, and some CRM pieces. Levi hasn't picked what
+shows first. Build it inside the portal, not as a new page.
+
+## Bank-pay discount on invoices (Dec 21, idea)
+Stripe took about $16 on the first $469 card invoice. Idea: offer bank (ACH) payment on
+the invoice with $5 off for paying by bank (a discount, not a card surcharge). Levi:
+"Not right now."
+
 ## Processing fees on Expenses
 Fill the Expenses tab's `fees` category automatically: stripe-webhook reads each paid invoice's Stripe fee
 (the charge's balance transaction) and saves it as an expense. Levi wants it, Dec 18.
