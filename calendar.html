@@ -207,6 +207,12 @@
   .terms-ok { width: 100%; background: var(--orange); color: #fff; border: none; border-radius: 50px; padding: 15px; font: 900 16px 'Nunito', sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(245,110,100,0.3); }
   .finding-notes { margin: 16px auto 0; max-width: 340px; text-align: left; padding-left: 18px; font-size: 14px; color: #3d3530; line-height: 1.55; }
   .finding-notes li { margin-bottom: 4px; }
+  /* After booking (Levi, Dec 21): say it's done, then the game or home. */
+  .done-links { margin: 22px auto 0; max-width: 320px; display: flex; flex-direction: column; gap: 10px; }
+  .done-all { font-family: 'Nunito', sans-serif; font-weight: 900; color: var(--dark); font-size: 15px; margin: 0 0 2px; }
+  .done-links a { display: block; padding: 14px; border-radius: 50px; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 16px; text-decoration: none; text-align: center; }
+  .done-game { background: #E78477; color: #fff; }
+  .done-home { border: 2px solid var(--orangeborder, #F4C9C2); color: var(--dark); background: #fff; }
 
 
   .book-btn { display: block; width: 100%; padding: 16px; border-radius: 50px; border: none; background: var(--orange); color: #fff; font-family: 'Nunito', sans-serif; font-size: 17px; font-weight: 900; cursor: pointer; margin-top: 20px; transition: opacity 0.15s; }
@@ -555,6 +561,11 @@
     <div id="bookSuccess" style="display:none; text-align:center; padding:32px 24px; background:#E8F8F2; border-radius:20px; border:1.5px solid #9ED9C0;">
       <div style="font-size:22px; font-weight:900; color:#2A7A5A; margin-bottom:8px;">You're booked!</div>
       <div style="font-size:14px; color:#3A9A6E;">We'll send a confirmation to your email. See you soon!</div>
+      <div class="done-links">
+        <p class="done-all">You're all set. Nothing else to do.</p>
+        <a class="done-game" href="game.html">Play our game in the meantime</a>
+        <a class="done-home" href="index.html">Back to home</a>
+      </div>
     </div>
     <div id="findingPro" class="finding" style="display:none;">
       <div class="finding-dots" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -566,6 +577,11 @@
         <li id="findingArrival">Arrival within an hour of your time.</li>
         <li>Someone needs to be home when your pro arrives. After that, come and go as you like.</li>
       </ul>
+      <div class="done-links">
+        <p class="done-all">You're all set. Nothing else to do.</p>
+        <a class="done-game" href="game.html">Play our game in the meantime</a>
+        <a class="done-home" href="index.html">Back to home</a>
+      </div>
     </div>
   </div>
 
