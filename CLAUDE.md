@@ -85,7 +85,7 @@ the package and `link`, the same `calendarQuery()` string Book Now uses. bright-
 `savedCustomerEmail` (price, good for 90 days, "Pick a time" button to calendar.html with `fn`/`em`/`ph` added,
 which calendar.html prefills) and `savedCompanyEmail`. They show in admin's Leads tab as "saved a price".
 
-`faq.html` is the FAQ page (What to Expect, How You Can Help, 26 questions in
+`faq.html` is the FAQ page (What to Expect, How You Can Help, 27 questions in
 five groups). Its wording comes from the "FAQ / What to Expect and How to Help"
 Claude Doc; keep the `<details>` questions and the FAQPage JSON-LD in `<head>`
 in sync when editing. Linked from the menu on every page and index's footer.
