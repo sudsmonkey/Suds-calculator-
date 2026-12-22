@@ -213,6 +213,9 @@
   .done-links a { display: block; padding: 14px; border-radius: 50px; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 16px; text-decoration: none; text-align: center; }
   .done-game { background: #E78477; color: #fff; }
   .done-home { border: 2px solid var(--orangeborder, #F4C9C2); color: var(--dark); background: #fff; }
+  /* Booked: the hero band goes, so the card sits at the top under the nav. */
+  body.booked .header, body.booked #heroSpacer { display: none !important; }
+  body.booked .content { padding-top: calc(var(--navH, 76px) + 18px); }
 
 
   .book-btn { display: block; width: 100%; padding: 16px; border-radius: 50px; border: none; background: var(--orange); color: #fff; font-family: 'Nunito', sans-serif; font-size: 17px; font-weight: 900; cursor: pointer; margin-top: 20px; transition: opacity 0.15s; }
@@ -563,7 +566,7 @@
       <div style="font-size:14px; color:#3A9A6E;">We'll send a confirmation to your email. See you soon!</div>
       <div class="done-links">
         <p class="done-all">You're all set. Nothing else to do.</p>
-        <a class="done-game" href="game.html">Play our game in the meantime</a>
+        <a class="done-game" href="game.html">Play Squeege Master 3000</a>
         <a class="done-home" href="index.html">Back to home</a>
       </div>
     </div>
@@ -579,7 +582,7 @@
       </ul>
       <div class="done-links">
         <p class="done-all">You're all set. Nothing else to do.</p>
-        <a class="done-game" href="game.html">Play our game in the meantime</a>
+        <a class="done-game" href="game.html">Play Squeege Master 3000</a>
         <a class="done-home" href="index.html">Back to home</a>
       </div>
     </div>
@@ -1377,6 +1380,7 @@
         document.getElementById('findingEmail').textContent = booking.email ? ' to ' + booking.email : '';
         const f = document.getElementById('findingPro');
         f.style.display = 'block';
+        document.body.classList.add('booked');   // the card covers the hero
         window.scrollTo({ top: 0, behavior: 'smooth' });
         // The mint dots pulse for 1.7 s, then settle into a steady row: each
         // freezes where it is and eases to full size, so nothing jumps.
@@ -1398,6 +1402,7 @@
       document.getElementById('infoSection').querySelectorAll('.info-card, .summary-card, .section-label, .terms-agree').forEach(function(el) { el.style.display = 'none'; });
       const success = document.getElementById('bookSuccess');
       success.style.display = 'block';
+      document.body.classList.add('booked');
       success.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
