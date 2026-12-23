@@ -1,5 +1,5 @@
 # Grim & Sudsy story video (1080x1920, 60fps): the game's squeegee already in
-# motion, the game's "Good job! 3 bananas" toast, the quote on the clean glass,
+# motion, then the quote on the clean glass,
 # then the tagline (and emoji) under it, smaller and grey.
 #
 #   python3 scripts/grim/grim.py '{"quote": "...", "author": "Nietzsche",
@@ -7,7 +7,7 @@
 #
 # Needs ffmpeg, Pillow and Playwright (text.js renders the words with the
 # Nunito web font and Noto Color Emoji). squeegee.mp4 is the game played
-# automatically (S method), cut to the glass; toast.png is the game's toast.
+# automatically (S method), cut to the glass.
 import json, math, os, subprocess, sys, tempfile
 from PIL import Image, ImageDraw
 
@@ -19,7 +19,7 @@ GY = (H - GH) // 2 - 60                 # glass top (430); bottom is GY + GH
 SKIP = 90                               # start 1.5 s in, squeegee already moving
 HOLD = 7.5                              # seconds the clean glass holds after the game ends
 # (file, seconds before the end it fades in)
-TIMES = {'toast': 8.9, 'quote': 7.9, 'tag': 4.6, 'emo': 3.5}
+TIMES = {'quote': 7.9, 'tag': 4.6, 'emo': 3.5}
 
 def smooth(u):
     u = max(0.0, min(1.0, u)); return 0.5 - 0.5 * math.cos(math.pi * u)
@@ -44,9 +44,7 @@ def main():
         if os.path.exists(f): layers[k] = Image.open(f).convert('RGBA')
     bottom = max(im.getbbox()[3] for im in layers.values())
     y_text = GY + GH - 24 - bottom              # last line sits just above the glass's bottom edge
-    toast = Image.open(os.path.join(HERE, 'toast.png')).convert('RGBA')
-    place = {k: y_text for k in layers}; place['toast'] = GY + 56
-    layers['toast'] = toast
+    place = {k: y_text for k in layers}
 
     frames = list(game_frames())[SKIP:]
     total = len(frames) + int(HOLD * FPS)
