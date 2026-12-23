@@ -209,6 +209,7 @@ makes one ("SUDS MONKEY / Window Cleaning" over the glass, slanted like the logo
 "Generate video, number N, X" means: read quote N's tagline X from the quote bank on the "Suds Monkey videos" artifact
 (slug aa6d5388-8ebc-453a-8b82-ef5be6fc87da, db docs `taglines/q<N>`, fields a, b, c...), render it, add it to that page. The page's "Make video" button under a tagline sends the same ask as an artifact comment
 ("Make video: #N X. Quote: ... Tagline: ..."): read it with read_comments, make only that one, upload it, add it to Finished videos, and set `videos/q<N>` field <letter> to its file name and <letter>_t to the exact tagline text from the box
+and <letter>_at to the time it was made (the page's swipe reel is shuffled, but videos from the last day come first, newest first)
 (that lights up its Play). The tagline list is the source of truth: if a box no longer matches its video's <letter>_t, Play goes grey; delete that video. Reply in the thread and resolve it.
 
 Versions: production versions are v1.0, v1.1, v2.0…: a git tag plus `versions/v<n>/` phone screenshots and a row in
