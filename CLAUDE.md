@@ -213,7 +213,7 @@ and <letter>_at to the time it was made (the page's swipe reel is shuffled, but 
 (that lights up its Play). The tagline list is the source of truth: if a box no longer matches its video's <letter>_t, Play goes grey; delete that video. Resolve the thread; don't tell Levi in chat or in the thread (he watches them in the page's reel).
 Teasers outside the series (the New Year one, `scripts/grim/reveal.py`) have no "Grim & Sudsy" on the glass, stand alone, and only sit in Finished videos.
 "Add IRL" beside each made tagline (Levi's rule, Dec 23) puts a real-life clip after that video as its own separate video: never in the swipe reel, never in `videos/`,
-and the original stays as it was. The page shrinks the clip on the phone (`mediabunny.min.mjs`, 3 min max), uploads it as an asset and saves db doc `irl/q<N>_<letter>`
+and the original stays as it was. It can be a video or a photo (`kind`; a photo goes up as a JPEG and holds 4 seconds with a slow push-in). The page shrinks a video on the phone (`mediabunny.min.mjs`, 3 min max), uploads it as an asset and saves db doc `irl/q<N>_<letter>`
 (`src`, `src_at`, `name`); "Put together" stamps `sent_at` and sends "Add IRL: #N X ...". To do one: read_asset `src` (in 4 MiB parts with byte_offset, joined; check the sha256),
 take the tagline's current file from `videos/q<N>`, run `scripts/grim/irl.py teaser.mp4 clip.mp4 out.mp4`, look at a frame of each half, upload_asset the result, then db_write update
 `out` = the new asset id, `out_src` = the `src` used, `out_teaser` = the teaser file (keep the other fields). That lights up "Play with IRL" and its row under "With IRL"; no republish needed. Resolve the thread.

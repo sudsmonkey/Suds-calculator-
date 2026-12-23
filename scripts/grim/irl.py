@@ -2,13 +2,17 @@
 # it, as one new video (1080x1920, 60fps, H.264 + AAC, under 31 MB).
 #
 #   python3 scripts/grim/irl.py teaser.mp4 clip.mp4 out.mp4
+#   python3 scripts/grim/irl.py teaser.mp4 photo.jpg out.mp4
 #
+# A photo holds for PHOTO seconds with a slow push-in, no sound.
 # The clip keeps its own sound; the teaser part is silent. A near-9:16 clip
 # fills the frame, any other shape sits whole over a blurred copy of itself.
 # HDR phone clips are brought back to normal colour.
-import json, subprocess, sys
+import json, os, subprocess, sys, tempfile
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 W, H, FPS, LIMIT = 1080, 1920, 60, 31e6
+PHOTO, ZOOM = 4.0, 0.06
 
 def probe(f):
     p = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', f],
@@ -19,8 +23,28 @@ def probe(f):
     return {'w': w, 'h': h, 'secs': float(p['format']['duration']), 'trc': v.get('color_transfer', ''),
             'audio': any(s['codec_type'] == 'audio' for s in p['streams'])}
 
+def photo_clip(im, out):
+    im = ImageOps.exif_transpose(im).convert('RGB')
+    size = (W * 2, H * 2)                       # twice the size, so the push-in moves smoothly
+    if abs(im.width / im.height - W / H) < 0.04:
+        frame = ImageOps.fit(im, size, Image.LANCZOS)
+    else:
+        bg = ImageOps.fit(im, (W // 4, H // 4)).filter(ImageFilter.GaussianBlur(12))
+        frame = ImageEnhance.Brightness(bg).enhance(0.8).resize(size, Image.BICUBIC)
+        fg = ImageOps.contain(im, size, Image.LANCZOS)
+        frame.paste(fg, ((size[0] - fg.width) // 2, (size[1] - fg.height) // 2))
+    png = out + '.png'; frame.save(png)
+    n = int(PHOTO * FPS)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', png, '-vf',
+        f"zoompan=z='1+{ZOOM}*on/{n}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d={n}:s={W}x{H}:fps={FPS},format=yuv420p",
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', out], check=True)
+
 def main():
     teaser, clip, out = sys.argv[1:4]
+    try: im = Image.open(clip)
+    except Exception: im = None                 # not a picture, so it's a video
+    if im:
+        clip = os.path.join(tempfile.mkdtemp(), 'photo.mp4'); photo_clip(im, clip)
     t, c = probe(teaser), probe(clip)
     sdr = ('zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,'
            'zscale=t=bt709:m=bt709:r=tv,format=yuv420p,') if c['trc'] in ('arib-std-b67', 'smpte2084') else ''
