@@ -31,7 +31,104 @@ footer{text-align:center;padding:0 20px 44px;font:700 28px/1.2 'Mountains of Chr
 /* pinned hero: the header stays put and the sheet slides up over it */
 @media(min-height:520px){header{position:sticky;top:0;z-index:0;padding-bottom:62px}
 .sheet{position:relative;z-index:1;margin-top:-22px;background:#FBF6EA;border-radius:22px 22px 0 0;box-shadow:0 -10px 26px rgba(0,0,0,.22)}}
+/* opening gift box: built by the script right after <body>, so without the script the page just opens as usual */
+.gb-on{overflow:hidden}
+#gb{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9;background:#1F4D3A;color:#fff;overflow:hidden;transition:opacity .5s}
+#gb.bye{opacity:0;pointer-events:none}
+#gb button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#gb .tap{position:absolute;top:0;left:0;width:100%;height:100%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#gb .tap svg{display:block;width:min(300px,76vw);overflow:visible;animation:gbw 2.6s ease-in-out infinite;transform-origin:50% 95%}
+#gb .tap span{margin-top:26px;font:700 clamp(38px,11vw,52px)/1 'Mountains of Christmas',Georgia,serif;transition:opacity .2s}
+#gb .tap:focus-visible{outline:3px solid #FFF7E3;outline-offset:-10px}
+#gb .lid{transition:transform .8s cubic-bezier(.2,.7,.4,1),opacity .35s .4s}
+#gb .box{transition:transform .7s .4s ease-in,opacity .4s .7s}
+#gb.open .tap{pointer-events:none}#gb.open .tap svg{animation:none}#gb.open .tap span{opacity:0}
+#gb.open .lid{transform:translate(90px,-330px) rotate(38deg);opacity:0}
+#gb.open .box{transform:translateY(240px);opacity:0}
+#gb .show{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;visibility:hidden}
+#gb.open .show{visibility:visible}
+#gb video{display:block;width:min(84vw,380px,calc((100vh - 190px)*.5625));height:auto;aspect-ratio:9/16;border-radius:14px;background:#163a2b;box-shadow:0 14px 40px rgba(0,0,0,.35);transform:translateY(60px) scale(.12);opacity:0;transition:transform .8s .3s cubic-bezier(.2,.9,.3,1.12),opacity .25s .3s}
+#gb.open video{transform:none;opacity:1}
+#gb .go{margin-top:20px;padding:15px 30px;border-radius:14px;background:#B3261E;font-weight:800;font-size:20px;opacity:0;transition:opacity .4s 1s}
+#gb.open .go{opacity:1}#gb .go:focus-visible{outline:3px solid #FFF7E3;outline-offset:3px}
+#gb canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+@keyframes gbw{0%,60%,100%{transform:none}66%,78%{transform:rotate(-3deg)}72%,84%{transform:rotate(3deg)}90%{transform:rotate(-1deg)}}
+@media(prefers-reduced-motion:reduce){#gb .tap svg{animation:none}#gb .lid,#gb .box,#gb video{transition-duration:.01s;transition-delay:0s}#gb.open .lid,#gb.open .box{transform:none}}
 </style></head><body>
+<script>
+/* Opening gift box: tap, the lid pops, confetti, the bag video plays, then the page. Nobody can get stuck:
+   any error takes the box away, "See the rest" is always there, and a video that won't load is skipped. */
+(function(){
+  var root=document.documentElement,gb,v,done=false,opened=0;
+  function finish(){
+    if(done)return;done=true;
+    root.classList.remove('gb-on');
+    hide(false);
+    if(!gb)return;
+    try{v.pause()}catch(e){}
+    gb.classList.add('bye');
+    setTimeout(function(){if(gb.parentNode)gb.parentNode.removeChild(gb)},550);
+  }
+  // keeps screen readers and the Tab key out of the page while the box covers it
+  function hide(on){
+    [].forEach.call(document.querySelectorAll('body>header,body>.sheet'),function(el){
+      if(on)el.setAttribute('inert','');else el.removeAttribute('inert');
+    });
+  }
+  function confetti(){
+    var c=gb.querySelector('canvas'),x=c.getContext('2d'),W=c.clientWidth,H=c.clientHeight,d=Math.min(window.devicePixelRatio||1,2),
+        colors=['#D6392F','#FFF7E3','#F2B84B','#8FD0A8','#FFFFFF'],bits=[],last=0,age=0,i,a,s;
+    c.width=W*d;c.height=H*d;x.scale(d,d);
+    for(i=0;i<130;i++){
+      a=-Math.PI/2+(Math.random()-.5)*1.9;s=(.45+Math.random()*.75)*Math.min(H,900)*1.25;
+      bits.push({x:W/2,y:H*.45,vx:Math.cos(a)*s*.75,vy:Math.sin(a)*s,w:6+Math.random()*6,h:9+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*12,f:Math.random()*6,c:colors[i%5]});
+    }
+    requestAnimationFrame(function step(t){
+      var dt=last?Math.min((t-last)/1000,.04):0;last=t;age+=dt;
+      x.clearRect(0,0,W,H);
+      if(age>3.6||done)return;
+      x.globalAlpha=Math.min(1,(3.6-age)/.8);
+      bits.forEach(function(b){
+        b.vx*=1-1.1*dt;b.vy=b.vy*(1-1.1*dt)+850*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.vr*dt;b.f+=9*dt;
+        x.save();x.translate(b.x,b.y);x.rotate(b.r);x.scale(1,Math.cos(b.f));x.fillStyle=b.c;x.fillRect(-b.w/2,-b.h/2,b.w,b.h);x.restore();
+      });
+      requestAnimationFrame(step);
+    });
+  }
+  function open(){
+    if(gb.classList.contains('open'))return;
+    try{
+      gb.classList.add('open');opened=Date.now();
+      gb.querySelector('.tap').setAttribute('tabindex','-1');
+      gb.querySelector('.go').focus({preventScroll:true});
+      // play inside the tap itself: that is what lets phones play it with sound
+      var p=v.play();
+      if(p&&p.catch)p.catch(function(){v.controls=true});
+      if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))confetti();
+      if(v.error)setTimeout(finish,1600);
+      // no picture after 8 seconds (bad signal): go on to the page
+      setTimeout(function(){if(v.readyState<2)finish()},8000);
+    }catch(e){finish()}
+  }
+  try{
+    // coming back from REI with the back button: straight to the page
+    var nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(nav&&nav.type==='back_forward')return;
+    gb=document.createElement('div');gb.id='gb';
+    gb.innerHTML='<div class="show"><video playsinline preload="auto" poster="/gift/bag.jpg" src="/gift/bag.mp4" width="720" height="1280" aria-label="Video of the REI duffel"></video><button type="button" class="go">See the rest</button></div>'+
+      '<button type="button" class="tap"><svg viewBox="0 0 270 210" aria-hidden="true"><g class="box"><rect x="55" y="96" width="160" height="106" rx="6" fill="#F4E7C8"/><rect x="121" y="96" width="28" height="106" fill="#D6392F"/></g>'+
+      '<g class="lid"><rect x="45" y="72" width="180" height="34" rx="6" fill="#FFF7E3"/><rect x="121" y="72" width="28" height="34" fill="#B3261E"/><path d="M135 72C105 72 72 60 76 38c4-20 42-12 59 34z" fill="#D6392F"/><path d="M135 72c30 0 63-12 59-34-4-20-42-12-59 34z" fill="#D6392F"/><path d="M129 68c-18-3-37-11-35-23 2-9 23-3 35 23zM141 68c18-3 37-11 35-23-2-9-23-3-35 23z" fill="#8E1C16"/><circle cx="135" cy="70" r="11" fill="#B3261E"/></g></svg><span>Tap to open</span></button><canvas></canvas>';
+    v=gb.querySelector('video');
+    v.addEventListener('ended',finish);
+    v.addEventListener('error',function(){if(gb.classList.contains('open'))setTimeout(finish,1600)});
+    gb.querySelector('.tap').addEventListener('click',open);
+    gb.querySelector('.go').addEventListener('click',function(){if(Date.now()-opened>900)finish()}); // a double tap on the box can't skip the video
+    document.body.appendChild(gb);
+    root.classList.add('gb-on');
+    document.addEventListener('DOMContentLoaded',function(){if(!done)hide(true)});
+  }catch(e){finish()}
+})();
+</script>
 <header>
 <svg viewBox="0 0 270 210" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M20 40v14M13 47h14M250 26v14M243 33h14M232 92v10M227 97h10M34 110v10M29 115h10"/></g>
 <rect x="55" y="96" width="160" height="106" rx="6" fill="#F4E7C8"/><rect x="45" y="72" width="180" height="34" rx="6" fill="#FFF7E3"/><rect x="121" y="72" width="28" height="130" fill="#D6392F"/><rect x="121" y="72" width="28" height="34" fill="#B3261E"/>
