@@ -7,7 +7,7 @@ const qs=J.quote.length>72?50:58;
 await pg.setContent(`<html><head><link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,900;1,800&display=block" rel="stylesheet"><style>
 body{margin:0;background:transparent;text-align:center;color:#A6382E}
 .q{font:italic 800 ${qs}px/1.18 Nunito;padding:0 90px;text-wrap:balance}.cr{font:900 32px Nunito;letter-spacing:2px;margin-top:10px;text-transform:uppercase}
-.t{font:italic 800 38px/1.25 Nunito;color:#7C7268;margin-top:20px;padding:0 60px;text-wrap:balance}.e{font-family:'Noto Color Emoji';font-style:normal}
+.t{font:italic 800 38px/1.25 Nunito;color:#7C7268;margin-top:20px;padding:0 110px;text-wrap:balance}.e{font-family:'Noto Color Emoji';font-style:normal}
 .hide{visibility:hidden}</style></head><body><div class="q">&ldquo;${esc(J.quote)}&rdquo;</div><div class="cr">&mdash; ${esc(J.author)}</div><div class="t"><span class="tt">${esc(J.tagline)}</span>${J.emoji?` <span class="e">${esc(J.emoji)}</span>`:''}</div></body></html>`);
 await pg.evaluate(()=>Promise.all([document.fonts.load('900 40px Nunito'),document.fonts.load('italic 800 40px Nunito')]));await pg.waitForTimeout(300);
 // largest size (58 down to 44) that keeps the quote to two lines inside the glass
