@@ -18,7 +18,7 @@ CORAL, FRAME = (245, 110, 100), (166, 56, 46)
 GW, GH = 1000, 939                      # glass on the canvas
 GY = (H - GH) // 2 - 60                 # glass top (430); bottom is GY + GH
 SKIP = 90                               # start 1.5 s in, squeegee already moving
-HOLD = 7.5                              # seconds the clean glass holds after the game ends
+HOLD = 6.1                              # still glass after the game's frames; the quote lands right after the squeegee stops (5.35 s in)
 # (file, seconds before the end it fades in)
 TIMES = {'quote': 7.9, 'tag': 4.6, 'emo': 3.5}
 
