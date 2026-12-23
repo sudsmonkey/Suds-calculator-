@@ -78,4 +78,5 @@ def main():
     subprocess.run(['ffmpeg', '-v', 'error', '-i', out, '-f', 'null', '-'], check=True)
     print('ok', out)
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,93 @@
+# Squeegee-reveal teaser (1080x1920, 60fps): same frame as the Grim & Sudsy
+# videos, but the words sit under the dirt and show only where the squeegee
+# has cleaned, so the squeegee itself uncovers them.
+#
+#   python3 scripts/grim/reveal.py '{"big": ["HAPPY", "NEW YEAR"],
+#       "line1": "No monkey business in 2027.", "line2": "But it\'s all monkey business."}' out.mp4
+# The big words are uncovered by the squeegee; line1 (coral) then line2 (grey)
+# fade in after it stops, the same back-and-forth as the series.
+#
+# Uses text.js for the brand and series name, and squeegee.mp4 for the cleaning.
+import json, os, subprocess, sys, tempfile
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+import grim  # noqa: E402  (constants and helpers; grim.main() is not run on import)
+
+HERE = grim.HERE
+W, H, FPS, GW, GH, GY = grim.W, grim.H, grim.FPS, grim.GW, grim.GH, grim.GY
+START = 30           # nearly all dirty at the start, so the whole reveal is seen
+HOLD = 6.0           # clean glass after the squeegee stops: line1, then line2
+TIMES = {'l1': 5.4, 'l2': 3.2}   # seconds before the end each line fades in
+
+WORDS_JS = r"""
+const {chromium}=require('playwright');const [,,a,outDir]=process.argv;const J=JSON.parse(a);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1000,height:939}});
+await p.setContent(`<html><head><link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:ital,wght@1,800&display=block" rel="stylesheet"><style>
+body{margin:0;height:939px;position:relative;background:transparent;text-align:center;color:#A6382E}
+.big{position:absolute;left:0;right:0;top:${J.bigTop||232}px;font:italic 140px/1 Anton;letter-spacing:.02em}
+.l1{position:absolute;left:0;right:0;top:${J.l1Top||540}px;font:italic 800 40px/1.2 Nunito;padding:0 180px}
+.l2{position:absolute;left:0;right:0;top:${J.l2Top||604}px;font:italic 800 34px/1.25 Nunito;color:#7C7268;padding:0 200px}
+.e{font-family:'Noto Color Emoji';font-style:normal}.hide{visibility:hidden}</style></head>
+<body><div class="big">${J.big.map(esc).join('<br>')}</div><div class="l1">${esc(J.line1)}</div><div class="l2">${esc(J.line2)}</div></body></html>`);
+await p.evaluate(()=>Promise.all([document.fonts.load('170px Anton'),document.fonts.load('italic 800 40px Nunito')]));await p.waitForTimeout(300);
+for(const k of ['big','l1','l2']){await p.evaluate(k=>document.querySelectorAll('.big,.l1,.l2').forEach(x=>x.classList.toggle('hide',!x.classList.contains(k))),k);
+ await p.screenshot({path:outDir+'/'+k+'.png',omitBackground:true});}
+await b.close();})();
+"""
+
+def main():
+    J = json.loads(sys.argv[1]); out = os.path.abspath(sys.argv[2])
+    tmp = tempfile.mkdtemp()
+    js = os.path.join(tmp, 'words.js'); open(js, 'w').write(WORDS_JS)
+    subprocess.run(['node', js, sys.argv[1], tmp], check=True, cwd=HERE)
+    subprocess.run(['node', os.path.join(HERE, 'text.js'),
+                    json.dumps({'quote': 'x', 'author': 'x', 'tagline': 'x'}), tmp], check=True)
+    words = Image.open(os.path.join(tmp, 'big.png')).convert('RGBA')
+    lines = {k: Image.open(os.path.join(tmp, k + '.png')).convert('RGBA') for k in TIMES}
+    brand = Image.open(os.path.join(tmp, 'brand.png')).convert('RGBA')
+    series = Image.open(os.path.join(tmp, 'grim.png')).convert('RGBA')
+
+    frames = list(grim.game_frames())[START:]
+    clean = frames[-1]
+    total = len(frames) + int(HOLD * FPS)
+    gmask = Image.new('L', (GW, GH), 0)
+    ImageDraw.Draw(gmask).rounded_rectangle([0, 0, GW - 1, GH - 1], radius=26, fill=255)
+    fmask = Image.new('L', (GW + 36, GH + 36), 0)
+    ImageDraw.Draw(fmask).rounded_rectangle([0, 0, GW + 35, GH + 35], radius=40, fill=255)
+
+    # the clean glass with the monkey face painted out of the mint circle (centre 500,468, r 374)
+    blank = clean.copy()
+    big = Image.new('L', (GW * 4, GH * 4), 0)
+    ImageDraw.Draw(big).ellipse([(500 - 372) * 4, (468 - 372) * 4, (500 + 372) * 4, (468 + 372) * 4], fill=255)
+    blank.paste(Image.new('RGB', (GW, GH), (215, 225, 217)), (0, 0), big.resize((GW, GH), Image.LANCZOS))
+    target = blank.copy(); target.paste(words, (0, 0), words)
+
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+        '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
+        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
+    g = seen = None
+    for i in range(total):
+        if i < len(frames): g = frames[i]
+        # cleaned = this frame already matches the clean glass (dirt is a faint tint, so average first)
+        d = ImageChops.difference(g, clean).convert('L').filter(ImageFilter.BoxBlur(6))
+        m = d.point(lambda v: 255 if v < 3 else 0).filter(ImageFilter.MinFilter(9))
+        seen = m if seen is None else ImageChops.lighter(seen, m)      # once cleaned, it stays clean
+        m = ImageChops.multiply(seen, d.point(lambda v: 255 if v < 12 else 0))   # the squeegee itself stays on top
+        glass = Image.composite(target, g, m.filter(ImageFilter.GaussianBlur(3)))
+        left = (total - i) / FPS
+        for k, im in lines.items():
+            if left < TIMES[k]:
+                a = grim.smooth((TIMES[k] - left) / 0.5)
+                l = im.copy(); l.putalpha(im.getchannel('A').point(lambda v: int(v * a)))
+                glass.paste(l, (0, 0), l)
+        can = Image.new('RGB', (W, H), grim.CORAL)
+        fr = Image.new('RGB', (GW + 36, GH + 36), grim.FRAME); fr.paste(glass, (18, 18), gmask)
+        can.paste(fr, ((W - GW - 36) // 2, GY - 18), fmask)
+        can.paste(brand, (0, 150), brand); can.paste(series, (0, GY + 34), series)
+        ff.stdin.write(can.tobytes())
+    ff.stdin.close(); ff.wait()
+    subprocess.run(['ffmpeg', '-v', 'error', '-i', out, '-f', 'null', '-'], check=True)
+    print('ok', out)
+
+if __name__ == '__main__':
+    main()
