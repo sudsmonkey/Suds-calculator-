@@ -56,7 +56,7 @@ footer{text-align:center;padding:0 20px 44px;font:700 28px/1.2 'Mountains of Chr
 @media(prefers-reduced-motion:reduce){#gb .tap svg{animation:none}#gb .lid,#gb .box,#gb video{transition-duration:.01s;transition-delay:0s}#gb.open .lid,#gb.open .box{transform:none}}
 </style></head><body>
 <script>
-/* Opening gift box: tap, the lid pops, confetti, the bag video plays, then the page. Nobody can get stuck:
+/* Opening gift box: tap, the lid pops, confetti, the store rack video plays, then the page. Nobody can get stuck:
    any error takes the box away, "See the rest" is always there, and a video that won't load is skipped. */
 (function(){
   var root=document.documentElement,gb,v,done=false,opened=0;
@@ -115,7 +115,7 @@ footer{text-align:center;padding:0 20px 44px;font:700 28px/1.2 'Mountains of Chr
     var nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
     if(nav&&nav.type==='back_forward')return;
     gb=document.createElement('div');gb.id='gb';
-    gb.innerHTML='<div class="show"><video playsinline preload="auto" poster="/gift/bag.jpg" src="/gift/bag.mp4" width="720" height="1280" aria-label="Video of the REI duffel"></video><button type="button" class="go">See the rest</button></div>'+
+    gb.innerHTML='<div class="show"><video playsinline preload="auto" poster="/gift/store.jpg" src="/gift/store.mp4" width="720" height="1280" aria-label="Video of the duffel rack at REI"></video><button type="button" class="go">See the rest</button></div>'+
       '<button type="button" class="tap"><svg viewBox="0 0 270 210" aria-hidden="true"><g class="box"><rect x="55" y="96" width="160" height="106" rx="6" fill="#F4E7C8"/><rect x="121" y="96" width="28" height="106" fill="#D6392F"/></g>'+
       '<g class="lid"><rect x="45" y="72" width="180" height="34" rx="6" fill="#FFF7E3"/><rect x="121" y="72" width="28" height="34" fill="#B3261E"/><path d="M135 72C105 72 72 60 76 38c4-20 42-12 59 34z" fill="#D6392F"/><path d="M135 72c30 0 63-12 59-34-4-20-42-12-59 34z" fill="#D6392F"/><path d="M129 68c-18-3-37-11-35-23 2-9 23-3 35 23zM141 68c18-3 37-11 35-23-2-9-23-3-35 23z" fill="#8E1C16"/><circle cx="135" cy="70" r="11" fill="#B3261E"/></g></svg><span>Tap to open</span></button><canvas></canvas>';
     v=gb.querySelector('video');
@@ -143,12 +143,12 @@ footer{text-align:center;padding:0 20px 44px;font:700 28px/1.2 'Mountains of Chr
 <figure class="rev"><div class="stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“First of all, the bag comes in its own bag. Two bags for the price of one! The shoulder strap is very comfortable. It’s reliable, it’s durable, and it makes you feel put together.”</blockquote><figcaption>Levi</figcaption></figure>
 <a class="shop" href="https://www.rei.com/product/235570/rei-co-op-roadtripper-40-duffel">See the bag at REI</a>
 <p class="how">Want something else? It’s your card. <a href="https://www.rei.com/">Look around REI</a>.</p></section>
-<section><h2>See it up close</h2>
-<!-- absolute paths on purpose: the page opens as /gift with no slash -->
-<div class="vid"><video controls playsinline preload="metadata" poster="/gift/bag.jpg" width="720" height="1280" aria-label="Video of the REI duffel"><source src="/gift/bag.mp4" type="video/mp4"></video></div></section>
 <section><h2>Find it in the store</h2>
 <p class="look">Look for the little bag that says <b>Roadtripper 40</b>. The duffel is inside.</p>
+<!-- absolute paths on purpose: the page opens as /gift with no slash -->
 <div class="vid"><video controls playsinline preload="metadata" poster="/gift/store.jpg" width="720" height="1280" aria-label="Video of the duffel rack at REI"><source src="/gift/store.mp4" type="video/mp4"></video></div></section>
+<section><h2>See it up close</h2>
+<div class="vid"><video controls playsinline preload="metadata" poster="/gift/bag.jpg" width="720" height="1280" aria-label="Video of the REI duffel"><source src="/gift/bag.mp4" type="video/mp4"></video></div></section>
 <section><h2>How to use your card</h2>
 <ol class="steps"><li>Scratch off the panel on the back of your card to get the PIN.</li><li>Pick your color and add the bag to your cart.</li><li>At checkout, type in the gift card number and the PIN.</li></ol>
 <p class="how">It works in any REI store too, and it never expires, so take your time.</p></section>
