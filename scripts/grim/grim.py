@@ -44,7 +44,7 @@ def main():
         f = os.path.join(tmp, k + '.png')
         if os.path.exists(f): layers[k] = Image.open(f).convert('RGBA')
     bottom = max(im.getbbox()[3] for im in layers.values())
-    y_text = GY + GH - 24 - bottom              # last line sits just above the glass's bottom edge
+    y_text = GY + GH - 150 - bottom             # last line sits in the lower part of the glass, not on its edge
     place = {k: y_text for k in layers}
     brand = Image.open(os.path.join(tmp, 'brand.png')).convert('RGBA')
 
