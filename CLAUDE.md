@@ -208,7 +208,8 @@ Grim & Sudsy videos (Levi's story series, a bleak quote plus a cheerful window t
 makes one (the game's squeegee already moving, the game's Good job toast, the quote on the glass, the tagline smaller and grey under it).
 "Generate video, number N, X" means: read quote N's tagline X from the quote bank on the "Suds Monkey videos" artifact
 (slug aa6d5388-8ebc-453a-8b82-ef5be6fc87da, db docs `taglines/q<N>`, fields a, b, c...), render it, add it to that page. The page's "Make video" button under a tagline sends the same ask as an artifact comment
-("Make video: #N X. Quote: ... Tagline: ..."): read it with read_comments, make only that one, add it to Finished videos.
+("Make video: #N X. Quote: ... Tagline: ..."): read it with read_comments, make only that one, upload it, add it to Finished videos, and set `videos/q<N>` field <letter> to its file name
+(that lights up its Play). Reply in the thread and resolve it.
 
 Versions: production versions are v1.0, v1.1, v2.0…: a git tag plus `versions/v<n>/` phone screenshots and a row in
 `versions/README.md`. Levi says when to cut the next one.
