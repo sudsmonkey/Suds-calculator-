@@ -14,4 +14,11 @@ await pg.evaluate(()=>Promise.all([document.fonts.load('900 40px Nunito'),docume
 await pg.evaluate(()=>{const q=document.querySelector('.q');for(const z of [58,54,50,46,44]){q.style.fontSize=z+'px';if(q.getBoundingClientRect().height<=z*1.18*2+4)break}});
 const shot=async(f,hide)=>{await pg.evaluate(h=>document.querySelectorAll('.q,.cr,.tt,.e').forEach(x=>x.classList.toggle('hide',h.some(s=>x.matches(s)))),hide);await pg.screenshot({path:outDir+'/'+f,omitBackground:true});};
 await shot('quote.png',['.tt','.e']); await shot('tag.png',['.q','.cr','.e']); if(J.emoji) await shot('emo.png',['.q','.cr','.tt']);
+// the company name over the glass, white on the coral
+const p2=await b.newPage({viewport:{width:1080,height:240}});
+await p2.setContent(`<html><head><link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@900&display=block" rel="stylesheet"><style>
+body{margin:0;background:transparent;text-align:center;color:#fff}.n{font:italic 96px/1 Anton;letter-spacing:.04em;margin-top:30px}.s{font:900 34px Nunito;letter-spacing:.22em;margin-top:14px;position:relative;left:.11em}</style></head>
+<body><div class="n">SUDS MONKEY</div><div class="s">WINDOW CLEANING</div></body></html>`);
+await p2.evaluate(()=>Promise.all([document.fonts.load('96px Anton'),document.fonts.load('900 34px Nunito')]));await p2.waitForTimeout(300);
+await p2.screenshot({path:outDir+'/brand.png',omitBackground:true});
 await b.close();})();

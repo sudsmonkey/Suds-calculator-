@@ -1,5 +1,5 @@
 # Grim & Sudsy story video (1080x1920, 60fps): the game's squeegee already in
-# motion, then the quote on the clean glass,
+# motion under the company name, then the quote on the clean glass,
 # then the tagline (and emoji) under it, smaller and grey.
 #
 #   python3 scripts/grim/grim.py '{"quote": "...", "author": "Nietzsche",
@@ -46,6 +46,7 @@ def main():
     bottom = max(im.getbbox()[3] for im in layers.values())
     y_text = GY + GH - 24 - bottom              # last line sits just above the glass's bottom edge
     place = {k: y_text for k in layers}
+    brand = Image.open(os.path.join(tmp, 'brand.png')).convert('RGBA')
 
     frames = list(game_frames())[SKIP:]
     total = len(frames) + int(HOLD * FPS)
@@ -63,6 +64,7 @@ def main():
         can = Image.new('RGB', (W, H), CORAL)
         fr = Image.new('RGB', (GW + 36, GH + 36), FRAME); fr.paste(g, (18, 18), gmask)
         can.paste(fr, ((W - GW - 36) // 2, GY - 18), fmask)
+        can.paste(brand, (0, 150), brand)
         left = (total - i) / FPS
         for k, im in layers.items():
             when = TIMES[k]
