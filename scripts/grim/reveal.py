@@ -3,21 +3,26 @@
 # has cleaned, so the squeegee itself uncovers them.
 #
 #   python3 scripts/grim/reveal.py '{"big": ["HAPPY", "NEW YEAR"],
-#       "line1": "No monkey business in 2027.", "line2": "But it\'s all monkey business."}' out.mp4
+#       "line1": "No monkey business in 2027.", "line2": "But it\'s all monkey business.",
+#       "line3": "Let\'s go 🎉🥳"}' out.mp4
 # The big words stand upright (only the logo above slants). The squeegee
-# uncovers them and line1 (coral) together; line2 (grey) fades in after it stops.
+# uncovers them and line1 (coral) together; line2 (grey) comes in word by word
+# after it stops, then line3 (coral) under it.
 #
 # No "Grim & Sudsy" on the glass: teasers aren't part of that series.
 # Uses text.js for the brand, and squeegee.mp4 for the cleaning.
 import json, os, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import grim  # noqa: E402  (constants and helpers; grim.main() is not run on import)
 
 HERE = grim.HERE
 W, H, FPS, GW, GH, GY = grim.W, grim.H, grim.FPS, grim.GW, grim.GH, grim.GY
 START = 30           # nearly all dirty at the start, so the whole reveal is seen
-HOLD = 5.2           # clean glass after the squeegee stops; line2 lands 1.5 s into it
-TIMES = {'l2': 3.7}  # seconds before the end line2 fades in
+LINE2 = 6.5          # seconds in: line2's first word (the squeegee stops at 5.8)
+STEP, FADE = 0.32, 0.2   # line2's words come one at a time, left to right
+LINE3 = 0.55         # line3 lands this long after line2's last word
+END = 3.0            # everything stays up this long
 
 WORDS_JS = r"""
 const {chromium}=require('playwright');const [,,a,outDir]=process.argv;const J=JSON.parse(a);
@@ -28,10 +33,11 @@ body{margin:0;height:939px;position:relative;background:transparent;text-align:c
 .big{position:absolute;left:0;right:0;top:${J.bigTop||232}px;font:140px/1 Anton;letter-spacing:.02em}
 .l1{position:absolute;left:0;right:0;top:${J.l1Top||540}px;font:italic 800 40px/1.2 Nunito;padding:0 180px}
 .l2{position:absolute;left:0;right:0;top:${J.l2Top||604}px;font:italic 800 34px/1.25 Nunito;color:#7C7268;padding:0 200px}
-.e{font-family:'Noto Color Emoji';font-style:normal}.hide{visibility:hidden}</style></head>
-<body><div class="big">${J.big.map(esc).join('<br>')}</div><div class="l1">${esc(J.line1)}</div><div class="l2">${esc(J.line2)}</div></body></html>`);
+.l3{position:absolute;left:0;right:0;top:${J.l3Top||664}px;font:italic 800 46px/1.2 Nunito;padding:0 180px}
+.e{font-family:'Noto Color Emoji';font-style:normal;font-size:.92em;letter-spacing:.06em}.hide{visibility:hidden}</style></head>
+<body><div class="big">${J.big.map(esc).join('<br>')}</div><div class="l1">${esc(J.line1)}</div><div class="l2">${String(J.line2||'').split(/\s+/).filter(Boolean).map((w,i)=>`<span class="w" id="w${i}">${esc(w)}</span>`).join(' ')}</div><div class="l3">${esc(J.line3).replace(/(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+/gu,m=>`<span class="e">${m}</span>`)}</div></body></html>`);
 await p.evaluate(()=>Promise.all([document.fonts.load('170px Anton'),document.fonts.load('italic 800 40px Nunito')]));await p.waitForTimeout(300);
-for(const k of ['big','l1','l2']){await p.evaluate(k=>document.querySelectorAll('.big,.l1,.l2').forEach(x=>x.classList.toggle('hide',!x.classList.contains(k))),k);
+for(const k of ['big','l1','l3',...await p.evaluate(()=>[...document.querySelectorAll('.w')].map(x=>x.id))]){await p.evaluate(k=>document.querySelectorAll('.big,.l1,.l3,.w').forEach(x=>x.classList.toggle('hide',x.id!==k&&!x.classList.contains(k))),k);
  await p.screenshot({path:outDir+'/'+k+'.png',omitBackground:true});}
 await b.close();})();
 """
@@ -45,12 +51,15 @@ def main():
                     json.dumps({'quote': 'x', 'author': 'x', 'tagline': 'x'}), tmp], check=True)
     words = Image.open(os.path.join(tmp, 'big.png')).convert('RGBA')
     words.alpha_composite(Image.open(os.path.join(tmp, 'l1.png')).convert('RGBA'))   # line1 is under the dirt too
-    lines = {k: Image.open(os.path.join(tmp, k + '.png')).convert('RGBA') for k in TIMES}
+    n = len(J.get('line2', '').split())
+    at = [(f'w{k}', LINE2 + k * STEP) for k in range(n)]
+    if J.get('line3'): at.append(('l3', (at[-1][1] if at else LINE2) + LINE3))
+    lines = [(Image.open(os.path.join(tmp, k + '.png')).convert('RGBA'), t) for k, t in at]
     brand = Image.open(os.path.join(tmp, 'brand.png')).convert('RGBA')
 
     frames = list(grim.game_frames())[START:]
     clean = frames[-1]
-    total = len(frames) + int(HOLD * FPS)
+    total = max(len(frames), int(((at[-1][1] if at else LINE2) + END) * FPS))
     gmask = Image.new('L', (GW, GH), 0)
     ImageDraw.Draw(gmask).rounded_rectangle([0, 0, GW - 1, GH - 1], radius=26, fill=255)
     fmask = Image.new('L', (GW + 36, GH + 36), 0)
@@ -66,19 +75,25 @@ def main():
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
         '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
         '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
+    def dirt(f):
+        d = ImageChops.difference(f, clean).convert('L').filter(ImageFilter.BoxBlur(6))
+        return (d.point(lambda v: 255 if v < 3 else 0).filter(ImageFilter.MinFilter(9)),
+                d.point(lambda v: 255 if v < 12 else 0))
+    pool = ThreadPoolExecutor(os.cpu_count())
     g = seen = None
     for i in range(total):
         if i < len(frames): g = frames[i]
         # cleaned = this frame already matches the clean glass (dirt is a faint tint, so average first)
-        d = ImageChops.difference(g, clean).convert('L').filter(ImageFilter.BoxBlur(6))
-        m = d.point(lambda v: 255 if v < 3 else 0).filter(ImageFilter.MinFilter(9))
-        seen = m if seen is None else ImageChops.lighter(seen, m)      # once cleaned, it stays clean
-        m = ImageChops.multiply(seen, d.point(lambda v: 255 if v < 12 else 0))   # the squeegee itself stays on top
-        glass = Image.composite(target, g, m.filter(ImageFilter.GaussianBlur(3)))
-        left = (total - i) / FPS
-        for k, im in lines.items():
-            if left < TIMES[k]:
-                a = grim.smooth((TIMES[k] - left) / 0.5)
+        if i < len(frames):
+            if i % 32 == 0: batch = list(pool.map(dirt, frames[i:i + 32]))
+            m, near = batch[i % 32]
+            seen = m if seen is None else ImageChops.lighter(seen, m)      # once cleaned, it stays clean
+            m = ImageChops.multiply(seen, near)                            # the squeegee itself stays on top
+            still = Image.composite(target, g, m.filter(ImageFilter.GaussianBlur(3)))
+        glass = still.copy()
+        for im, t in lines:
+            if i / FPS > t:
+                a = grim.smooth((i / FPS - t) / FADE)
                 l = im.copy(); l.putalpha(im.getchannel('A').point(lambda v: int(v * a)))
                 glass.paste(l, (0, 0), l)
         can = Image.new('RGB', (W, H), grim.CORAL)
