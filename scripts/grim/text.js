@@ -1,0 +1,15 @@
+// Renders the quote block and the tagline (and emoji) as matching transparent PNGs.
+const {chromium}=require('playwright');
+const [,,jsonArg,outDir]=process.argv; const J=JSON.parse(jsonArg);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const qs=J.quote.length>72?50:58;
+(async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:1080,height:520}});
+await pg.setContent(`<html><head><link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,900;1,800&display=block" rel="stylesheet"><style>
+body{margin:0;background:transparent;text-align:center;color:#A6382E}
+.q{font:italic 800 ${qs}px/1.18 Nunito;padding:0 40px;text-wrap:balance}.cr{font:900 32px Nunito;letter-spacing:2px;margin-top:10px;text-transform:uppercase}
+.t{font:italic 800 38px/1.25 Nunito;color:#7C7268;margin-top:20px;padding:0 60px;text-wrap:balance}.e{font-family:'Noto Color Emoji';font-style:normal}
+.hide{visibility:hidden}</style></head><body><div class="q">&ldquo;${esc(J.quote)}&rdquo;</div><div class="cr">&mdash; ${esc(J.author)}</div><div class="t"><span class="tt">${esc(J.tagline)}</span>${J.emoji?` <span class="e">${esc(J.emoji)}</span>`:''}</div></body></html>`);
+await pg.evaluate(()=>Promise.all([document.fonts.load('900 40px Nunito'),document.fonts.load('italic 800 40px Nunito')]));await pg.waitForTimeout(300);
+const shot=async(f,hide)=>{await pg.evaluate(h=>document.querySelectorAll('.q,.cr,.tt,.e').forEach(x=>x.classList.toggle('hide',h.some(s=>x.matches(s)))),hide);await pg.screenshot({path:outDir+'/'+f,omitBackground:true});};
+await shot('quote.png',['.tt','.e']); await shot('tag.png',['.q','.cr','.e']); if(J.emoji) await shot('emo.png',['.q','.cr','.tt']);
+await b.close();})();
