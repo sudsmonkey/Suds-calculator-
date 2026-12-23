@@ -211,6 +211,12 @@ makes one ("SUDS MONKEY / Window Cleaning / When service evolves" over the glass
 ("Make video: #N X. Quote: ... Tagline: ..."): read it with read_comments, make only that one, upload it, add it to Finished videos, and set `videos/q<N>` field <letter> to its file name and <letter>_t to the exact tagline text from the box
 and <letter>_at to the time it was made (the page's swipe reel is shuffled, but videos from the last day come first, newest first)
 (that lights up its Play). The tagline list is the source of truth: if a box no longer matches its video's <letter>_t, Play goes grey; delete that video. Resolve the thread; don't tell Levi in chat or in the thread (he watches them in the page's reel).
+Teasers outside the series (the New Year one, `scripts/grim/reveal.py`) have no "Grim & Sudsy" on the glass, stand alone, and only sit in Finished videos.
+"Add IRL" beside each made tagline (Levi's rule, Dec 23) puts a real-life clip after that video as its own separate video: never in the swipe reel, never in `videos/`,
+and the original stays as it was. The page shrinks the clip on the phone (`mediabunny.min.mjs`, 3 min max), uploads it as an asset and saves db doc `irl/q<N>_<letter>`
+(`src`, `src_at`, `name`); "Put together" stamps `sent_at` and sends "Add IRL: #N X ...". To do one: read_asset `src` (in 4 MiB parts with byte_offset, joined; check the sha256),
+take the tagline's current file from `videos/q<N>`, run `scripts/grim/irl.py teaser.mp4 clip.mp4 out.mp4`, look at a frame of each half, upload_asset the result, then db_write update
+`out` = the new asset id, `out_src` = the `src` used, `out_teaser` = the teaser file (keep the other fields). That lights up "Play with IRL" and its row under "With IRL"; no republish needed. Resolve the thread.
 
 Versions: production versions are v1.0, v1.1, v2.0…: a git tag plus `versions/v<n>/` phone screenshots and a row in
 `versions/README.md`. Levi says when to cut the next one.
