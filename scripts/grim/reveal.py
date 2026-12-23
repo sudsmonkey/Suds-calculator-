@@ -20,7 +20,7 @@ HERE = grim.HERE
 W, H, FPS, GW, GH, GY = grim.W, grim.H, grim.FPS, grim.GW, grim.GH, grim.GY
 START = 30           # nearly all dirty at the start, so the whole reveal is seen
 LINE2 = 6.5          # seconds in: line2's first word (the squeegee stops at 5.8)
-STEP, FADE = 0.32, 0.2   # line2's words come one at a time, left to right
+STEP, FADE = 0.11, 0.32  # line2's words flow in left to right, each starting before the last is done
 LINE3 = 0.55         # line3 lands this long after line2's last word
 END = 3.0            # everything stays up this long
 
@@ -81,7 +81,10 @@ def main():
                 d.point(lambda v: 255 if v < 12 else 0))
     pool = ThreadPoolExecutor(os.cpu_count())
     g = seen = None
+    settled = max([len(frames)] + [int((t + FADE) * FPS) + 2 for _, t in lines])   # nothing moves after this
     for i in range(total):
+        if i > settled:
+            ff.stdin.write(raw); continue
         if i < len(frames): g = frames[i]
         # cleaned = this frame already matches the clean glass (dirt is a faint tint, so average first)
         if i < len(frames):
@@ -100,7 +103,7 @@ def main():
         fr = Image.new('RGB', (GW + 36, GH + 36), grim.FRAME); fr.paste(glass, (18, 18), gmask)
         can.paste(fr, ((W - GW - 36) // 2, GY - 18), fmask)
         can.paste(brand, (0, 150), brand)
-        ff.stdin.write(can.tobytes())
+        raw = can.tobytes(); ff.stdin.write(raw)
     ff.stdin.close(); ff.wait()
     subprocess.run(['ffmpeg', '-v', 'error', '-i', out, '-f', 'null', '-'], check=True)
     print('ok', out)
