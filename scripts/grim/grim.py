@@ -19,7 +19,7 @@ GY = (H - GH) // 2 - 60                 # glass top (430); bottom is GY + GH
 SKIP = 90                               # start 1.5 s in, squeegee already moving
 HOLD = 7.5                              # seconds the clean glass holds after the game ends
 # (file, seconds before the end it fades in)
-TIMES = {'toast': 8.9, 'quote': 7.2, 'tag': 4.6, 'emo': 3.5}
+TIMES = {'toast': 8.9, 'quote': 8.4, 'tag': 4.6, 'emo': 3.5}
 
 def smooth(u):
     u = max(0.0, min(1.0, u)); return 0.5 - 0.5 * math.cos(math.pi * u)
