@@ -7,7 +7,8 @@
 #
 # Needs ffmpeg, Pillow and Playwright (text.js renders the words with the
 # Nunito web font and Noto Color Emoji). squeegee.mp4 is the game played
-# automatically (S method), cut to the glass.
+# automatically (S method), cut to the glass: play-game.js records it (needs the
+# site served on localhost:8765; frames → ffmpeg -vf scale=1000:939 -crf 12 -pix_fmt yuv444p).
 import json, math, os, subprocess, sys, tempfile
 from PIL import Image, ImageDraw
 
