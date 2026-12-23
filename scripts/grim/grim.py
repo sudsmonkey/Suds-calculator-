@@ -18,7 +18,7 @@ CORAL, FRAME = (245, 110, 100), (166, 56, 46)
 GW, GH = 1000, 939                      # glass on the canvas
 GY = (H - GH) // 2 - 60                 # glass top (430); bottom is GY + GH
 SKIP = 90                               # start 1.5 s in, squeegee already moving
-HOLD = 6.1                              # still glass after the game's frames; the quote lands right after the squeegee stops (5.35 s in)
+HOLD = 6.3                              # still glass after the game's frames; the quote lands right after the squeegee stops (5.1 s in)
 # (file, seconds before the end it fades in)
 TIMES = {'quote': 7.9, 'tag': 4.6, 'emo': 3.5}
 
@@ -47,6 +47,7 @@ def main():
     y_text = GY + GH - 150 - bottom             # last line sits in the lower part of the glass, not on its edge
     place = {k: y_text for k in layers}
     brand = Image.open(os.path.join(tmp, 'brand.png')).convert('RGBA')
+    series = Image.open(os.path.join(tmp, 'grim.png')).convert('RGBA')
 
     frames = list(game_frames())[SKIP:]
     total = len(frames) + int(HOLD * FPS)
@@ -64,7 +65,7 @@ def main():
         can = Image.new('RGB', (W, H), CORAL)
         fr = Image.new('RGB', (GW + 36, GH + 36), FRAME); fr.paste(g, (18, 18), gmask)
         can.paste(fr, ((W - GW - 36) // 2, GY - 18), fmask)
-        can.paste(brand, (0, 150), brand)
+        can.paste(brand, (0, 150), brand); can.paste(series, (0, GY + 34), series)
         left = (total - i) / FPS
         for k, im in layers.items():
             when = TIMES[k]

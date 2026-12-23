@@ -101,10 +101,9 @@ for(let r=0;r<ROWS.length;r++){
   }
 }
 // finish low: straighten the blade while it drops to the bottom edge (never rising),
-// then a slow, easing pull along the bottom and off the glass
+// then a slow, easing pull off the glass right there on the left
 await sto(L+30, GH-22, 0, 0.45); await regrip2();
-await sto(GW/2, GH-14, 0, 0.75);
-await sto(GW/2, GH+6, 0, 0.6);
+await sto(L+30, GH+6, 0, 0.9);                   // and straight off the bottom, on the left
 await up();
 await hold(1.6);
 console.log('game frames',n,(n/FPS).toFixed(1)+'s');

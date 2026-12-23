@@ -16,9 +16,13 @@ const shot=async(f,hide)=>{await pg.evaluate(h=>document.querySelectorAll('.q,.c
 await shot('quote.png',['.tt','.e']); await shot('tag.png',['.q','.cr','.e']); if(J.emoji) await shot('emo.png',['.q','.cr','.tt']);
 // the company name over the glass, white on the coral
 const p2=await b.newPage({viewport:{width:1080,height:240}});
-await p2.setContent(`<html><head><link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@900&display=block" rel="stylesheet"><style>
-body{margin:0;background:transparent;text-align:center;color:#fff}.n{font:italic 96px/1 Anton;letter-spacing:.04em;margin-top:30px}.s{font:900 34px Nunito;letter-spacing:.22em;margin-top:14px;position:relative;left:.11em}</style></head>
-<body><div class="n">SUDS MONKEY</div><div class="s">WINDOW CLEANING</div></body></html>`);
-await p2.evaluate(()=>Promise.all([document.fonts.load('96px Anton'),document.fonts.load('900 34px Nunito')]));await p2.waitForTimeout(300);
+await p2.setContent(`<html><head><link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:ital,wght@0,900;1,800&family=Pacifico&display=block" rel="stylesheet"><style>
+body{margin:0;background:transparent;text-align:center;color:#fff}.n{font:italic 96px/1 Anton;letter-spacing:.04em;margin-top:30px}.s{font:900 34px Nunito;letter-spacing:.22em;margin-top:14px;position:relative;left:.11em}.g{font:60px/1.3 Pacifico;margin-top:10px}.w{font:italic 800 30px Nunito;margin-top:12px;opacity:.9}</style></head>
+<body><div class="n">SUDS MONKEY</div><div class="s">WINDOW CLEANING</div><div class="w">When service evolves</div></body></html>`);
+await p2.evaluate(()=>Promise.all([document.fonts.load('96px Anton'),document.fonts.load('900 34px Nunito'),document.fonts.load('60px Pacifico'),document.fonts.load('italic 800 30px Nunito')]));await p2.waitForTimeout(300);
 await p2.screenshot({path:outDir+'/brand.png',omitBackground:true});
+// the series name, written on the glass itself
+await p2.setViewportSize({width:1080,height:130});
+await p2.evaluate(()=>{document.body.innerHTML='<div class="g" style="color:#A6382E;opacity:.85;margin-top:8px">Grim &amp; Sudsy</div>'});await p2.waitForTimeout(200);
+await p2.screenshot({path:outDir+'/grim.png',omitBackground:true});
 await b.close();})();
