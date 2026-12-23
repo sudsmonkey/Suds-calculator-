@@ -28,6 +28,9 @@ h3{font-weight:800;font-size:22px;line-height:1.25;margin:0 0 14px}
 .vid video{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;border-radius:14px;background:#1F4D3A}
 footer p{margin:0 auto 14px;max-width:12em;font-size:30px;text-wrap:balance;color:#B3261E}
 footer{text-align:center;padding:0 20px 44px;font:700 28px/1.2 'Mountains of Christmas',Georgia,serif;color:#1F4D3A}
+/* pinned hero: the header stays put and the sheet slides up over it */
+@media(min-height:520px){header{position:sticky;top:0;z-index:0;padding-bottom:62px}
+.sheet{position:relative;z-index:1;margin-top:-22px;background:#FBF6EA;border-radius:22px 22px 0 0;box-shadow:0 -10px 26px rgba(0,0,0,.22)}}
 </style></head><body>
 <header>
 <svg viewBox="0 0 270 210" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M20 40v14M13 47h14M250 26v14M243 33h14M232 92v10M227 97h10M34 110v10M29 115h10"/></g>
@@ -37,7 +40,7 @@ footer{text-align:center;padding:0 20px 44px;font:700 28px/1.2 'Mountains of Chr
 <h1>Merry Christmas!</h1>
 <p>Here’s what I’d get with your REI card.</p>
 </header>
-<main>
+<div class="sheet"><main>
 <section><h2>What I’d get</h2>
 <h3>REI Co-op Roadtripper 40 Duffel</h3>
 <figure class="rev"><div class="stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“First of all, the bag comes in its own bag. Two bags for the price of one! The shoulder strap is very comfortable. It’s reliable, it’s durable, and it makes you feel put together.”</blockquote><figcaption>Levi</figcaption></figure>
@@ -53,5 +56,5 @@ footer{text-align:center;padding:0 20px 44px;font:700 28px/1.2 'Mountains of Chr
 <ol class="steps"><li>Scratch off the panel on the back of your card to get the PIN.</li><li>Pick your color and add the bag to your cart.</li><li>At checkout, type in the gift card number and the PIN.</li></ol>
 <p class="how">It works in any REI store too, and it never expires, so take your time.</p></section>
 </main>
-<footer><p>Love you guys very much.</p><p>Thanks for everything over the years.</p><p>Merry Christmas, and stay safe.</p>Levi</footer>
+<footer><p>Love you guys very much.</p><p>Thanks for everything over the years.</p><p>Merry Christmas, and stay safe.</p>Levi</footer></div>
 </body></html>
