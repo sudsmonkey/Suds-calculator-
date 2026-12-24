@@ -142,7 +142,7 @@ Not linked from any public page; `noindex`. Tile icons are `icons/*.svg`, drawn 
 never the SVGs by hand. `icons/index.html` previews the whole set.
 
 QR landing: `calculator.html?lp=door&utm_source=doorhanger` (the door hanger's QR, Dec 24) adds `.lp-trust` above the first
-question: Google rating line, two short homeowner reviews (Eric, Leslie, from index's set), a "See all our Google reviews" link (`.lp-all`, the Google profile `g.page/r/CfzTM0fSodQqEAE`, the review link without `/review`), three chips and a "Start my price" button
+question: Google rating line, two short homeowner reviews (Eric, Leslie, from index's set), a "See all our Google reviews" link (`.lp-all`, a Google search for "Suds Monkey Window Cleaning reviews", which opens straight on the business panel; the bare g.page profile link made people search again), three chips and a "Start my price" button
 (`advanceTo('calibrateStep1')`). Any `?lp=` value shows it; the plain calculator never does. With `body.lp` nothing scrolls by itself: `advanceTo` only moves the page when its third argument (`tapped`) is true (Start my price, Next →), and picking a package does not scroll to the summary. Keep its rating / review count in step
 with index's JSON-LD.
 
