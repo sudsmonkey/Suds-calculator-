@@ -201,6 +201,23 @@
     color: #fff; margin-bottom: 0; text-wrap: balance; text-transform: uppercase;
   }
 
+  /* ── Landing trust strip ──────────
+     Only on the printed-QR landing (?lp=door, the door hanger): a few words of
+     proof before the first question. The plain calculator never shows it. */
+  .lp-trust { display: none; position: relative; z-index: 1; background: var(--cream); padding: 28px 20px 8px; }
+  body.lp .lp-trust { display: block; }
+  .lp-trust-in { max-width: 440px; }
+  .lp-rating { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 15px; color: var(--dark); }
+  .lp-rating b { color: #5FBF9A; letter-spacing: 0.06em; margin-right: 6px; }
+  .lp-rating span { font-weight: 700; color: var(--mid); }
+  .lp-revs { display: grid; gap: 10px; margin-top: 14px; }
+  .lp-rev { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .lp-rev q { display: block; font-size: 14px; line-height: 1.55; font-style: italic; color: #3d3530; quotes: none; }
+  .lp-rev div { margin-top: 6px; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 13px; color: var(--dark); }
+  .lp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .lp-go { display: block; width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 999px; background: #E78477; color: #fff; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 16px; cursor: pointer; }
+  .lp-chips span { background: #E3F4EC; color: #2f6b55; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 999px; }
+
   /* ── Question sections ────────────
      The wizard used to be a fixed overlay showing one step at a time. It is now
      a stacked page like the commercial consult: every question is on the page,
@@ -874,6 +891,20 @@
     <h1>Let's get<br>your price</h1>
   </div>
 </section>
+
+<!-- Landing trust strip: shown only with ?lp= (the door hanger QR). -->
+<section class="lp-trust" id="lpTrust" aria-label="What customers say">
+  <div class="lp-trust-in">
+    <div class="lp-rating"><b aria-hidden="true">★★★★★</b>4.6 on Google <span>· 32 reviews</span></div>
+    <div class="lp-revs">
+      <div class="lp-rev"><q>Levi just left our house, and our windows look better than new! We’ve been here three years and never had them professionally cleaned, but we won’t be waiting another 3 years to bring Levi back.</q><div>Eric</div></div>
+      <div class="lp-rev"><q>I have never had my windows deep cleaned before and it sure makes a difference! Levi did an amazing job and he was very reasonable!</q><div>Leslie</div></div>
+    </div>
+    <div class="lp-chips"><span>Locally owned in OKC</span><span>Your price in about a minute</span><span>Book online, no phone call</span></div>
+    <button type="button" class="lp-go" onclick="advanceTo('calibrateStep1')">Start my price ↓</button>
+  </div>
+</section>
+<script>if(/[?&]lp=/.test(location.search))document.body.classList.add('lp');</script>
 
 <section class="q-section" id="calibrateStep1">
       <h2><span class="calibrate-icon"></span>How many stories?</h2>

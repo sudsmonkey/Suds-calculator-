@@ -141,6 +141,11 @@ Not linked from any public page; `noindex`. Tile icons are `icons/*.svg`, drawn 
 (after the ChatGPT set Levi picked: 48px grid, thin #A6382E outline `W`, small coral/mint accents); edit the script and re-run it,
 never the SVGs by hand. `icons/index.html` previews the whole set.
 
+QR landing: `calculator.html?lp=door&utm_source=doorhanger` (the door hanger's QR, Dec 24) adds `.lp-trust` above the first
+question: Google rating line, two short homeowner reviews (Eric, Leslie, from index's set), three chips and a "Start my price" button
+(`advanceTo('calibrateStep1')`). Any `?lp=` value shows it; the plain calculator never does. Keep its rating / review count in step
+with index's JSON-LD.
+
 AI assistants: `llms.txt` (a plain-text guide: packages, the quote questions, how to book) and
 `api/quote.js`, a Vercel function at `https://sudsmonkey.io/api/quote?sqft=…&stories=…&screens=…&french=…&storm_windows=…&historic=…`
 that returns each package's price, member price and a `book_url` (calendar.html with pkg, price, wizard,
