@@ -143,7 +143,7 @@ never the SVGs by hand. `icons/index.html` previews the whole set.
 
 QR landing: `calculator.html?lp=door&utm_source=doorhanger` (the door hanger's QR, Dec 24) adds `.lp-trust` above the first
 question: Google rating line, two short homeowner reviews (Eric, Leslie, from index's set), three chips and a "Start my price" button
-(`advanceTo('calibrateStep1')`). Any `?lp=` value shows it; the plain calculator never does. Keep its rating / review count in step
+(`advanceTo('calibrateStep1')`). Any `?lp=` value shows it; the plain calculator never does. With `body.lp` nothing scrolls by itself: `advanceTo` only moves the page when its third argument (`tapped`) is true (Start my price, Next →), and picking a package does not scroll to the summary. Keep its rating / review count in step
 with index's JSON-LD.
 
 AI assistants: `llms.txt` (a plain-text guide: packages, the quote questions, how to book) and

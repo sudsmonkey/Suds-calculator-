@@ -901,7 +901,7 @@
       <div class="lp-rev"><q>I have never had my windows deep cleaned before and it sure makes a difference! Levi did an amazing job and he was very reasonable!</q><div>Leslie</div></div>
     </div>
     <div class="lp-chips"><span>Locally owned in OKC</span><span>Your price in about a minute</span><span>Book online, no phone call</span></div>
-    <button type="button" class="lp-go" onclick="advanceTo('calibrateStep1')">Start my price ↓</button>
+    <button type="button" class="lp-go" onclick="advanceTo('calibrateStep1',0,true)">Start my price ↓</button>
   </div>
 </section>
 <script>if(/[?&]lp=/.test(location.search))document.body.classList.add('lp');</script>
@@ -1099,7 +1099,7 @@
           </div>
         </div>
         <p style="margin-top:12px;font-size:12px;color:var(--mid);line-height:1.5;">All items can be priced on-site.</p>
-        <div class='pkg-btn-wrap' style='margin-top:16px;'><button type='button' class='story-btn' style='background:var(--orange);color:#fff;border-color:var(--orange);width:100%;' onclick="advanceTo('calibrateStepSize')">Next →</button></div>
+        <div class='pkg-btn-wrap' style='margin-top:16px;'><button type='button' class='story-btn' style='background:var(--orange);color:#fff;border-color:var(--orange);width:100%;' onclick="advanceTo('calibrateStepSize',0,true)">Next →</button></div>
       </div>
     
       </div>
@@ -1527,7 +1527,10 @@
   // Lands a section under the fixed chrome. How much chrome is in the way
   // depends on where we land: while the hero is still stuck it covers the band
   // under the header; past .hero-zone only the header is left.
-  function advanceTo(id, slowMs) {
+  function advanceTo(id, slowMs, tapped) {
+    // The QR landing (?lp=, body.lp) never scrolls by itself (Levi, Dec 24):
+    // only buttons the person taps (Start my price, Next) move the page.
+    if (document.body.classList.contains('lp') && !tapped) return;
     const el = document.getElementById(id);
     if (!el) return;
     setTimeout(() => {
@@ -2015,7 +2018,7 @@
       btn.addEventListener('animationend',()=>btn.classList.remove('btn-animate'),{once:true});
       updateCheckout(pkg);
       checkoutCard.classList.add('visible');
-      setTimeout(() => {
+      if (!document.body.classList.contains('lp')) setTimeout(() => {
         const startY = window.pageYOffset;
         const targetY = checkoutCard.getBoundingClientRect().top + startY - 12;
         const duration = 1200;
