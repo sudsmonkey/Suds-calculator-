@@ -999,7 +999,7 @@ body.game-open .barrel-pin { position: static; }
 }
 .vslot-icon {
   width: 48px; height: 48px; border-radius: 50%;
-  background: rgba(255,255,255,0.18);
+  background: var(--orange); /* solid main coral on every screen (Levi, Dec 25) */
   border: 2px solid rgba(255,255,255,0.55);
   display: flex; align-items: center; justify-content: center;
   pointer-events: none;
@@ -1176,8 +1176,6 @@ body.game-open .barrel-pin { position: static; }
      (Levi, Dec 25, after trying fades and end bars live). Laptop only -- on
      phones the strip already runs off the screen. */
   .glass-scroll { border-radius: 14px; }
-  /* Video play buttons in the site's main coral (Levi, Dec 25). */
-  .glass-scroll .vslot-icon { background: var(--orange); }
   /* Smaller commercial tiles so three fit in the column (Levi, Dec 20). */
   .glass-pair-photo .glass-photo { flex-basis: 148px; height: 118px; }
   /* Reviews in one row across both columns (Levi, Dec 18): Saucee under the
