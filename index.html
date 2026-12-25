@@ -1173,11 +1173,12 @@ body.game-open .barrel-pin { position: static; }
   .glass-pair-photo .glass-scroll { margin: 0; }
   /* Coral bars with five circles on the two ends of each photo strip (Levi, Dec 25):
      the photos slide out from behind them instead of stopping at a hard cut.
-     The color is the site's own light coral, the one on the button outlines.
+     The color is the site's main coral, the same one as the words "With speed
+     and precision" above the strips.
      Laptop only -- on phones the strip already runs off the screen. Clicks
      pass through to the photo behind. Each bar is exactly five circles
      tall: 5 x 32 = 160px, and 5 x 23.6 = 118px on the smaller Commercial tiles. */
-  .glass-scroll { position: relative; --film: var(--orangeborder); }
+  .glass-scroll { position: relative; --film: var(--orange); }
   .glass-scroll::before, .glass-scroll::after {
     content: ''; position: absolute; top: 0; bottom: 0; z-index: 2; width: 16px; pointer-events: none;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='32' fill='%23FDF9F5'%3E%3Ccircle cx='8' cy='16' r='4.8'/%3E%3C/svg%3E") 0 0 / 16px 32px repeat-y var(--film);
