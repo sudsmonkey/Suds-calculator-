@@ -1068,6 +1068,18 @@ body.game-open .barrel-pin { position: static; }
   color: rgba(255,255,255,0.5);
 }
 
+/* Mouse only, the two pills at the bottom of the page: they turn white while their text turns coral.
+   The white is a layer that fades in, because a gradient background can't ease to a color. */
+@media (hover: hover) {
+  .thanks-band .path-card::after {
+    content: ''; position: absolute; inset: -1px; border-radius: 25px; z-index: 0;
+    background: #fff; opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+  }
+  .thanks-band .path-card:hover::after { opacity: 1; }
+  .thanks-band .path-label { transition: color 0.3s ease; }
+  .thanks-band .path-card:hover .path-label { color: var(--orange); }
+}
+
 /* ── Footer ──────────────────────── */
 /* Deeper at the bottom than the top — the extra padding keeps the copyright
    line off the very edge of the page. */
@@ -1116,6 +1128,7 @@ body.game-open .barrel-pin { position: static; }
   :root { --max: 1040px; }
   .section-heading { font-size: 32px; max-width: 700px; }
   .section-sub { font-size: 16px; max-width: 640px; }
+  #gameSub { margin-left: auto; margin-right: auto; }
   .glass-type { font-size: 42px; text-align: left; }
   .glass-body { font-size: 16px; line-height: 1.75; }
   .glass-lead { font-size: 21px; }
