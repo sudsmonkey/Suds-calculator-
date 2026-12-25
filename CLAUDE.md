@@ -284,6 +284,9 @@ Only the first hero photo loads up front (preloaded in `<head>`). Hero photos 2-
 event (`html.wait-photos`), and the slideshow only fades to a photo that has arrived. Under 900px the hero and truck use
 phone-size copies, `web/img-hero-m.webp` (1000px) and `web/img-truck-m.webp` (1200px): replacing either photo means
 replacing both sizes. The header logo is `web/logo-header.png`, a small copy of `logo.png`.
+The page doesn't load Google's font stylesheet: its Latin `@font-face` rules are copied into index's `<style>` (same
+font files as the other pages), and the stylesheet is only added if a font file fails. Adding a font or weight to
+index means adding its rule there.
 
 ## Critical constraint
 
