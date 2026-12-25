@@ -824,10 +824,16 @@ body.game-open .barrel-pin { position: static; }
 }
 .barrel-placeholder .barrel-name,
 .barrel-placeholder .barrel-role { color: var(--mid); }
+/* Both photo strips line up with the text and have the same rounded corners as
+   the photos inside them (14px), so a photo sliding out at either end keeps a
+   rounded edge instead of a hard cut (Levi, Dec 25, after trying fades and end
+   bars live; phones too). */
 .glass-scroll {
   overflow: hidden;
-  margin: 0 -20px;
+  border-radius: 14px;
 }
+/* Commercial's column has its own 20px of padding: cancel it so both strips are the same width. */
+.glass-pair-photo .glass-scroll { margin: 0 -20px; }
 .glass-track {
   display: flex;
   flex-wrap: nowrap;
@@ -1171,11 +1177,6 @@ body.game-open .barrel-pin { position: static; }
      entire page horizontally. */
   .glass-pair-photo > * { min-width: 0; }
   .glass-pair-photo .glass-scroll { margin: 0; }
-  /* The strip's own corners are rounded like the photos inside it (14px), so a
-     photo sliding out at either end keeps a rounded edge instead of a hard cut
-     (Levi, Dec 25, after trying fades and end bars live). Laptop only -- on
-     phones the strip already runs off the screen. */
-  .glass-scroll { border-radius: 14px; }
   /* Smaller commercial tiles so three fit in the column (Levi, Dec 20). */
   .glass-pair-photo .glass-photo { flex-basis: 148px; height: 118px; }
   /* Reviews in one row across both columns (Levi, Dec 18): Saucee under the
