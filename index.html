@@ -1173,20 +1173,20 @@ body.game-open .barrel-pin { position: static; }
   .glass-pair-photo .glass-scroll { margin: 0; }
   /* Film strip bars on the two ends of each photo strip (Levi, Dec 25):
      the photos slide out from behind them instead of stopping at a hard cut.
-     A softened coral, so the photos get the eye first (--dark did too much).
+     A muted, warm coral: --dark did too much and a paler coral read as pink.
      Laptop only -- on phones the strip already runs off the screen. Clicks
      pass through to the photo behind. Each bar is a whole number of holes
      tall: 10 x 16 = 160px, and 10 x 11.8 = 118px on the smaller Commercial tiles. */
   .glass-scroll { position: relative; }
   .glass-scroll::before, .glass-scroll::after {
     content: ''; position: absolute; top: 0; bottom: 0; z-index: 2; width: 16px; pointer-events: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect x='4' y='4' width='8' height='8' rx='2' fill='%23FDF9F5'/%3E%3C/svg%3E") 0 0 / 16px 16px repeat-y #F4938A;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect x='4' y='4' width='8' height='8' rx='2' fill='%23FDF9F5'/%3E%3C/svg%3E") 0 0 / 16px 16px repeat-y #E27B66;
   }
   .glass-scroll::before { left: 0; }
   .glass-scroll::after { right: 0; }
   .glass-pair-photo .glass-scroll::before, .glass-pair-photo .glass-scroll::after {
     width: 12px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='11.8'%3E%3Crect x='3' y='2.9' width='6' height='6' rx='1.5' fill='%23FDF9F5'/%3E%3C/svg%3E") 0 0 / 12px 11.8px repeat-y #F4938A;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='11.8'%3E%3Crect x='3' y='2.9' width='6' height='6' rx='1.5' fill='%23FDF9F5'/%3E%3C/svg%3E") 0 0 / 12px 11.8px repeat-y #E27B66;
   }
   /* Smaller commercial tiles so three fit in the column (Levi, Dec 20). */
   .glass-pair-photo .glass-photo { flex-basis: 148px; height: 118px; }
