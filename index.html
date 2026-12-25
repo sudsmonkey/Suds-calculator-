@@ -1151,7 +1151,13 @@ body.game-open .barrel-pin { position: static; }
      strip instead of the 1fr share it's supposed to get, stretching the
      entire page horizontally. */
   .glass-pair-photo > * { min-width: 0; }
-  .glass-pair-photo .glass-scroll { margin: 0; }
+  /* The strip's ends fade into the page (Levi, Dec 25). A trial: laptop and
+     Commercial only; Residential and phones keep the plain edge. */
+  .glass-pair-photo .glass-scroll {
+    margin: 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 70px, #000 calc(100% - 70px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 70px, #000 calc(100% - 70px), transparent);
+  }
   /* Smaller commercial tiles so three fit in the column (Levi, Dec 20). */
   .glass-pair-photo .glass-photo { flex-basis: 148px; height: 118px; }
   /* Reviews in one row across both columns (Levi, Dec 18): Saucee under the
