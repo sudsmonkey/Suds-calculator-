@@ -1189,6 +1189,11 @@ body.game-open .barrel-pin { position: static; }
     width: 12px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='23.6' fill='%23FDF9F5'%3E%3Ccircle cx='6' cy='11.8' r='3.6'/%3E%3C/svg%3E") 0 0 / 12px 23.6px repeat-y var(--film);
   }
+  /* TRIAL (Levi, Dec 25): the whole strip gets rounded corners, the same 14px as
+     the photos. Left end has no bar, right end keeps the circles, to judge on a
+     real screen. The pick goes on both ends. */
+  .glass-scroll { border-radius: 14px; }
+  .glass-scroll::before { display: none; }
   /* Video play buttons in the same coral as the bars (Levi, Dec 25). */
   .glass-scroll .vslot-icon { background: var(--film); }
   /* Smaller commercial tiles so three fit in the column (Levi, Dec 20). */
