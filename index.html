@@ -942,10 +942,12 @@ body.game-open .barrel-pin { position: static; }
 }
 .start-btn:hover { background: #FDF0EF; }
 .start-btn.active { background: var(--orange); border-color: var(--orange); color: #fff; }
-/* Mouse only, homepage start buttons (stories and property type): the one under the pointer lifts and grows. */
+/* Mouse only, homepage start buttons (stories and property type): the one under the pointer lifts and grows
+   while its color deepens from white through light pink to a darker pink. */
 @media (hover: hover) {
-  .start-btn { position: relative; transition: background 0.15s, color 0.15s, border-color 0.15s, translate 0.2s ease, scale 0.2s ease, box-shadow 0.2s ease; }
-  .start-btn:hover { translate: 0 -4px; scale: 1.05; z-index: 1; border-color: var(--orange); box-shadow: 0 10px 20px rgba(166,56,46,0.20); }
+  .start-btn { position: relative; transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease, translate 0.3s ease, scale 0.3s ease; }
+  .start-btn:hover { translate: 0 -4px; scale: 1.05; z-index: 1; border-color: var(--orange); }
+  .start-btn:hover:not(.active) { background: #F7B5AE; color: #7E241C; }
   /* Covers the gap the lift leaves, so the button doesn't flicker at its bottom edge. */
   .start-btn:hover::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 6px; }
 }
