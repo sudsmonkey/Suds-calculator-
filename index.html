@@ -635,22 +635,21 @@ body.game-open .game-teaser-band { position: relative; top: auto; }
   pointer-events: none;
 }
 .path-card > * { position: relative; z-index: 1; }
-/* Mouse only, the Residential / Commercial pills: both pairs rise like the start buttons. The top pair
-   stays see-through; the bottom pair turns solid white while its text turns coral. That white is a layer
-   that fades in, because a gradient background can't ease to a color. */
+/* Mouse only, the Residential / Commercial pills: top and bottom pairs rise like the start buttons and
+   turn solid white while their text turns coral. The white is a layer that fades in, because a gradient
+   background can't ease to a color. */
 @media (hover: hover) {
   .path-card { transition: translate 0.3s ease, scale 0.3s ease, box-shadow 0.2s ease; }
-  .path-card:hover { translate: 0 -4px; scale: 1.05; background: rgba(255,255,255,0.22); }
+  .path-card:hover { translate: 0 -4px; scale: 1.05; box-shadow: none; }
   /* Covers the gap the lift leaves, so the pill doesn't flicker at its bottom edge. */
   .path-card:hover .path-label::after { content: ''; position: absolute; left: -22px; right: -22px; top: 100%; height: 15px; }
-  .thanks-band .path-card::after {
+  .path-card::after {
     content: ''; position: absolute; inset: -1px; border-radius: 25px; z-index: 0;
     background: #fff; opacity: 0; transition: opacity 0.2s ease; pointer-events: none;
   }
-  .thanks-band .path-label { transition: color 0.2s ease; }
-  .thanks-band .path-card:hover { box-shadow: none; }
-  .thanks-band .path-card:hover::after { opacity: 1; }
-  .thanks-band .path-card:hover .path-label { color: var(--orange); }
+  .path-card .path-label { transition: color 0.2s ease; }
+  .path-card:hover::after { opacity: 1; }
+  .path-card:hover .path-label { color: var(--orange); }
 }
 .path-overlay { }
 .path-icon { display: none; }
