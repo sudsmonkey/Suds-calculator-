@@ -230,7 +230,15 @@
 </script>
 <!-- Smooth page-to-page: start the font and data connections early, and cross-fade
      between pages instead of a blank flash (iOS 18.2+ / Chrome; others unchanged). -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- First hero photo: fetched right away, phone or laptop size (same files and breakpoint
+     as the .hero-slide rules). The other hero photos and the truck band wait for the
+     page's load event: html.wait-photos holds them back until then. -->
+<link rel="preload" as="image" type="image/webp" href="web/img-hero-m.webp" media="(max-width: 899.98px)" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" href="img-hero.webp" media="(min-width: 899.99px)" fetchpriority="high">
+<script>
+document.documentElement.classList.add('wait-photos');
+window.addEventListener('load', function(){ document.documentElement.classList.remove('wait-photos'); });
+</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://ykjkcegpwiqhpfcgkwro.supabase.co" crossorigin>
 <style>
@@ -238,8 +246,26 @@
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
   @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet">
+<script>
+// The font rules at the top of the <style> below are Google's own (its Latin files), copied in so
+// the page doesn't wait for Google's stylesheet before showing. If one of those files
+// ever fails to load, fall back to the stylesheet itself.
+if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingerror', function(){
+  var l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;600&family=Barlow+Condensed:ital,wght@1,800&display=swap';
+  document.head.appendChild(l);
+}, { once: true });
+</script>
 <style>
+@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: swap; src: url(https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm3Kz-C8CSKlv.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 800; font-display: swap; src: url(https://fonts.gstatic.com/s/barlowcondensed/v13/HTxyL3I-JCGChYJ8VI-L6OO_au7B6xTrf3fmu4kGQLhExw.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K6z9mXg.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K6z9mXg.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url(https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K6z9mXg.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 700; font-display: swap; src: url(https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaBTMnFcQ.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 800; font-display: swap; src: url(https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaBTMnFcQ.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 900; font-display: swap; src: url(https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaBTMnFcQ.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
   --orange: #F56E64;
   --orangeborder: #F0A9A5;
@@ -285,11 +311,12 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
 .hd-logo-img.masked {
   width: 56px; height: 56px;
   background-color: var(--orange);
-    /* logo.png is 1206x975 with the monkey face at x284-897, y96-634 and the
+    /* web/logo-header.png is a 330px coral copy of logo.png, which is
+       1206x975 with the monkey face at x284-897, y96-634 and the
        wordmark below it. Crop the mask to the face only: scale 56/614, so the
        full image lands at 110x89 and the face fills the 56px box
        (62px until Dec 20; Levi had it shrunk a touch). */
-    -webkit-mask-image: url('logo.png'); mask-image: url('logo.png');
+    -webkit-mask-image: url('web/logo-header.png'); mask-image: url('web/logo-header.png');
     -webkit-mask-repeat: no-repeat;     mask-repeat: no-repeat;
     -webkit-mask-size: 110px 89px;  mask-size: 110px 89px;
     -webkit-mask-position: -25.9px -5.3px; mask-position: -25.9px -5.3px;
@@ -500,6 +527,16 @@ body.game-pinned .footer { position: relative; z-index: 60; }
   z-index: 0;
 }
 .hero-slide.active { opacity: 1; }
+/* Phone-size copies (-m) under 900px, full size on a laptop. */
+.hero-slide:nth-of-type(1) { background-image: url('web/img-hero-m.webp'); }
+.hero-slide:nth-of-type(2) { background-image: url('img-wash.webp'); }
+.hero-slide:nth-of-type(3) { background-image: url('img-highrise.webp'); }
+.hero-slide:nth-of-type(4), .truck-band-photo { background-image: url('web/img-truck-m.webp'); }
+@media (min-width: 899.99px) {
+  .hero-slide:nth-of-type(1) { background-image: url('img-hero.webp'); }
+  .hero-slide:nth-of-type(4), .truck-band-photo { background-image: url('web/img-truck.webp'); }
+}
+html.wait-photos .hero-slide:nth-of-type(n+2), html.wait-photos .truck-band-photo { background-image: none; }
 
 /* Photo band between the maintenance copy and the game teaser — the hero
    again, minus the copy: same truck shot, same overlay gradient, and the
@@ -539,8 +576,6 @@ body.game-pinned .footer { position: relative; z-index: 60; }
 body.game-open .game-teaser-band { position: relative; top: auto; }
 .truck-band-photo {
   position: absolute; inset: 0;
-  background-image: url('web/img-truck.jpg');
-  background-image: image-set(url('web/img-truck.webp') type('image/webp'), url('web/img-truck.jpg') type('image/jpeg'));
   background-size: cover;
   background-position: center 35%;
   background-repeat: no-repeat;
@@ -1222,7 +1257,7 @@ body.game-open .barrel-pin { position: static; }
   <div class="hd-brand">Suds Monkey<span class="hd-brand-sub">Window Cleaning</span></div>
   <a href="index.html" class="hd-logo" style="position:absolute;left:50%;transform:translateX(-50%);">
     <div class="hd-logo-img">
-      <img src="logo.png" alt="Suds Monkey" onload="this.parentNode.classList.add('masked')" onerror="this.style.display='none';this.parentNode.textContent='🐒'">
+      <img src="web/logo-header.png" alt="Suds Monkey" onload="this.parentNode.classList.add('masked')" onerror="this.style.display='none';this.parentNode.textContent='🐒'">
     </div>
   </a>
   <div style="display:flex;align-items:center;gap:10px;">
@@ -1249,10 +1284,10 @@ body.game-open .barrel-pin { position: static; }
      stays pinned until Residential slides up over it (.after-hero). -->
 <div class="hero-pin-wrap">
 <div class="hero-photo" aria-hidden="true">
-  <div class="hero-slide active" style="background-image:url('img-hero.jpg');background-image:image-set(url('img-hero.webp') type('image/webp'), url('img-hero.jpg') type('image/jpeg'))"></div>
-  <div class="hero-slide" style="background-image:url('img-wash.jpg');background-image:image-set(url('img-wash.webp') type('image/webp'), url('img-wash.jpg') type('image/jpeg'))"></div>
-  <div class="hero-slide" style="background-image:url('img-highrise.jpg');background-image:image-set(url('img-highrise.webp') type('image/webp'), url('img-highrise.jpg') type('image/jpeg'))"></div>
-  <div class="hero-slide" style="background-image:url('web/img-truck.jpg');background-image:image-set(url('web/img-truck.webp') type('image/webp'), url('web/img-truck.jpg') type('image/jpeg'))"></div>
+  <div class="hero-slide active"></div>
+  <div class="hero-slide"></div>
+  <div class="hero-slide"></div>
+  <div class="hero-slide"></div>
   <div class="hero-overlay"></div>
 </div>
 <div class="hero-zone">
@@ -1978,7 +2013,23 @@ document.addEventListener('click', function(e){
   // ── Hero slideshow ──────────────────────────────────────
   const slides = document.querySelectorAll('.hero-slide');
   let cur = 0, heroTimer = null;
+  // Photos 2-4 start downloading after the page has loaded; only fade to one
+  // that has arrived (or failed), never to a blank.
+  const heroReady = new Set([0]);
+  function trackHeroPhotos(){
+    slides.forEach(function(slide, i){
+      const m = /url\("?([^")]+)/.exec(getComputedStyle(slide).backgroundImage);
+      if(!i || !m) return;
+      const img = new Image();
+      img.onload = img.onerror = function(){ heroReady.add(i); };
+      img.src = m[1];
+    });
+  }
+  // setTimeout: the listener in <head> has lifted wait-photos by then
+  if(document.readyState === 'complete') trackHeroPhotos();
+  else window.addEventListener('load', function(){ setTimeout(trackHeroPhotos, 0); });
   function heroAdvance(){
+    if(!heroReady.has((cur + 1) % slides.length)) return;
     slides[cur].classList.remove('active');
     cur = (cur + 1) % slides.length;
     slides[cur].classList.add('active');

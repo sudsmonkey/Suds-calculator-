@@ -278,6 +278,16 @@ by `admin_check` (`supabase/stripe.sql`, falls back to `admin_pros`) and kept in
 `localStorage 'suds_network_admin_key'`. It also sets `suds_admin='1'`, which the public
 pages read only to skip funnel tracking.
 
+## Homepage photo loading (index.html)
+
+Only the first hero photo loads up front (preloaded in `<head>`). Hero photos 2-4 and the truck band wait for the load
+event (`html.wait-photos`), and the slideshow only fades to a photo that has arrived. Under 900px the hero and truck use
+phone-size copies, `web/img-hero-m.webp` (1000px) and `web/img-truck-m.webp` (1200px): replacing either photo means
+replacing both sizes. The header logo is `web/logo-header.png`, a small copy of `logo.png`.
+The page doesn't load Google's font stylesheet: its Latin `@font-face` rules are copied into index's `<style>` (same
+font files as the other pages), and the stylesheet is only added if a font file fails. Adding a font or weight to
+index means adding its rule there.
+
 ## Critical constraint
 
 **DO NOT TOUCH the slider card in `index.html`** — not height, padding, margins, content, or structure. This is the sq-ft range input + story buttons section (`.input-card`, `#sqftSlider`, `.slider-section`). It is fragile and must not be modified.
